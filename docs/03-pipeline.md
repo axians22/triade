@@ -51,7 +51,7 @@ O nicho não é escolhido no achismo: é o que tiver **mais outliers** (decisão
 
 4. **Saída:** ranking de nichos e, em cada um, os **canais mais outliers** para seguir. O admin clica em **Seguir nicho**: o sistema cria um rascunho de norte a partir do formato desses canais ([08 §5](08-aplicacao.md#5-norte-do-canal)) e os cadastra como canais de referência do Radar.
 
-A Descoberta gasta cota: cada busca custa 100 das 10 mil unidades diárias da YouTube API [V]. Por isso ela é feita em lotes ao longo de vários dias e reaproveita o que o niche-finder e o last30days já encontraram.
+Cada busca na YouTube API custa 100 das 10 mil unidades diárias [V]. Por isso a Descoberta busca pelo **webgate** (SearXNG, sem custo de cota) e usa a API só para ler estatísticas em lote (1 unidade por até 50 vídeos ou canais).
 
 ## 4. Etapa 1 · Radar
 

@@ -25,6 +25,18 @@ A aplicação web usa a stack do scalex:
 
 A API chama a fábrica por HTTP. Isso substitui a escolha anterior de FastAPI para o painel (decisão D6 em [05-plano](05-plano.md)).
 
+## 1.1 webgate (copiado do scalex)
+
+O **webgate** do scalex (`scalex/webgate`, NestJS, sem banco) entra como um container próprio da Tríade, com chave de API só dela:
+
+| Uso na Tríade | Como |
+|---|---|
+| **Economizar a cota da YouTube API** | Na Descoberta e no Radar, a busca de vídeos e canais passa pelo SearXNG (motor YouTube) em vez do `search.list`, que custa 100 unidades por busca. A API do YouTube fica só para `videos.list` e `channels.list` (1 unidade por até 50 itens) e para os uploads [V]. Isso multiplica quantos nichos e canais dá para medir por dia [C] |
+| **Fontes do roteiro** | As IAs gratuitas não pesquisam na web. O webgate busca e lê as páginas; o Roteiro só usa afirmações com fonte |
+| **Tendências** | Complementa o last30days com buscas na web por período (`timeRange`) |
+
+O que muda ao copiar: as regras de vagas (`JobPosting`) saem; as proteções contra SSRF, as chaves por app e o limite por minuto ficam.
+
 ## 2. Login com Google (copiado do scalex)
 
 Mesmo fluxo do scalex: botão "Entrar com Google" (Google Identity Services), a API verifica o ID token com `google-auth-library`, cria a sessão num cookie e devolve o usuário com o papel.
