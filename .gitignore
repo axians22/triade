@@ -1,3 +1,6 @@
+node_modules/
+dist/
+coverage/
 .env
 .env.*
 !.env.example
@@ -6,4 +9,7 @@ data/
 *.wav
 __pycache__/
 .venv/
-node_modules/
+*.tsbuildinfo
+api/src/generated/
+.claude/settings.local.json
+.claude/claude-stack-auto

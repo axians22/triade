@@ -11,8 +11,8 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | 0 | Setup mínimo | ✅ 29/11/2026 (pasta existente: só acrescentados `docs/claude-stack/` e `BOARD.md`) |
 | 1 | Design doc | ✅ aprovado 29/11 ([ideia-2026-11-29-triade-fase1.md](ideia-2026-11-29-triade-fase1.md)) |
 | 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)) |
-| 3 | Plano | ⏳ [plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md), aguardando aprovação final |
-| 4 | Implementação | — |
+| 3 | Plano | ✅ aprovado 29/11, com dependências e modo construção ([plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md)) |
+| 4 | Implementação | ⏳ passo 4.2 |
 | 5 | QA | — |
 | 6 | Segurança | — |
 | 7 | Revisão | — |

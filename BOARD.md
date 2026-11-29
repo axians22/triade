@@ -4,8 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.1 · Esqueleto api + web + Postgres + health
-- [ ] 4.2 · Config zod + Prisma + banco de teste
 - [ ] 4.3 · Formato de erros (scalex)
 - [ ] 4.4 · Login Google, sessão e papéis (scalex)
 - [ ] 4.5 · Código de instalação do 1º admin
@@ -31,10 +29,12 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 3 · Plano: 20 passos e dependências escritos, aguardando sua aprovação
+- [ ] 4.2 · Config zod + Prisma + banco de teste
 
 ## Feito
 
+- [x] 4.1 · Esqueleto api + web + Postgres + health (29/11)
+- [x] 3 · Plano aprovado; modo construção ligado (29/11)
 - [x] 2 · Decisões de arquitetura aprovadas (29/11)
 - [x] 1 · Design doc aprovado (29/11)
 - [x] 0 · Setup: `docs/claude-stack/`, progresso e board (29/11)

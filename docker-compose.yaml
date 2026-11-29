@@ -1,0 +1,30 @@
+# Tríade local development. Only the database for now; api, web and factory join in plan step 19.
+# The password below is a DEV-ONLY default so a fresh clone starts without editing anything; never reuse it
+# outside this file. Everything is published on loopback only.
+name: triade
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-triade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-triade-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-triade}
+    # Loopback only. Host port 5440 (other local projects use 5433-5436).
+    ports:
+      - '127.0.0.1:5440:5432'
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<major>/, so the volume mounts the parent.
+      - triade_pgdata:/var/lib/postgresql
+      # Creates triade_test for the integration tests on the first start.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  triade_pgdata:
