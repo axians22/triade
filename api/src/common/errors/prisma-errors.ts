@@ -52,6 +52,9 @@ export function prismaToAppException(err: unknown): AppException | null {
       return new AppException(ErrorCode.CONFLICT, 'This already exists', HttpStatus.CONFLICT);
     case 'P2003':
       return new AppException(ErrorCode.CONFLICT, 'A related record no longer exists', HttpStatus.CONFLICT);
+    case 'P2034':
+      // A serializable transaction lost to a concurrent one (e.g. two role changes at once).
+      return new AppException(ErrorCode.CONFLICT, 'Someone else changed this at the same time. Try again.', HttpStatus.CONFLICT);
     default:
       return null;
   }

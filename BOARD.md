@@ -4,7 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.7 · Cifra AES-GCM + Settings
 - [ ] 4.8 · IAs gratuitas com reserva e teste de chave
 - [ ] 4.9 · Nichos e norte versionado
 - [ ] 4.10 · Conexão de canal do YouTube
@@ -25,10 +24,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 4.6 · Usuários e papéis
+- [ ] 4.7 · Cifra AES-GCM + Settings
 
 ## Feito
 
+- [x] 4.6 · Usuários e papéis (29/11)
 - [x] 4.5 · Código de instalação do 1º admin (29/11)
 - [x] 4.4 · Login Google, sessão e papéis (scalex) (29/11)
 - [x] 4.3 · Formato de erros (scalex) (29/11)

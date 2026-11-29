@@ -33,6 +33,11 @@ class TestController {
     throw known('P2003');
   }
 
+  @Get('p2034')
+  p2034() {
+    throw known('P2034');
+  }
+
   @Get('db-down')
   dbDown() {
     throw known('P1001');
@@ -107,6 +112,7 @@ describe('error mapping', () => {
     ['p2025', 404, 'not_found'],
     ['p2002', 409, 'conflict'],
     ['p2003', 409, 'conflict'],
+    ['p2034', 409, 'conflict'],
     ['db-down', 503, 'database_unavailable'],
     ['pool-timeout', 503, 'database_unavailable'],
     ['db-init', 503, 'database_unavailable'],

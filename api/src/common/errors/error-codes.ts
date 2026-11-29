@@ -21,6 +21,8 @@ export enum ErrorCode {
   SETUP_CODE_INVALID = 'setup_code_invalid',
   /** 409: an admin already exists, so the setup code is no longer accepted. */
   SETUP_CLOSED = 'setup_closed',
+  /** 409: the change would leave no admin. */
+  LAST_ADMIN = 'last_admin',
   INTERNAL = 'internal',
 }
 
