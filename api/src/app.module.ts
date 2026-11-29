@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { SettingsModule } from './settings/settings.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
-  imports: [AppConfigModule.forRoot(), PrismaModule, HealthModule],
+  imports: [AppConfigModule.forRoot(), PrismaModule, SettingsModule, UsersModule, AuthModule, HealthModule],
 })
 export class AppModule {}

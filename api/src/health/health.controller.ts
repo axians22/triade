@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus, Logger, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Public } from '../auth/decorators.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export const DB_CHECK_TIMEOUT_MS = 3000;
@@ -13,6 +14,7 @@ export class HealthController {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  @Public()
   @Get()
   async check(@Res({ passthrough: true }) res: Pick<Response, 'status'>): Promise<HealthStatus> {
     let timer: NodeJS.Timeout | undefined;

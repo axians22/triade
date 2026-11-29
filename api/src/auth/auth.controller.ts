@@ -1,0 +1,62 @@
+import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { AppConfig } from '../config/app-config.service.js';
+import { UsersService } from '../users/users.service.js';
+import { type AuthenticatedRequest, type AuthUser, toAuthUser } from './auth.types.js';
+import { parseCookies, sessionCookieName } from './cookies.js';
+import { CurrentUser, Public } from './decorators.js';
+import { GoogleTokenVerifier } from './google-verifier.js';
+import { SessionService } from './session.service.js';
+import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
+
+const googleLoginSchema = z.strictObject({ credential: z.string().min(10).max(8192) });
+
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly config: AppConfig,
+    private readonly verifier: GoogleTokenVerifier,
+    private readonly users: UsersService,
+    private readonly sessions: SessionService,
+  ) {}
+
+  /** Tells the login page whether Google Sign-In is configured (and its client id). */
+  @Public()
+  @Get('config')
+  authConfig() {
+    return { googleConfigured: Boolean(this.config.googleClientId), googleClientId: this.config.googleClientId ?? null };
+  }
+
+  /** Any verified Google account may sign in; it starts as "user" (waiting for access) until an admin promotes it. */
+  @Public()
+  @Post('google')
+  @HttpCode(200)
+  async google(
+    @Body(new ZodValidationPipe(googleLoginSchema)) body: z.output<typeof googleLoginSchema>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const identity = await this.verifier.verify(body.credential);
+    const user = await this.users.upsertOnLogin(identity.email, identity.name, identity.avatarUrl ?? null);
+    const { token, expiresAt } = await this.sessions.create(user.id);
+    setSessionCookie(res, this.config.cookieSecure, token, expiresAt);
+    return { user: toAuthUser(user) };
+  }
+
+  /** Public so an expired session can still clear its cookie; the Origin check still applies. */
+  @Public()
+  @Post('logout')
+  @HttpCode(204)
+  async logout(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const token = parseCookies(req.headers.cookie)[sessionCookieName(this.config.cookieSecure)];
+    if (token) await this.sessions.revoke(token);
+    clearSessionCookie(res, this.config.cookieSecure);
+  }
+
+  /** The signed-in user and their role (the panel shows "waiting for access" to a plain user). */
+  @Get('me')
+  me(@CurrentUser() user: AuthUser) {
+    return { user };
+  }
+}

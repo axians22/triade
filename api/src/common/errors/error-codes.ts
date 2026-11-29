@@ -11,6 +11,12 @@ export enum ErrorCode {
   PAYLOAD_TOO_LARGE = 'payload_too_large',
   RATE_LIMITED = 'rate_limited',
   DATABASE_UNAVAILABLE = 'database_unavailable',
+  /** 503: GOOGLE_CLIENT_ID is not set. */
+  GOOGLE_NOT_CONFIGURED = 'google_not_configured',
+  /** 401: the Google ID token is invalid, expired or for another client. */
+  INVALID_GOOGLE_TOKEN = 'invalid_google_token',
+  /** 503: Google could not be reached to check the sign-in. */
+  GOOGLE_UNAVAILABLE = 'google_unavailable',
   INTERNAL = 'internal',
 }
 
