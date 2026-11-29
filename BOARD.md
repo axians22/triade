@@ -4,8 +4,26 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 3 · Plano com os passos da implementação (cada passo vira um card aqui)
-- [ ] 4 · Implementação
+- [ ] 4.1 · Esqueleto api + web + Postgres + health
+- [ ] 4.2 · Config zod + Prisma + banco de teste
+- [ ] 4.3 · Formato de erros (scalex)
+- [ ] 4.4 · Login Google, sessão e papéis (scalex)
+- [ ] 4.5 · Código de instalação do 1º admin
+- [ ] 4.6 · Usuários e papéis
+- [ ] 4.7 · Cifra AES-GCM + Settings
+- [ ] 4.8 · IAs gratuitas com reserva e teste de chave
+- [ ] 4.9 · Nichos e norte versionado
+- [ ] 4.10 · Conexão de canal do YouTube
+- [ ] 4.11 · Vídeos + fila no Postgres
+- [ ] 4.12 · Etapa roteiro (IA + norte)
+- [ ] 4.13 · factory: MoneyPrinterTurbo 1.3.11
+- [ ] 4.14 · Etapa upload privado
+- [ ] 4.15 · Web: login e código de instalação
+- [ ] 4.16 · Web: Settings e Users
+- [ ] 4.17 · Web: Channels e Niches
+- [ ] 4.18 · Web: New video e Videos
+- [ ] 4.19 · Compose local + Coolify + README
+- [ ] 4.20 · Fumaça local e vídeo real
 - [ ] 5 · QA
 - [ ] 6 · Segurança
 - [ ] 7 · Revisão
@@ -13,10 +31,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 2 · Decisões de arquitetura: 13 ADRs e visão geral escritos, aguardando sua aprovação
+- [ ] 3 · Plano: 20 passos e dependências escritos, aguardando sua aprovação
 
 ## Feito
 
+- [x] 2 · Decisões de arquitetura aprovadas (29/11)
 - [x] 1 · Design doc aprovado (29/11)
 - [x] 0 · Setup: `docs/claude-stack/`, progresso e board (29/11)
 
