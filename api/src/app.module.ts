@@ -4,9 +4,10 @@ import { AppConfigModule } from './config/app-config.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { SetupModule } from './setup/setup.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
-  imports: [AppConfigModule.forRoot(), PrismaModule, SettingsModule, UsersModule, AuthModule, HealthModule],
+  imports: [AppConfigModule.forRoot(), PrismaModule, SettingsModule, UsersModule, AuthModule, SetupModule, HealthModule],
 })
 export class AppModule {}

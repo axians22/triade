@@ -17,6 +17,10 @@ export enum ErrorCode {
   INVALID_GOOGLE_TOKEN = 'invalid_google_token',
   /** 503: Google could not be reached to check the sign-in. */
   GOOGLE_UNAVAILABLE = 'google_unavailable',
+  /** 403: the first-admin setup code is wrong (or already used). */
+  SETUP_CODE_INVALID = 'setup_code_invalid',
+  /** 409: an admin already exists, so the setup code is no longer accepted. */
+  SETUP_CLOSED = 'setup_closed',
   INTERNAL = 'internal',
 }
 
