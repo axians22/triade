@@ -64,11 +64,60 @@ model SetupCode {
   @@map("setup_codes")
 }
 
-/// The single settings row (id = 1), created by the seed and never overwritten by it.
+/// D3: how much a person approves before a video goes out.
+enum AutomationMode {
+  auto
+  suggest
+  direct
+
+  @@map("automation_mode")
+}
+
+/// D4.
+enum VideoFormat {
+  long
+  short
+  long_with_shorts
+
+  @@map("video_format")
+}
+
+/// D11: the other one is the fallback.
+enum VoiceProvider {
+  kokoro
+  edge
+
+  @@map("voice_provider")
+}
+
+/// The single settings row (id = 1), created by the seed and never overwritten by it (docs/08-aplicacao.md
+/// section 7). Bounds live in src/settings/settings.schema.ts. Per-channel values start from these defaults.
 model Settings {
-  id               Int      @id @default(1)
-  loginSessionDays Int      @default(30) @map("login_session_days")
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                           Int            @id @default(1)
+  loginSessionDays             Int            @default(30) @map("login_session_days")
+  automationMode               AutomationMode @default(suggest) @map("automation_mode")
+  videoFormat                  VideoFormat    @default(long_with_shorts) @map("video_format")
+  longMinMinutes               Int            @default(8) @map("long_min_minutes")
+  longMaxMinutes               Int            @default(25) @map("long_max_minutes")
+  voiceProvider                VoiceProvider  @default(kokoro) @map("voice_provider")
+  voiceName                    String         @default("af_heart") @map("voice_name")
+  /// Free AI providers to try for the script, in order (src/ai/provider-ids.ts).
+  aiProviderOrder              String[]       @default(["gemini", "groq", "cerebras", "openrouter"]) @map("ai_provider_order")
+  geminiModel                  String         @default("gemini-2.5-flash") @map("gemini_model")
+  groqModel                    String         @default("openai/gpt-oss-120b") @map("groq_model")
+  cerebrasModel                String         @default("gpt-oss-120b") @map("cerebras_model")
+  openrouterModel              String         @default("google/gemma-4-31b-it:free") @map("openrouter_model")
+  zaiModel                     String         @default("glm-4.7-flash") @map("zai_model")
+  nvidiaModel                  String         @default("openai/gpt-oss-20b") @map("nvidia_model")
+  cloudflareModel              String         @default("@cf/qwen/qwen3.8-27b") @map("cloudflare_model")
+  aiTimeoutSeconds             Int            @default(90) @map("ai_timeout_seconds")
+  weeklyVideosMin              Int            @default(2) @map("weekly_videos_min")
+  weeklyVideosMax              Int            @default(3) @map("weekly_videos_max")
+  dailyUploadCap               Int            @default(3) @map("daily_upload_cap")
+  radarRatio                   Float          @default(3) @map("radar_ratio")
+  radarMaxReferenceSubscribers Int            @default(100000) @map("radar_max_reference_subscribers")
+  radarCandidateTtlDays        Int            @default(14) @map("radar_candidate_ttl_days")
+  updatedAt                    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
 }

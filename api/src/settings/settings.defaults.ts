@@ -1,7 +1,39 @@
+import { DEFAULT_PROVIDER_ORDER } from '../ai/provider-ids.js';
+
 /**
  * Default settings (docs/08-aplicacao.md section 7), written to the single `settings` row by the seed.
- * Admin edits are never overwritten by a new seed.
+ * Admin edits are never overwritten by a new seed. Per-channel values start as these global defaults.
  */
 export const DEFAULT_SETTINGS = {
   loginSessionDays: 30,
+  /** D3: Sugestão. */
+  automationMode: 'suggest',
+  /** D4: Longo + Shorts de apoio. */
+  videoFormat: 'long_with_shorts',
+  longMinMinutes: 8,
+  longMaxMinutes: 25,
+  /** D11: Kokoro, Edge-TTS as the fallback. */
+  voiceProvider: 'kokoro',
+  voiceName: 'af_heart',
+  /** D5: Gemini, Groq, Cerebras, OpenRouter :free. */
+  aiProviderOrder: [...DEFAULT_PROVIDER_ORDER],
+  /** Free-tier models as configured in scalex (checked there on 2026-11-02). */
+  geminiModel: 'gemini-2.5-flash',
+  groqModel: 'openai/gpt-oss-120b',
+  cerebrasModel: 'gpt-oss-120b',
+  openrouterModel: 'google/gemma-4-31b-it:free',
+  zaiModel: 'glm-4.7-flash',
+  nvidiaModel: 'openai/gpt-oss-20b',
+  cloudflareModel: '@cf/qwen/qwen3.8-27b',
+  /** One AI call's time before the next provider is tried. */
+  aiTimeoutSeconds: 90,
+  /** Ritmo: 2 to 3 videos a week per channel. */
+  weeklyVideosMin: 2,
+  weeklyVideosMax: 3,
+  /** About 3 uploads a day fit the YouTube quota of one Google Cloud project (docs/08-aplicacao.md 4.3). */
+  dailyUploadCap: 3,
+  /** Radar: ratio cut 3x, reference channel up to 100k subscribers, candidate valid 14 days. */
+  radarRatio: 3,
+  radarMaxReferenceSubscribers: 100_000,
+  radarCandidateTtlDays: 14,
 } as const satisfies Record<string, unknown>;

@@ -7,7 +7,7 @@ export const SETTINGS_ID = 1;
 export async function seedSettings(prisma: Pick<PrismaClient, 'settings'>): Promise<void> {
   await prisma.settings.upsert({
     where: { id: SETTINGS_ID },
-    create: { id: SETTINGS_ID, ...DEFAULT_SETTINGS },
+    create: { id: SETTINGS_ID, ...DEFAULT_SETTINGS, aiProviderOrder: [...DEFAULT_SETTINGS.aiProviderOrder] },
     update: {},
   });
 }
