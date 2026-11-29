@@ -1,0 +1,55 @@
+# Arquitetura · Tríade Fase 1
+
+Decisões: [ADRs 0001–0013](adr/). Visão de produto: [docs/04-arquitetura.md](../04-arquitetura.md) e [docs/08-aplicacao.md](../08-aplicacao.md).
+
+```
+                         Internet
+  ┌────────────┐   HTTPS   │   (local: 127.0.0.1 · Coolify: domínio sslip.io)
+  │ Navegador  │───────────┼──────────────────────────────────────────────────┐
+  │ admin/mod  │           │                                                  │
+  └────────────┘           │   ═══ fronteira de confiança: só login Google ═══ │
+                           │                                                  ▼
+  ┌────────────────────────┼───────────────────────── docker compose ─────────────────────┐
+  │                        │                                                               │
+  │  ┌──────────────┐  /api │ ┌───────────────────────────── api (NestJS) ───────────────┐ │
+  │  │ web (React)  │───────┼▶│ auth · users · settings · ai · channels · niches         │ │
+  │  │ Vite build   │       │ │ videos · youtube · factory · health                       │ │
+  │  └──────────────┘       │ │                                                           │ │
+  │                         │ │  ┌──────── worker (mesmo processo) ────────┐             │ │
+  │                         │ │  │ pega video_job com SKIP LOCKED, 1 por vez│             │ │
+  │                         │ │  │ SCRIPT ─▶ RENDER ─▶ UPLOAD               │             │ │
+  │                         │ │  └──────────────────────────────────────────┘             │ │
+  │                         │ └───────┬──────────────────────┬──────────────────┬─────────┘ │
+  │                         │         │ Prisma               │ HTTP interno     │           │
+  │                         │  ┌──────▼──────┐     ┌─────────▼─────────┐        │           │
+  │                         │  │ Postgres 18 │     │ factory           │        │           │
+  │                         │  │ dados, fila,│     │ MoneyPrinterTurbo │        │           │
+  │                         │  │ tokens AES  │     │ v1.3.11 :8080     │        │           │
+  │                         │  └─────────────┘     └───┬──────────┬────┘        │           │
+  │                         │      sem porta pública   │ volume   │             │           │
+  │                         │                          ▼ ./data/videos (MP4)    │           │
+  └─────────────────────────┼──────────────────────────┼──────────┼─────────────┼───────────┘
+                            │                          │          │             │
+        ═══ saída para serviços externos (só HTTPS, chaves no .env ou cifradas no banco) ═══
+                            ▼                          ▼          ▼             ▼
+                 Google Sign-In + OAuth        Pexels/Pixabay  Edge-TTS   IA gratuita (Gemini,
+                 YouTube Data API (upload)     (imagens)       (voz)      Groq, Cerebras, OpenRouter)
+```
+
+## Fluxo de um vídeo
+
+1. **Painel › New video:** canal (nicho + idioma), tema, "como vai ser". A API cria `video` em `QUEUED` e um `video_job` de etapa `SCRIPT`.
+2. **SCRIPT:** o worker monta o prompt com o **norte do nicho** e chama a IA gratuita pela ordem de reserva do Settings. Resposta validada com zod: título, descrição, roteiro, termos de busca. Estado `SCRIPTED`; cria o job `RENDER`.
+3. **RENDER:** o worker chama o MoneyPrinterTurbo com roteiro, termos, voz (Settings), formato e duração; guarda o id da tarefa e consulta até terminar. O MP4 fica no volume. Estado `RENDERED`; cria o job `UPLOAD`.
+4. **UPLOAD:** o worker renova o token do canal se preciso e envia o MP4 como **privado**. Estado `UPLOADED` com o id do YouTube.
+5. Qualquer erro: nova tentativa com espera crescente (até 5). Erro definitivo (token expirado, cota, roteiro inválido) → `FAILED` com motivo. O moderador pode reprocessar.
+
+## Fronteiras de confiança
+
+| Fronteira | Proteção |
+|---|---|
+| Navegador → API | Sessão em cookie `HttpOnly`/`Secure`/`SameSite`, checagem de origem, papéis por rota (`@AdminOnly`, `@StaffOnly`) |
+| Primeiro acesso | Código de instalação de uso único, guardado só como hash |
+| API → banco | Tokens OAuth e chaves de IA cifrados com AES-GCM; chave de cifra só no ambiente |
+| API → factory | Rede interna do compose; factory sem porta pública |
+| API → serviços externos | Só HTTPS; respostas da IA validadas antes de usar; nada de segredo em log |

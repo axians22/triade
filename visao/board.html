@@ -1,0 +1,25 @@
+<title>Tríade · Board · Fase 1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,600..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--sunken:#eceff3;--fg:#18202b;--muted:#566273;--line:#d5dbe3;--accent:#0b6e8a;--rec:#c2361f;--ok:#1f7a4a;--warn:#9a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--surface:#161d25;--sunken:#1c2530;--fg:#e6ebf1;--muted:#9aa7b6;--line:#2a3542;--accent:#4fc0dd;--rec:#ff7a63;--ok:#6fd39c;--warn:#f0b35c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+header{max-width:90rem;margin:0 auto 1.2rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem}
+h1{font:900 clamp(1.8rem,4vw,2.6rem)/1.1 Archivo,system-ui,sans-serif;font-stretch:110%;margin:0}
+.stamp{font:500 .78rem "IBM Plex Mono",monospace;color:var(--muted)}
+.board{max-width:90rem;margin:0 auto;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));align-items:start}
+.col{background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:.8rem;min-width:0}
+.col h2{font:700 .8rem "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;margin:0 0 .7rem;display:flex;justify-content:space-between;color:var(--muted)}
+.col.doing h2{color:var(--accent)} .col.done h2{color:var(--ok)} .col.block h2{color:var(--rec)}
+.n{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:0 .5rem}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.card{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:.55rem .7rem;overflow-wrap:anywhere}
+.doing .card{border-left-color:var(--accent)} .done .card{border-left-color:var(--ok);color:var(--muted)} .block .card{border-left-color:var(--rec)}
+.empty{color:var(--muted);font-size:.85rem;padding:.3rem}
+code{font:500 .85em "IBM Plex Mono",monospace;background:var(--sunken);padding:0 .3em;border-radius:4px}
+</style>
+<header><h1>Board · Fase 1</h1><span class="stamp">atualizado em 29/11/2026 20:08 · fonte: BOARD.md</span></header>
+<main class="board"><section class="col todo" aria-label="A fazer"><h2>A fazer <span class="n">6</span></h2><ul><li class="card">3 · Plano com os passos da implementação (cada passo vira um card aqui)</li><li class="card">4 · Implementação</li><li class="card">5 · QA</li><li class="card">6 · Segurança</li><li class="card">7 · Revisão</li><li class="card">8 · Entrega</li></ul></section><section class="col doing" aria-label="Fazendo"><h2>Fazendo <span class="n">1</span></h2><ul><li class="card">2 · Decisões de arquitetura: 13 ADRs e visão geral escritos, aguardando sua aprovação</li></ul></section><section class="col done" aria-label="Feito"><h2>Feito <span class="n">2</span></h2><ul><li class="card ok">1 · Design doc aprovado (29/11)</li><li class="card ok">0 · Setup: <code>docs/claude-stack/</code>, progresso e board (29/11)</li></ul></section><section class="col block" aria-label="Bloqueios e o que depende de você"><h2>Bloqueios e o que depende de você <span class="n">3</span></h2><ul><li class="card">Reabrir o Claude em <code>~/projects/git-repo/triade</code> antes da etapa 4</li><li class="card">Projeto no Google Cloud (login + YouTube API) e chaves gratuitas (Gemini/Groq, Pexels)</li><li class="card">Texto do aviso do canal anterior</li></ul></section></main>

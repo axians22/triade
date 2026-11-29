@@ -1,0 +1,42 @@
+# Progresso · /criar · Tríade Fase 1
+
+Objetivo: Fase 1 da Tríade ([docs/05-plano.md](../05-plano.md)): API NestJS + painel React com login Google, papéis, Settings e conexão de canal copiados/adaptados do scalex; norte do nicho; MoneyPrinterTurbo; um vídeo de teste a partir de um tema digitado, enviado como privado ao YouTube; Docker Compose local e do Coolify.
+
+Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKYD86kr (gerado por `python3 visao/board.py`).
+
+## Etapas
+
+| # | Etapa | Situação |
+|---|---|---|
+| 0 | Setup mínimo | ✅ 29/11/2026 (pasta existente: só acrescentados `docs/claude-stack/` e `BOARD.md`) |
+| 1 | Design doc | ✅ aprovado 29/11 ([ideia-2026-11-29-triade-fase1.md](ideia-2026-11-29-triade-fase1.md)) |
+| 2 | Decisões de arquitetura (ADRs) | ⏳ [0001–0013](adr/) e [arquitetura.md](arquitetura.md), aguardando aprovação |
+| 3 | Plano | — |
+| 4 | Implementação | — |
+| 5 | QA | — |
+| 6 | Segurança | — |
+| 7 | Revisão | — |
+| 8 | Entrega | — |
+
+## Decisões já tomadas antes do /criar
+
+D1–D13 em [docs/05-plano.md](../05-plano.md): idioma do outlier, nicho por outliers, Settings para automação/formato/IA/voz/admins, TypeScript na web e Python na fábrica, Coolify, sslip.io, GitHub privado, token do YouTube reconectado a cada 7 dias.
+
+## Premissas (confirmadas em 29/11)
+
+1. Fase 1 sem Descoberta, Radar, webgate e anti-cópia.
+2. Roteiro do vídeo de teste por IA gratuita, seguindo o norte.
+3. Vídeo pelo MoneyPrinterTurbo (container, API REST), voz Kokoro/Edge-TTS, imagens Pexels.
+4. Tudo local primeiro; compose do Coolify pronto, deploy pelo usuário.
+5. Credenciais do Google e chaves gratuitas criadas pelo usuário; até lá, dublês.
+6. Pronto = MP4 em ≤ 30 min, custo zero, publicável, enviado privado.
+
+Abordagem escolhida: **A · fatia vertical fina**.
+
+Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com roteiro e termos prontos, sem chave de IA (0009), testes como no scalex (0011), aplicação toda em inglês (0013), Prisma 7.10.1 estável (0003).
+
+## Pendências
+
+- Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
+- Texto do aviso do canal anterior (pode impedir canais novos).
+- Projeto no Google Cloud (Client ID OAuth + YouTube Data API) e chaves gratuitas (Gemini/Groq, Pexels): necessários para o vídeo de teste de ponta a ponta.
