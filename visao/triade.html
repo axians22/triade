@@ -1,0 +1,690 @@
+<title>Tríade</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: régua de estúdio — coluna de leitura de 72rem, navegação fixa por seções, tabelas e diagramas com rolagem própria */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --sunken:#eceff3; --fg:#18202b; --muted:#566273; --line:#d5dbe3;
+  --accent:#0b6e8a; --accent-soft:#dcf0f5; --rec:#c2361f;
+  --v:#1f7a4a; --v-bg:#ddf3e6; --g:#9a5a00; --g-bg:#fbebd2; --a:#6b4bb0; --a-bg:#ece5fb; --e:#4b5866; --e-bg:#e6eaef;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141a; --surface:#161d25; --sunken:#1c2530; --fg:#e6ebf1; --muted:#9aa7b6; --line:#2a3542;
+  --accent:#4fc0dd; --accent-soft:#12303a; --rec:#ff7a63;
+  --v:#6fd39c; --v-bg:#143224; --g:#f0b35c; --g-bg:#3a2a10; --a:#b9a2f2; --a-bg:#2b2342; --e:#b5c0cc; --e-bg:#25303c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161d25; --sunken:#1c2530; --fg:#e6ebf1; --muted:#9aa7b6; --line:#2a3542;
+  --accent:#4fc0dd; --accent-soft:#12303a; --rec:#ff7a63;
+  --v:#6fd39c; --v-bg:#143224; --g:#f0b35c; --g-bg:#3a2a10; --a:#b9a2f2; --a-bg:#2b2342; --e:#b5c0cc; --e-bg:#25303c; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:72rem;margin:0 auto}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem);font-weight:800;font-stretch:88%;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700;font-stretch:95%;margin-top:.4rem}
+p{margin:0;max-width:68ch}
+.eyebrow{font:500 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+code{font:500 .86em var(--mono);background:var(--sunken);padding:.05em .35em;border-radius:4px}
+
+/* nav */
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 0 calc(-1*max(16px,env(safe-area-inset-right,0px)))}
+nav.top .in{max-width:72rem;margin:0 auto;display:flex;gap:1rem;align-items:center;overflow-x:auto;padding:.6rem max(16px,env(safe-area-inset-right,0px)) .6rem max(16px,env(safe-area-inset-left,0px));scrollbar-width:thin}
+nav.top .brand{font:800 1.05rem var(--display);font-stretch:110%;white-space:nowrap;display:flex;align-items:center;gap:.45rem}
+.recdot{width:.55rem;height:.55rem;border-radius:50%;background:var(--rec);display:inline-block}
+nav.top a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.85rem;font-weight:500;padding:.2rem .1rem}
+nav.top a:hover{color:var(--fg)}
+
+/* hero */
+header.hero{padding-block:3rem 2rem;display:grid;gap:1.6rem}
+.hero h1{font-size:clamp(2.6rem,7vw,4.6rem);font-weight:900;font-stretch:115%;letter-spacing:-.02em}
+.hero .lede{font-size:1.12rem;max-width:62ch}
+.status{display:inline-flex;gap:.5rem;align-items:center;font:500 .78rem var(--mono);border:1px solid var(--line);background:var(--surface);padding:.3rem .6rem;border-radius:99px;width:fit-content}
+
+section{padding-block:2.6rem;border-top:1px solid var(--line);display:grid;gap:1.2rem}
+section > header{display:grid;gap:.5rem}
+
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.grid > *{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;display:grid;gap:.45rem;align-content:start}
+.stat{font:800 1.9rem/1 var(--display);font-stretch:95%;font-variant-numeric:tabular-nums}
+.stat small{font:500 .8rem var(--body);color:var(--muted)}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--sunken);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{white-space:nowrap}
+
+.ev{display:inline-block;font:600 .68rem/1 var(--mono);padding:.22rem .38rem;border-radius:4px;vertical-align:.1em;white-space:nowrap}
+.ev.v{color:var(--v);background:var(--v-bg)} .ev.g{color:var(--g);background:var(--g-bg)} .ev.a{color:var(--a);background:var(--a-bg)} .ev.e{color:var(--e);background:var(--e-bg)} .ev.c{color:var(--rec);background:var(--sunken)}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.85rem;color:var(--muted)}
+
+.mode{font:600 .72rem var(--mono);padding:.18rem .4rem;border-radius:4px;white-space:nowrap}
+.mode.dep{background:var(--accent-soft);color:var(--accent)} .mode.ref{background:var(--e-bg);color:var(--e)} .mode.no{background:var(--g-bg);color:var(--rec)}
+
+ol.steps{margin:0;padding-left:1.3rem;display:grid;gap:.35rem;max-width:72ch}
+ul.clean{margin:0;padding-left:1.1rem;display:grid;gap:.3rem;max-width:72ch}
+
+figure{margin:0;display:grid;gap:.6rem}
+figcaption{font-size:.86rem;color:var(--muted);max-width:72ch}
+.diagram{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.diagram pre.mermaid{margin:0;display:flex;justify-content:center;background:transparent}
+svg.hero-svg{width:100%;max-width:100%;height:auto;color:var(--fg)}
+
+.callout{border-left:3px solid var(--rec);background:var(--surface);padding:.8rem 1rem;border-radius:0 8px 8px 0;max-width:80ch}
+.gates{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.gate{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:.8rem 1rem;display:grid;gap:.3rem;align-content:start}
+.gate b{font:800 1.2rem var(--display)}
+footer{padding-block:2rem 3rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;display:grid;gap:.5rem}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth;scroll-padding-top:4rem}
+</style>
+
+<nav class="top" aria-label="Seções"><div class="in">
+  <span class="brand"><span class="recdot" aria-hidden="true"></span>Tríade</span>
+  <a href="#pipeline">Pipeline</a><a href="#aplicacao">Aplicação</a><a href="#ferramentas">Ferramentas</a><a href="#arquitetura">Servidor</a><a href="#viabilidade">Viabilidade</a><a href="#plano">Plano</a><a href="#video">O vídeo</a><a href="#metodo">Método dark</a><a href="#dinheiro">Dinheiro</a><a href="#regras">Regras e banimento</a><a href="#publico">Público</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="hero">
+  <span class="status"><span class="recdot" aria-hidden="true"></span>Fase 1 · servidor, login e primeiro vídeo</span>
+  <h1>Tríade</h1>
+  <p class="lede">Uma fábrica automática de vídeos sem rosto para o YouTube, rodando <b>inteira num servidor seu, com Coolify</b>, só com software e cotas gratuitas. Ela encontra os vídeos fora da curva do nicho, escreve um vídeo <b>novo</b> no mesmo formato e entrega o MP4 pronto. Você só passa o tema (ou nem isso) e aperta publicar.</p>
+  <figure>
+    <div class="diagram">
+    <svg class="hero-svg" viewBox="0 0 900 300" role="img" aria-label="Radar, Roteiro e Produção rodam dentro do servidor gratuito e enviam o vídeo privado ao YouTube; você publica; as métricas voltam pelo Aprendizado para o Radar">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+      </defs>
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor">
+        <rect x="10" y="14" width="640" height="140" rx="12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 5" opacity=".6"/>
+        <text x="26" y="36" font-size="11.5" font-weight="600" opacity=".8">SERVIDOR COM COOLIFY · US$ 0 EM SOFTWARE</text>
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="30" y="56" width="180" height="74" rx="8"/>
+          <rect x="240" y="56" width="180" height="74" rx="8"/>
+          <rect x="450" y="56" width="180" height="74" rx="8"/>
+          <rect x="700" y="56" width="180" height="74" rx="8"/>
+        </g>
+        <text x="120" y="88" text-anchor="middle" font-weight="700" font-size="14">1 · Radar</text>
+        <text x="120" y="108" text-anchor="middle" font-size="11.5" opacity=".75">outliers + tendências</text>
+        <text x="330" y="88" text-anchor="middle" font-weight="700" font-size="14">2 · Roteiro</text>
+        <text x="330" y="108" text-anchor="middle" font-size="11.5" opacity=".75">formato → vídeo novo</text>
+        <text x="540" y="88" text-anchor="middle" font-weight="700" font-size="14">3 · Produção</text>
+        <text x="540" y="108" text-anchor="middle" font-size="11.5" opacity=".75">MP4 pronto + QC</text>
+        <text x="790" y="88" text-anchor="middle" font-weight="700" font-size="14">YouTube</text>
+        <text x="790" y="108" text-anchor="middle" font-size="11.5" opacity=".75">privado até você publicar</text>
+        <g stroke="currentColor" stroke-width="1.5" fill="none">
+          <line x1="210" y1="93" x2="236" y2="93" marker-end="url(#ar)"/>
+          <line x1="420" y1="93" x2="446" y2="93" marker-end="url(#ar)"/>
+          <line x1="630" y1="93" x2="696" y2="93" marker-end="url(#ar)"/>
+        </g>
+        <text x="665" y="84" text-anchor="middle" font-size="10.5">upload</text>
+        <g font-size="10.5" fill="var(--rec)" text-anchor="middle">
+          <text x="330" y="146">anti-cópia + regras</text>
+          <text x="790" y="146">✓ você publica · 1 clique</text>
+        </g>
+        <rect x="330" y="214" width="240" height="58" rx="8" fill="none" stroke="var(--accent)" stroke-width="2"/>
+        <text x="450" y="240" text-anchor="middle" font-weight="700" font-size="14" fill="var(--accent)">Aprendizado</text>
+        <text x="450" y="258" text-anchor="middle" font-size="11.5" fill="var(--accent)">48 h · 7 d · 28 d</text>
+        <g stroke="var(--accent)" stroke-width="1.5" fill="none">
+          <polyline points="790,154 790,243 574,243" marker-end="url(#arA)"/>
+          <polyline points="330,243 120,243 120,158" marker-end="url(#arA)"/>
+        </g>
+        <g font-size="11" fill="var(--accent)">
+          <text x="800" y="200">CTR · retenção · público</text>
+          <text x="130" y="200">recalibra o score</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>As três etapas rodam sozinhas no servidor. O vídeo vai ao YouTube como privado e só aparece quando você publica. As métricas voltam pelo Aprendizado e mudam a escolha dos próximos temas.</figcaption>
+  </figure>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Software e IA</span><span class="stat">US$ 0</span><span class="muted">LLM, imagens e voz em cotas gratuitas <span class="ev c">C</span></span></div>
+    <div class="card"><span class="eyebrow">Seu tempo por vídeo</span><span class="stat">≤ 10 min</span><span class="muted">escolher o tema e assistir antes de publicar <span class="ev e">E</span></span></div>
+    <div class="card"><span class="eyebrow">Limite de uploads</span><span class="stat">~3 / dia</span><span class="muted">cota de 10 mil unidades da YouTube API <span class="ev v">V</span></span></div>
+    <div class="card"><span class="eyebrow">Teste Kapwing</span><span class="stat">157 dias · US$ 0</span><span class="muted">60 vídeos de IA até 1.000 inscritos <span class="ev v">V</span></span></div>
+  </div>
+  <div class="legend" aria-label="Legenda das fontes">
+    <span><span class="ev v">V</span> verificado</span>
+    <span><span class="ev g">G</span> guru ou vendedor</span>
+    <span><span class="ev a">A</span> autorrelato</span>
+    <span><span class="ev e">E</span> estimativa nossa</span>
+    <span><span class="ev c">C</span> confirmar antes de usar</span>
+  </div>
+  <div class="callout"><b>Antes de tudo:</b> se o seu canal anterior foi <b>encerrado</b> (e não só desmonetizado), os Termos do YouTube proíbem criar outro canal, e canais novos ligados a você tendem a cair também. Mande o texto do aviso para checarmos antes de começar.</div>
+</header>
+
+<section id="pipeline">
+  <header><span class="eyebrow">Como funciona</span><h2>Do outlier ao vídeo pronto</h2>
+  <p>O sistema copia o <b>formato</b> do outlier (tipo de título, estrutura, ritmo), nunca o conteúdo. Cada vídeo passa por checagem anti-cópia e anti-repetição antes de ser produzido.</p></header>
+  <figure><div class="diagram"><pre class="mermaid">flowchart LR
+  R["1 · Radar&lt;br/&gt;outliers + tendências"] --&gt; E{"Escolha do tema&lt;br/&gt;você ou automático"}
+  E --&gt; T["2 · Roteiro&lt;br/&gt;título · thumb · hook · roteiro"]
+  T --&gt; Q1{"Anti-cópia e&lt;br/&gt;regras OK?"}
+  Q1 --&gt;|não| T
+  Q1 --&gt;|sim| P["3 · Produção&lt;br/&gt;MoneyPrinterTurbo → MP4"]
+  P --&gt; Q2{"QC do vídeo OK?"}
+  Q2 --&gt;|não| P
+  Q2 --&gt;|sim| U["Upload privado"]
+  U --&gt; V{"Você assiste&lt;br/&gt;e publica?"}
+  V --&gt;|publica| M["Métricas&lt;br/&gt;48 h · 7 d · 28 d"]
+  V --&gt;|descarta| X(["Motivo registrado"])
+  M --&gt; L["Aprendizado&lt;br/&gt;ajusta o score"]
+  L --&gt; R
+  X --&gt; L</pre></div><figcaption>O ciclo completo. Os dois losangos de checagem devolvem o vídeo para reescrever ou refazer; nada sai sem passar por eles.</figcaption></figure>
+  <h3>Etapa 0 · Descoberta de nichos</h3>
+  <p>O nicho sai dos dados: a Descoberta varre ~30 nichos candidatos em vários idiomas, mede a mediana de cada canal e conta quantos vídeos passaram de 3x e 5x. O ranking mostra os nichos e os <b>canais mais outliers</b> para seguir. O admin clica em <b>Seguir nicho</b> e o sistema cria o rascunho do norte e cadastra os canais de referência.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Score do nicho (por idioma)</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><td>% de vídeos ≥ 3x em canais pequenos</td><td>O formato funciona para quem está começando</td></tr>
+      <tr><td>Quantos canais pequenos diferentes têm outliers</td><td>Não é sorte de um canal só</td></tr>
+      <tr><td>Dá para fazer sem rosto</td><td>Precisa caber na fábrica</td></tr>
+      <tr><td>RPM do idioma</td><td>Inglês paga mais <span class="ev v">V</span></td></tr>
+      <tr><td>Saturação do formato</td><td>Menos concorrência</td></tr>
+      <tr><td>Risco de política</td><td>Saúde, finanças e infantil saem da lista</td></tr>
+    </tbody></table></div>
+  <h3>Idioma do outlier, canal do idioma</h3>
+  <p>O vídeo sai no idioma do outlier e vai para o canal do mesmo nicho nesse idioma. Se o canal não existe, o candidato fica em <code>AGUARDANDO_CANAL</code>, aparece um alerta "criar canal" e <b>nada é produzido nem guardado</b> além do registro leve do candidato. Depois de 14 dias sem canal, expira.</p>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  O["Outlier encontrado"] --&gt; L["Detectar idioma"]
+  L --&gt; C{"Canal conectado&lt;br/&gt;nicho + idioma?"}
+  C --&gt;|sim| R["Roteiro no idioma do outlier"]
+  C --&gt;|não| W["AGUARDANDO_CANAL&lt;br/&gt;sem produzir vídeo"]
+  W --&gt; AL["Alerta no painel:&lt;br/&gt;criar canal neste idioma"]
+  AL --&gt; N{"Canal conectado&lt;br/&gt;em até 14 dias?"}
+  N --&gt;|sim| R
+  N --&gt;|não| EX(["EXPIRADO"])
+  R --&gt; P["Produção e upload&lt;br/&gt;no canal do idioma"]</pre></div><figcaption>Roteamento por idioma. Um canal no YouTube não é publicado "num país": a audiência vem do idioma, então um canal em inglês atende EUA, Reino Unido, Canadá e Austrália.</figcaption></figure>
+  <h3>Três modos de entrada</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Modo</th><th>Você passa</th><th>O sistema faz</th></tr></thead>
+    <tbody>
+      <tr><td><b>Automático</b></td><td>nada</td><td>Escolhe o melhor tema do dia e o formato do outlier</td></tr>
+      <tr><td><b>Sugestão</b> (padrão)</td><td>1 clique entre 5 temas</td><td>O resto</td></tr>
+      <tr><td><b>Direto</b></td><td>tema + "como vai ser"</td><td>Busca outliers do tema para escolher o formato e segue</td></tr>
+    </tbody></table></div>
+  <h3>Score do Radar</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Componente</th><th>Peso inicial</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><td><code>ratio</code> = views ÷ mediana dos últimos 20 vídeos (mín. 3x, forte 5x+)</td><td class="num">40% <span class="ev e">E</span></td><td>Prova de que o formato funciona</td></tr>
+      <tr><td>Sinal de tendência (last30days)</td><td class="num">20% <span class="ev e">E</span></td><td>Assunto sendo discutido agora</td></tr>
+      <tr><td>Canal pequeno (&lt; 100 mil inscritos)</td><td class="num">15% <span class="ev e">E</span></td><td>O sucesso veio do formato, não da marca</td></tr>
+      <tr><td>Recente (&lt; 90 dias)</td><td class="num">10% <span class="ev e">E</span></td><td>Interesse ainda vivo</td></tr>
+      <tr><td>Modelável sem rosto</td><td class="num">10% <span class="ev e">E</span></td><td>Dá para refazer num canal dark</td></tr>
+      <tr><td>Distância dos vídeos já feitos</td><td class="num">5% <span class="ev e">E</span></td><td>Evita repetição</td></tr>
+    </tbody></table></div>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Bloqueia · anti-cópia</span><ul class="clean"><li>Roteiro parecido demais com a transcrição do outlier</li><li>Parecido demais com vídeo anterior do canal</li><li>Mesma abertura em 3 vídeos seguidos</li><li>Qualquer frase, imagem ou narração de terceiros</li></ul></div>
+    <div class="card"><span class="eyebrow">Bloqueia · conteúdo</span><ul class="clean"><li>Medo, urgência falsa, isca, promessa de resultado</li><li>Conselho médico, clínico, financeiro ou jurídico</li><li>Título ou thumb que não correspondem ao vídeo</li><li>Imagem sem licença registrada</li></ul></div>
+    <div class="card"><span class="eyebrow">Ritmo</span><ul class="clean"><li>Vídeos 1–10: 2–3 por semana</li><li>Até o 30: 3–5 por semana, se G2 ok</li><li>Depois: até 1 por dia, se G3 ok e sem aviso</li></ul></div>
+  </div>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  A["Canal publica"] --&gt; B{"1.000 inscritos +&lt;br/&gt;4.000 h?"}
+  B --&gt;|não| C["Continuar e medir&lt;br/&gt;portões G2/G3"]
+  C --&gt; A
+  B --&gt;|sim| D["Pedir YPP"]
+  D --&gt; E{"Aprovado?"}
+  E --&gt;|sim| F["AdSense"]
+  E --&gt;|não: inautêntico| G["Corrigir variação e revisão&lt;br/&gt;reaplicar depois do prazo"]
+  G --&gt; A
+  F --&gt; H["Receita extra honesta&lt;br/&gt;afiliados de livros, newsletter"]</pre></div><figcaption>Caminho até a monetização. Se o YPP recusar por conteúdo inautêntico, a correção é mais variação e revisão, não mais volume.</figcaption></figure>
+</section>
+
+<section id="aplicacao">
+  <header><span class="eyebrow">Dentro da aplicação</span><h2>Login, papéis, canais e norte</h2>
+  <p>Login com Google, papéis e conexão de contas vêm <b>prontos do scalex</b>, que já tem os três papéis (<code>user</code>, <code>moderator</code>, <code>admin</code>), o Google Sign-In e o socialgate com tokens cifrados. Por isso o painel e a API usam <b>TypeScript</b> (NestJS + Prisma + React): um tipo só do banco à tela, bibliotecas oficiais do Google e o login do scalex pronto. A fábrica continua em <b>Python</b>, porque MoneyPrinterTurbo, niche-finder e last30days são Python.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Pode</th><th>Admin</th><th>Moderador</th></tr></thead>
+    <tbody>
+      <tr><td>Ver a fila, escolher tema, aprovar ou descartar vídeo</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Conectar e desconectar canais do YouTube</td><td>✅</td><td>—</td></tr>
+      <tr><td>Seguir nicho da Descoberta e editar o norte</td><td>✅</td><td>—</td></tr>
+      <tr><td>Ver alertas de canal faltando</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Settings: automação, ritmo, IA do roteiro, chaves, Radar</td><td>✅</td><td>—</td></tr>
+      <tr><td>Settings: formato e duração do vídeo</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Dar ou tirar papéis</td><td>✅</td><td>—</td></tr>
+    </tbody></table></div>
+  <h3>Settings</h3>
+  <p>No molde do Settings do scalex: valores validados, padrões do seed, chaves cifradas e botão "testar chave".</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Configuração</th><th>Padrão</th><th>Quem muda</th></tr></thead>
+    <tbody>
+      <tr><td>Grau de automação, por canal</td><td>Sugestão</td><td>Admin</td></tr>
+      <tr><td>Voz (Kokoro ou Edge-TTS), por canal</td><td>Kokoro</td><td>Admin e moderador</td></tr>
+      <tr><td>Admins e moderadores</td><td>1º admin por código de instalação</td><td>Admin</td></tr>
+      <tr><td>Formato e duração, por canal</td><td>Longo (8–25 min) + Shorts de apoio</td><td>Admin e moderador</td></tr>
+      <tr><td>IA do roteiro e ordem de reserva</td><td>Gemini → Groq → Cerebras → OpenRouter <code>:free</code> <span class="ev c">C</span></td><td>Admin</td></tr>
+      <tr><td>Chaves de API</td><td>—</td><td>Admin</td></tr>
+      <tr><td>Ritmo e teto diário de uploads</td><td>2–3 por semana</td><td>Admin</td></tr>
+      <tr><td>Radar: corte, tamanho do canal, validade</td><td>3x · 100 mil · 14 dias</td><td>Admin</td></tr>
+    </tbody></table></div>
+  <h3>Canais do YouTube</h3>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Não dá</span><h3>Criar conta ou canal pela aplicação</h3><p class="muted">Não existe API para isso <span class="ev v">V</span>. O canal é criado no YouTube (várias contas de marca por conta Google) e depois conectado.</p></div>
+    <div class="card"><span class="eyebrow">Dá</span><h3>Conectar por OAuth</h3><p class="muted">"Conectar canal" → o Google pergunta qual canal → o admin escolhe <b>nicho e idioma</b> → tokens guardados cifrados (AES-GCM, como no socialgate). Um canal por nicho + idioma.</p></div>
+    <div class="card"><span class="eyebrow">Atenção</span><h3>Token de 7 dias</h3><p class="muted">Com o app OAuth em modo Teste, o token de <code>youtube.upload</code> expira em 7 dias <span class="ev v">V</span>. Reconectar toda semana ou verificar o app no Google.</p></div>
+    <div class="card"><span class="eyebrow">Cota</span><h3>~3 uploads/dia no total</h3><p class="muted">A cota de 10 mil unidades é por projeto do Google Cloud, não por canal <span class="ev v">V</span>.</p></div>
+  </div>
+  <figure><div class="diagram"><pre class="mermaid">sequenceDiagram
+  autonumber
+  actor A as Admin
+  participant P as Painel
+  participant API as API Tríade
+  participant G as Google OAuth
+  participant Y as YouTube API
+
+  A-&gt;&gt;P: Canais › Conectar canal
+  P-&gt;&gt;API: pedir URL de consentimento
+  API--&gt;&gt;P: URL com state assinado
+  P-&gt;&gt;G: abre consentimento
+  A-&gt;&gt;G: escolhe o canal e autoriza
+  G-&gt;&gt;API: callback com code + state
+  API-&gt;&gt;API: confere o state
+  API-&gt;&gt;G: troca code por tokens
+  API-&gt;&gt;Y: channels.list(mine) — nome e id do canal
+  API-&gt;&gt;API: guarda tokens cifrados (AES-GCM)
+  API--&gt;&gt;P: canal conectado
+  A-&gt;&gt;P: escrever o norte do canal</pre></div><figcaption>Conexão de um canal: o admin autoriza no Google, a API confere o state, troca o código por tokens e guarda tudo cifrado.</figcaption></figure>
+  <h3>Norte do canal</h3>
+  <p>A linha editorial do <b>nicho</b>, que vale para os canais de todos os idiomas dele, como o canal do Ashtar Sheran: narrador, tema, promessa, estrutura, duração, tom, temas proibidos e variações. O norte copia o que <b>segura</b> a audiência; as regras do Roteiro bloqueiam o que <b>derruba</b> canais.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>✅ Aproveita do Ashtar</th><th>❌ Bloqueado</th><th>Por que</th></tr></thead>
+    <tbody>
+      <tr><td>Carona no momento</td><td>Persona que diz ser real ("comandante da Frota")</td><td>Falsificação de identidade, persona de IA <span class="ev v">V</span></td></tr>
+      <tr><td>Detalhes do cotidiano</td><td>Leitura fria como diagnóstico</td><td>Manipulação emocional <span class="ev v">V</span></td></tr>
+      <tr><td>Loops abertos</td><td>Pseudociência sobre corpo e saúde</td><td>Desinformação médica <span class="ev v">V</span></td></tr>
+      <tr><td>Pausa guiada de respiração</td><td>Urgência falsa</td><td>Tática proibida</td></tr>
+      <tr><td>Falar direto com o ouvinte</td><td>"A maioria saiu, você ficou"</td><td>Manipulação emocional</td></tr>
+      <tr><td>Vídeo longo, ritmo calmo</td><td>Venda ligada à dor (QR de e-book 4×)</td><td>Spam e práticas enganosas; público 55+ <span class="ev v">V</span></td></tr>
+      <tr><td>Pergunta aberta no fim</td><td>"Comente 'desperto'"</td><td>Isca de engajamento</td></tr>
+    </tbody></table></div>
+  <div class="callout">Vários canais <b>parecidos</b> do mesmo dono contam como spam, e um canal encerrado derruba os ligados a ele <span class="ev v">V</span>. Cada canal precisa de nicho e norte realmente diferentes.</div>
+</section>
+
+<section id="ferramentas">
+  <header><span class="eyebrow">O melhor de tudo</span><h2>Ferramentas que entram</h2>
+  <p>Critérios: <b>gratuita</b>, <b>roda num servidor sem GPU</b> e <b>licença que permite uso comercial</b>. As skills não rodam como skills (isso exigiria o Claude Code pago): o código vira script e as fórmulas viram instruções para o LLM gratuito. Nada é instalado antes do <code>/verificar-skill</code>.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Etapa</th><th>Ferramenta</th><th>★</th><th>Licença</th><th>Modo</th><th>Papel</th></tr></thead>
+    <tbody>
+      <tr><td>Radar</td><td><a href="https://github.com/pandich93/youtube-niche-finder">youtube-niche-finder</a></td><td class="num">48</td><td>MIT</td><td><span class="mode dep">dependência</span></td><td>Views ÷ mediana; mesma stack (Python, FastAPI, Postgres)</td></tr>
+      <tr><td>Radar</td><td><a href="https://github.com/mvanhorn/last30days-skill">last30days</a></td><td class="num">76,6k</td><td>MIT</td><td><span class="mode dep">script</span></td><td>O que se discute em 30 dias; só fontes gratuitas</td></tr>
+      <tr><td>Radar</td><td><a href="https://github.com/mrabr381/open-vidiq">open-vidiq</a></td><td class="num">2</td><td>MIT</td><td><span class="mode ref">referência</span></td><td>Conferir o cálculo de outliers</td></tr>
+      <tr><td>Radar</td><td><a href="https://github.com/Dark2C/Viral-Faceless-Shorts-Generator">Viral-Faceless-Shorts-Generator</a></td><td class="num">130</td><td>sem licença</td><td><span class="mode ref">só ideia</span></td><td>Google Trends + aprovação manual</td></tr>
+      <tr><td>Roteiro</td><td><a href="https://github.com/Jakeschincariol/youtube-agent-skill">youtube-agent-skill</a></td><td class="num">7,9k</td><td>MIT</td><td><span class="mode ref">conhecimento</span></td><td>21 fórmulas de hook, título + thumb, leitura de outliers</td></tr>
+      <tr><td>Roteiro</td><td><a href="https://github.com/AgriciDaniel/claude-youtube">claude-youtube</a></td><td class="num">895</td><td>MIT</td><td><span class="mode ref">conhecimento</span></td><td>Ideias, roteiro, SEO</td></tr>
+      <tr><td>Roteiro</td><td><a href="https://github.com/hassancs91/claude-faceless-shorts-creator">claude-faceless-shorts-creator</a></td><td class="num">409</td><td>MIT</td><td><span class="mode ref">conhecimento</span></td><td>Roteiro em batidas e QA</td></tr>
+      <tr><td>Roteiro</td><td>Gemini · Groq · OpenRouter <code>:free</code></td><td>—</td><td>termos</td><td><span class="mode dep">dependência</span></td><td>Escreve título, hook e roteiro; 2 configurados <span class="ev c">C</span></td></tr>
+      <tr><td>Produção</td><td><a href="https://github.com/harry0703/MoneyPrinterTurbo">MoneyPrinterTurbo</a></td><td class="num">146,1k</td><td>MIT</td><td><span class="mode dep">dependência</span></td><td>Roteiro → MP4 com imagens, voz, legendas e música; API REST</td></tr>
+      <tr><td>Produção</td><td>Stable Diffusion (SDXL) no Kaggle</td><td>—</td><td>OpenRAIL++</td><td><span class="mode ref">opcional</span></td><td>Imagens próprias em lote, ~30 h de GPU/semana <span class="ev c">C</span></td></tr>
+      <tr><td>Produção</td><td>Kokoro</td><td>—</td><td>Apache-2.0</td><td><span class="mode ref">opcional</span></td><td>Voz menos comum que a padrão, em CPU</td></tr>
+      <tr><td>App</td><td>scalex (seu)</td><td>—</td><td>seu</td><td><span class="mode dep">copiar</span></td><td>Google Sign-In, admin/moderador, OAuth e tokens cifrados</td></tr>
+    </tbody></table></div>
+  <h3>O que ficou de fora</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Ferramenta</th><th>Motivo</th></tr></thead>
+    <tbody>
+      <tr><td>Hailuo, Lovart, MiniMax Audio</td><td>Pagos; só créditos de teste</td></tr>
+      <tr><td>Hedra</td><td>Pago, e avatar de IA é exatamente a "persona de IA" que o YouTube pune</td></tr>
+      <tr><td>Edits</td><td>Gratuito, mas é app de celular</td></tr>
+      <tr><td>ScrapeCreators skills</td><td>API paga</td></tr>
+      <tr><td>TrendRadar</td><td>Foco em plataformas chinesas; GPL-3.0</td></tr>
+      <tr><td>Remotion e suas skills</td><td>Licença própria / não declarada; o MoneyPrinterTurbo já monta</td></tr>
+      <tr><td>XTTS, Flux-dev</td><td>Licença não comercial</td></tr>
+      <tr><td>LLM local (Ollama)</td><td>Sem GPU, lento e fraco em PT-BR</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="arquitetura">
+  <header><span class="eyebrow">Onde roda</span><h2>Tudo num servidor com Coolify</h2>
+  <p>O servidor atual, um maior ou um homelab depois. Mínimo: 4 vCPU, 8 GB de RAM, 100 GB de disco, x86 ou ARM. O Coolify puxa o código do GitHub privado, sobe os containers e dá um domínio gratuito (sslip.io) com HTTPS. O login com Google protege o painel. O desenvolvimento começa na máquina local.</p></header>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TB
+  VC["👤 Você&lt;br/&gt;navegador"] --&gt;|"HTTPS via Coolify"| PAINEL
+
+  subgraph SRV["Servidor com Coolify · Docker"]
+    PAINEL["painel React + API NestJS&lt;br/&gt;login Google · admin · moderador"]
+    WK["worker&lt;br/&gt;fila no Postgres"]
+    CH["canais do YouTube&lt;br/&gt;tokens cifrados · norte"]
+    PG[("PostgreSQL&lt;br/&gt;dados · fila · estados")]
+    subgraph RADAR["1 · Radar"]
+      NF["youtube-niche-finder&lt;br/&gt;outliers"]
+      L30["last30days&lt;br/&gt;tendências"]
+    end
+    subgraph ROT["2 · Roteiro"]
+      FMT["extrator de formato"]
+      ESC["escritor&lt;br/&gt;prompts com conhecimento das skills"]
+      AC["anti-cópia&lt;br/&gt;+ regras"]
+    end
+    subgraph PROD["3 · Produção"]
+      MPT["MoneyPrinterTurbo&lt;br/&gt;API REST"]
+      KOK["Kokoro&lt;br/&gt;voz opcional"]
+      QC["QC do vídeo"]
+    end
+    DISK[("disco&lt;br/&gt;vídeos e assets")]
+  end
+
+  PAINEL --&gt; PG
+  PAINEL --&gt; CH
+  CH --&gt; PG
+  WK --&gt; PG
+  WK --&gt; RADAR
+  WK --&gt; ROT
+  WK --&gt; PROD
+  PROD --&gt; DISK
+
+  NF --&gt; YTD["YouTube Data API"]
+  L30 --&gt; SOC["Reddit · YouTube · HN&lt;br/&gt;GitHub · Polymarket"]
+  ESC --&gt; LLM["LLM gratuito&lt;br/&gt;Gemini · Groq · OpenRouter"]
+  MPT --&gt; STK["Pexels · Pixabay"]
+  MPT --&gt; TTS["Edge-TTS"]
+  WK -.-&gt;|"lote opcional"| KAG["Kaggle GPU&lt;br/&gt;Stable Diffusion"]
+  QC --&gt; CH
+  CH --&gt; UP["YouTube Data API&lt;br/&gt;upload privado"]
+  CH -.-&gt;|"OAuth"| GO["Google"]
+  WK --&gt; YTA["YouTube Analytics API&lt;br/&gt;métricas"]</pre></div><figcaption>Componentes. Tudo que é externo (LLM, imagens, voz, YouTube) fica atrás de uma interface trocável, para mudar de provedor quando uma cota gratuita acabar.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">flowchart LR
+  subgraph Oracle["Servidor com Coolify · mín. 4 vCPU · 8 GB · 100 GB"]
+    subgraph Compose["docker compose"]
+      api["api NestJS + painel React"]
+      worker["worker"]
+      pg[("postgres")]
+      mpt["moneyprinterturbo"]
+      radar["radar (Python)"]
+      kokoro["kokoro&lt;br/&gt;perfil: voz"]
+    end
+    vol[("./data")]
+    bkp["backup diário&lt;br/&gt;pg_dump"]
+  end
+  you["Você"] --&gt;|"HTTPS · domínio sslip.io do Coolify&lt;br/&gt;login com Google"| api
+  api --- pg
+  worker --- pg
+  worker --- mpt
+  worker --- radar
+  worker -.- kokoro
+  mpt --- vol
+  pg --&gt; bkp
+  bkp --&gt;|"cópia fora do servidor"| ext[("armazenamento gratuito externo")]</pre></div><figcaption>Implantação no Coolify. O backup do Postgres sai do servidor todo dia.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; PROPOSTO: Radar
+  PROPOSTO --&gt; AGUARDANDO_CANAL: sem canal no idioma
+  AGUARDANDO_CANAL --&gt; PROPOSTO: canal conectado
+  AGUARDANDO_CANAL --&gt; EXPIRADO: 14 dias
+  EXPIRADO --&gt; [*]
+  PROPOSTO --&gt; ESCOLHIDO: você ou automático
+  PROPOSTO --&gt; DESCARTADO
+  ESCOLHIDO --&gt; ROTEIRIZANDO
+  ROTEIRIZANDO --&gt; CHECANDO
+  CHECANDO --&gt; ROTEIRIZANDO: cópia ou regra violada
+  CHECANDO --&gt; PRODUZINDO: ok
+  PRODUZINDO --&gt; QC
+  QC --&gt; PRODUZINDO: falha recuperável
+  QC --&gt; FALHOU: falha definitiva
+  QC --&gt; ENVIADO_PRIVADO: ok
+  ENVIADO_PRIVADO --&gt; PUBLICADO: você publica
+  ENVIADO_PRIVADO --&gt; DESCARTADO: você descarta
+  PUBLICADO --&gt; MEDINDO
+  MEDINDO --&gt; CONCLUIDO: 28 dias
+  FALHOU --&gt; ROTEIRIZANDO: reprocessar
+  DESCARTADO --&gt; [*]
+  CONCLUIDO --&gt; [*]</pre></div><figcaption>Estados de um vídeo, gravados no Postgres. Reiniciar o servidor não perde trabalho.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">sequenceDiagram
+  autonumber
+  participant C as Agendador
+  participant R as Radar
+  participant RT as Roteiro
+  participant P as Produção
+  participant Y as YouTube
+  participant V as Você
+
+  C-&gt;&gt;R: 06:00 rodar Radar
+  R-&gt;&gt;Y: buscar vídeos dos canais de referência
+  R-&gt;&gt;R: calcular ratio, tendência e score
+  R--&gt;&gt;V: 5 temas no painel
+  V-&gt;&gt;RT: escolhe 1 (ou automático às 09:00)
+  RT-&gt;&gt;RT: extrair formato, escrever, anti-cópia
+  RT-&gt;&gt;P: roteiro aprovado pelas regras
+  P-&gt;&gt;P: MoneyPrinterTurbo + variação + QC
+  P-&gt;&gt;Y: upload privado
+  P--&gt;&gt;V: aviso: vídeo pronto
+  V-&gt;&gt;Y: assiste e publica
+  C-&gt;&gt;Y: 48 h / 7 d / 28 d ler métricas</pre></div><figcaption>Um dia típico: Radar às 06:00, tema escolhido até as 09:00, vídeo privado pronto para você publicar.</figcaption></figure>
+</section>
+
+<section id="viabilidade">
+  <header><span class="eyebrow">Decisão</span><h2>Viabilidade</h2>
+  <p><b>Tecnicamente viável</b> com custo zero. <b>Sem risco de gasto</b>, mas receita incerta. <b>O risco real é de política</b>: uma fábrica sem variedade e sem revisão é exatamente o que o YouTube derruba.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Peça</th><th>Onde roda</th><th>Limite</th></tr></thead>
+    <tbody>
+      <tr><td>Servidor</td><td>Seu, com Coolify</td><td>Mínimo 4 vCPU e 8 GB de RAM; o atual talvez precise de mais memória</td></tr>
+      <tr><td>Roteiro</td><td>Gemini / Groq / OpenRouter grátis</td><td>Pedidos por minuto e por dia; algumas cotas usam seus dados para treino <span class="ev c">C</span></td></tr>
+      <tr><td>Imagens</td><td>Pexels, Pixabay</td><td>Pedidos por hora <span class="ev c">C</span></td></tr>
+      <tr><td>Imagens próprias</td><td>Kaggle</td><td>~30 h de GPU/semana <span class="ev c">C</span></td></tr>
+      <tr><td>Dados e upload</td><td>YouTube Data API</td><td>10 mil unidades/dia; upload ≈ 1.600; busca = 100 <span class="ev v">V</span></td></tr>
+      <tr><td>Publicação</td><td>Você</td><td>App sem auditoria do Google só envia vídeo privado <span class="ev v">V</span></td></tr>
+    </tbody></table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Cenário (após YPP, 8 longos/mês)</th><th>Views/mês</th><th>RPM</th><th>AdSense/mês</th></tr></thead>
+    <tbody>
+      <tr><td>Pessimista</td><td>não monetiza em 12 meses</td><td>—</td><td class="num">US$ 0 <span class="ev v">V</span></td></tr>
+      <tr><td>Base PT-BR</td><td class="num">50 mil</td><td class="num">US$ 0,50–1,50</td><td class="num">US$ 25–75 <span class="ev e">E</span></td></tr>
+      <tr><td>Base EN</td><td class="num">50 mil</td><td class="num">US$ 2–4</td><td class="num">US$ 100–200 <span class="ev e">E</span></td></tr>
+      <tr><td>Otimista EN</td><td class="num">500 mil</td><td class="num">US$ 3–5</td><td class="num">US$ 1.500–2.500 <span class="ev e">E</span></td></tr>
+    </tbody></table></div>
+  <h3>Riscos principais</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Risco</th><th>Prob.</th><th>Mitigação</th></tr></thead>
+    <tbody>
+      <tr><td>Desmonetização por "inautêntico"</td><td><b>Alta</b></td><td>Anti-repetição, variação de voz/visual/estrutura, você assiste antes, ritmo baixo no início</td></tr>
+      <tr><td>Canal novo derrubado por evasão de encerramento</td><td>?</td><td>Confirmar o tipo do aviso anterior antes de tudo</td></tr>
+      <tr><td>Vídeos iguais aos de quem usa as mesmas ferramentas</td><td>Alta</td><td>Kokoro, imagens próprias do SD, estrutura variada</td></tr>
+      <tr><td>Cota gratuita muda ou acaba</td><td>Média</td><td>Provedores trocáveis; 2 LLMs configurados</td></tr>
+      <tr><td>Servidor atual com pouca memória</td><td>Média</td><td>Começar local; subir RAM ou trocar de servidor antes da Fase 2</td></tr>
+      <tr><td>Skill ou repositório malicioso</td><td>Média</td><td><code>/verificar-skill</code> antes de instalar</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="plano">
+  <header><span class="eyebrow">Próximos passos</span><h2>Plano</h2>
+  <p>Cada fase termina num portão de decisão. Volume só aumenta quando os portões mostram resultado.</p></header>
+  <figure><div class="diagram"><pre class="mermaid">flowchart LR
+  F0["Fase 0&lt;br/&gt;Preparação&lt;br/&gt;sem código"] --&gt; G0{G0}
+  G0 --&gt;|go| F1["Fase 1&lt;br/&gt;Servidor + 1º vídeo"]
+  G0 --&gt;|no-go| A0["Trocar nicho&lt;br/&gt;ou resolver o canal"]
+  A0 --&gt; F0
+  F1 --&gt; G1{G1}
+  G1 --&gt;|go| F2["Fase 2&lt;br/&gt;Fábrica completa"]
+  G1 --&gt;|no-go| A1["Ajustar ferramenta&lt;br/&gt;ou provedor"]
+  A1 --&gt; F1
+  F2 --&gt; G2{"G2&lt;br/&gt;10 vídeos"}
+  G2 --&gt;|go| F3["Fase 3&lt;br/&gt;Aprendizado"]
+  G2 --&gt;|ajustar| A2["Rever hook e formato"]
+  A2 --&gt; F2
+  F3 --&gt; G3{"G3&lt;br/&gt;30 vídeos / 6 meses"}
+  G3 --&gt;|go| F4["Fase 4&lt;br/&gt;Mais ritmo"]
+  G3 --&gt;|pivotar| PV["Idioma ou nicho"]</pre></div><figcaption>Fases e portões. Cada "no-go" volta para ajuste em vez de seguir em frente.</figcaption></figure>
+  <div class="gates">
+    <div class="gate"><b>G0</b><span class="muted">Canal liberado, decisões tomadas, verificações sem bloqueio</span></div>
+    <div class="gate"><b>G1</b><span class="muted">MP4 pronto em ≤ 30 min, custo zero, publicável</span></div>
+    <div class="gate"><b>G2</b><span class="muted">10 vídeos; retenção de 30 s e duração média subindo; nenhum aviso</span></div>
+    <div class="gate"><b>G3</b><span class="muted">30 vídeos ou 6 meses; trajetória realista até o YPP</span></div>
+  </div>
+  <h3>Decisões</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Decisão</th><th>Opções</th><th>Recomendação</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>Idioma</td><td colspan="2">✅ Decidido: o do outlier, no canal desse idioma; sem canal, alerta e nada é produzido</td></tr>
+      <tr><td>D2</td><td>Nicho</td><td colspan="2">✅ Decidido: os com mais outliers, medidos pela Descoberta; risco alto fica fora</td></tr>
+      <tr><td>D3</td><td>Grau de automação</td><td colspan="2">✅ Em Settings, pelo admin, por canal (padrão: Sugestão)</td></tr>
+      <tr><td>D4</td><td>Formato</td><td colspan="2">✅ Em Settings, pelo admin e moderadores, por canal (padrão: longo + Shorts de apoio)</td></tr>
+      <tr><td>D5</td><td>IA do roteiro</td><td colspan="2">✅ Em Settings, como no scalex: chave, modelo, ordem de reserva e teste; só gratuitos</td></tr>
+      <tr><td>D6</td><td>Stack</td><td colspan="2">✅ Decidido: TypeScript (NestJS + React) na aplicação web, Python só na fábrica</td></tr>
+      <tr><td>D8</td><td>Servidor</td><td colspan="2">✅ Qualquer um com Coolify; mín. 4 vCPU, 8 GB; começa local</td></tr>
+      <tr><td>D9</td><td>Acesso</td><td colspan="2">✅ Domínio gratuito do Coolify (sslip.io) com HTTPS e login Google</td></tr>
+      <tr><td>D10</td><td>Idiomas</td><td colspan="2">✅ EN, PT e ES primeiro, e qualquer outro onde surgirem outliers</td></tr>
+      <tr><td>D11</td><td>Voz</td><td colspan="2">✅ Kokoro e Edge-TTS, em Settings por canal</td></tr>
+      <tr><td>D12</td><td>Admin</td><td colspan="2">✅ Em Settings; o primeiro entra com código de instalação de uso único</td></tr>
+      <tr><td>D13</td><td>Código</td><td colspan="2">✅ GitHub privado; o Coolify faz o deploy</td></tr>
+      <tr><td>D7</td><td>Token do YouTube</td><td colspan="2">✅ Reconectar a cada 7 dias no início; verificar o app no Google depois</td></tr>
+    </tbody></table></div>
+  <h3>Fase 0 · o que falta</h3>
+  <ul class="clean">
+    <li>Texto do aviso do canal anterior</li>
+    <li>Pesquisa prévia dos nichos e canais com mais outliers por idioma</li>
+    <li>Norte do primeiro nicho</li>
+        <li>Servidor com Coolify e 8 GB+ (pode ser depois; a Fase 1 começa local)</li>
+    <li>Repositório privado <code>triade</code> no GitHub e projeto novo no Google Cloud</li>
+    <li>Chaves gratuitas: YouTube Data API, Gemini ou Groq, Pexels</li>
+    <li><code>/verificar-skill</code> em MoneyPrinterTurbo, youtube-niche-finder e last30days</li>
+  </ul>
+</section>
+
+
+<section id="pesquisa">
+  <header><span class="eyebrow">Base</span><h2>A pesquisa por trás do projeto</h2>
+  <p>O que levantamos sobre canais dark: como um vídeo viral prende quem assiste, o método dos canais, como ganham dinheiro, por que são banidos e quem assiste.</p></header>
+</section>
+
+<section id="video">
+  <header><span class="eyebrow">Ponto de partida</span><h2>Como o vídeo "Ashtar Sheran" prende quem assiste</h2>
+  <p>Canal Portal Ashtar, 20 minutos, ~25,6 mil views, publicado no dia seguinte à eleição. Uma voz de IA se apresenta como "comandante da Frota Intergaláctica" e, no fim, vende um e-book. É um funil de venda com um roteiro de persuasão completo.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Técnica</th><th>Como aparece no vídeo</th></tr></thead>
+    <tbody>
+      <tr><td>Carona no momento</td><td>Publicado no dia seguinte à eleição; diz que "não é sobre o resultado", o que agrada os dois lados</td></tr>
+      <tr><td>Leitura fria (efeito Barnum)</td><td>Sete "sinais" que quase todo mundo sentiu: cansaço, irritação, preguiça do celular, ombro tenso</td></tr>
+      <tr><td>Detalhes do cotidiano</td><td>Chaleira, chinelo no canto, cheiro de café, grupo da família</td></tr>
+      <tr><td>Ação no corpo</td><td>"Solte os ombros agora" — a pessoa sente alívio e credita à mensagem</td></tr>
+      <tr><td>Loops abertos</td><td>"Primeiro os sinais, depois a causa, no fim a correção"; "a terceira camada só faz sentido depois das duas primeiras"</td></tr>
+      <tr><td>Jargão pseudocientífico</td><td>Ressonância Schumann, campo toroidal, cinturão de fótons</td></tr>
+      <tr><td>Urgência</td><td>"Janela de plasticidade", "amanhã eu não estarei aqui"</td></tr>
+      <tr><td>Meditação no meio</td><td>Respiração 4-2-6 e frases repetidas em voz alta: ninguém sai no meio</td></tr>
+      <tr><td>Elogio a quem ficou</td><td>"A maioria sai em 3 minutos. Você ficou. Isso se chama soberania."</td></tr>
+      <tr><td>Blindagem</td><td>"Procure seu médico"; "o livro não ancora ninguém sozinho"</td></tr>
+      <tr><td>Engajamento como ritual</td><td>"Comente 'desperto'" — centenas de comentários de uma palavra</td></tr>
+      <tr><td>Venda espalhada</td><td>CTA em QR code 4 vezes, sempre ligado à dor que acabou de ser descrita</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="metodo">
+  <header><span class="eyebrow">Pesquisa</span><h2>O método dos canais dark</h2>
+  <p>O que se ensina no Brasil e fora é quase igual. O problema é que a etapa de "copiar e escalar" é justamente a que o YouTube passou a punir.</p></header>
+  <ol class="steps">
+    <li><b>Achar um outlier:</b> vídeo com views ÷ mediana dos últimos 10–20 vídeos do canal ≥ 3x, de preferência em canal pequeno ou novo. Ferramentas: vidIQ, 1of10, OutlierKit, Nexlev.</li>
+    <li><b>"Modelar":</b> copiar tema, estrutura de título e lógica de thumbnail. Variações: "dobra de nicho" (mesmo formato, outro tema) e "dobra de vídeo" (variações de um viral). <span class="ev g">G</span></li>
+    <li><b>Roteirizar:</b> gancho nos primeiros 3–10 s, promessa, blocos com loops abertos, re-hook a cada 60–90 s, ~150 palavras por minuto em PT-BR.</li>
+    <li><b>Produzir com IA:</b> LLM → voz (ElevenLabs ou Kokoro) → imagens → CapCut ou FFmpeg. US$ 3–15 por vídeo com ferramentas pagas; quase zero com ferramentas locais. <span class="ev g">G</span></li>
+    <li><b>Publicar vídeo longo:</b> 8 min ou mais para ter anúncios no meio; 60 min ou mais em sono e oração. Shorts rendem 3–14% do RPM do vídeo longo. <span class="ev v">V</span></li>
+    <li><b>Escalar:</b> rede de canais, equipes no Upwork/Fiverr, dublagem em vários idiomas, "canal dark gringo" feito do Brasil em inglês. <span class="ev g">G</span></li>
+  </ol>
+  <div class="callout"><b>O YouTube escolhe o vencedor do teste de título e thumbnail pelo tempo assistido, não pelo CTR</b> <span class="ev v">V</span>, e diz medir a satisfação de quem assiste. Isca de clique e "comente amém" miram sinais que pesam menos do que os gurus vendem.</div>
+</section>
+
+<section id="dinheiro">
+  <header><span class="eyebrow">Monetização</span><h2>Como esses canais ganham dinheiro</h2>
+  <p>O AdSense costuma ser a parte menor. No Brasil, o negócio que mais se sustenta é vender o curso.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Modelo</th><th>Como funciona</th><th>Fonte</th></tr></thead>
+    <tbody>
+      <tr><td>Infoproduto de valor baixo</td><td>Vídeo é o topo do funil; e-book de R$ 20–50 na Hotmart/Kiwify com bônus e garantia de 7 dias (caso Ashtar)</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Afiliado</td><td>Comissão de 30–70% em produtos de terceiros; link na descrição ou no comentário fixado</td><td><span class="ev g">G</span></td></tr>
+      <tr><td>AdSense</td><td>1.000 inscritos + 4.000 h; RPM EUA US$ 4,70, Portugal US$ 0,25</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Vender o método</td><td>Cursos e mentorias de R$ 400 a R$ 2.997; reclamações no Reclame Aqui (ex. "Plano Dark Dollar")</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Rede de canais</td><td>10–20 canais com equipe; o único caso grande verificado é ~US$ 700 mil/ano (Fortune), uma empresa com equipe</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Venda de canais</td><td>Flippa: média de 1,26x o lucro anual em 2026; no Brasil, mediana pedida de R$ 3.650–3.900 por canal monetizado</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Grupo de WhatsApp/Telegram</td><td>Lista própria para vender de novo; comunidades com ~10 mil números</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Autorrelatos brasileiros</td><td>"R$ 40 mil/mês", "US$ 20 mil", "R$ 4.298 no 1º mês" — nenhum mostra o canal</td><td><span class="ev a">A</span></td></tr>
+    </tbody></table></div>
+  <p class="muted">Consenso nos fóruns brasileiros: "só ganha dinheiro com canal dark quem vende curso de canal dark".</p>
+</section>
+
+<section id="regras">
+  <header><span class="eyebrow">Política</span><h2>Regras do YouTube e por que canais são banidos</h2>
+  <p>Em 15/07/2025 a política virou "conteúdo inautêntico". Em julho de 2026 o YouTube explicou os três tipos que não podem ser monetizados. A punição vale para o canal inteiro e pode derrubar canais ligados. Houve ondas em dez/2025–jan/2026, abril/2026 e novembro/2026.</p></header>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Tipo 1</span><h3>Genérico ou repetitivo</h3><p class="muted">Cara de template, pouca variação, voz de IA padrão, a mesma estrutura sempre.</p></div>
+    <div class="card"><span class="eyebrow">Tipo 2</span><h3>Emocionalmente manipulativo</h3><p class="muted">Fórmulas de choque ou emoção para ganhar views, sem narrativa coerente.</p></div>
+    <div class="card"><span class="eyebrow">Tipo 3</span><h3>Persona de IA em tema sensível</h3><p class="muted">IA se passando por especialista em saúde, finanças, direito ou política.</p></div>
+  </div>
+  <h3>Três situações diferentes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Situação</th><th>Como aparece</th><th>Saída</th></tr></thead>
+    <tbody>
+      <tr><td>Perda da monetização</td><td>E-mail sobre o Programa de Parcerias; canal segue no ar sem anúncios</td><td>Corrigir o padrão de produção e pedir de novo</td></tr>
+      <tr><td>Aviso (strike)</td><td>Vídeo removido e restrição temporária; 3 em 90 dias encerram o canal</td><td>Contestar o aviso ou esperar expirar</td></tr>
+      <tr><td>Encerramento (ban)</td><td>E-mail "seu canal foi encerrado"; o canal some</td><td>Uma única apelação</td></tr>
+    </tbody></table></div>
+  <h3>Motivos mais comuns em canais dark</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Política citada</th><th>O que costuma causar</th><th>Resultado típico</th></tr></thead>
+    <tbody>
+      <tr><td>Conteúdo inautêntico</td><td>Template, voz de IA padrão, estrutura repetida</td><td>Perda do YPP</td></tr>
+      <tr><td>Spam, práticas enganosas e golpes</td><td>Título ou thumb que não condiz, links com promessa falsa, isca de comentário, volume massivo</td><td><b>Encerramento</b></td></tr>
+      <tr><td>Desinformação médica</td><td>"Médico" de IA, promessa de cura</td><td>Avisos, depois encerramento</td></tr>
+      <tr><td>Falsificação de identidade</td><td>Persona que se passa por pessoa, especialista ou entidade real</td><td>Encerramento</td></tr>
+      <tr><td>Canal relacionado / burla</td><td>Ligado a canal já encerrado (mesmo dono, AdSense ou e-mail)</td><td>Encerramento em cadeia</td></tr>
+      <tr><td>Direitos autorais</td><td>3 avisos de copyright</td><td>Encerramento</td></tr>
+      <tr><td>Conta invadida</td><td>Sequestro por cookies e live de golpe de cripto</td><td>Encerramento, reversível se provar a invasão</td></tr>
+    </tbody></table></div>
+  <div class="callout"><b>Se o seu canal caiu:</b> o motivo está no e-mail da conta Google dona do canal e no YouTube Studio. Não crie um canal novo enquanto o encerramento valer, porque isso conta como burla e derruba o novo também. Cole o texto do aviso na conversa para analisarmos a apelação.</div>
+</section>
+
+<section id="publico">
+  <header><span class="eyebrow">Audiência</span><h2>Quem assiste e onde</h2>
+  <p>Não existe dado público completo por país e idade; a demografia real só aparece no YouTube Studio. Abaixo, os estudos parciais.</p></header>
+  <div class="grid">
+    <div class="tbl"><table>
+      <thead><tr><th>País</th><th>Inscritos em canais de IA em alta</th></tr></thead>
+      <tbody><tr><td>Espanha</td><td class="num">20,2 mi</td></tr><tr><td>Egito</td><td class="num">~18 mi</td></tr><tr><td>EUA</td><td class="num">14,5 mi</td></tr><tr><td><b>Brasil</b></td><td class="num"><b>12,6–13,5 mi</b></td></tr></tbody></table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>País</th><th>Views nesses canais</th></tr></thead>
+      <tbody><tr><td>Coreia do Sul</td><td class="num">8,45 bi</td></tr><tr><td>Paquistão</td><td class="num">5,34 bi</td></tr><tr><td>EUA</td><td class="num">3,39 bi</td></tr><tr><td>Egito</td><td class="num">3,24 bi</td></tr></tbody></table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Audiência</th><th>RPM médio</th></tr></thead>
+      <tbody><tr><td>Austrália</td><td class="num">US$ 6,41</td></tr><tr><td>EUA</td><td class="num">US$ 4,70</td></tr><tr><td>Reino Unido</td><td class="num">US$ 3,36</td></tr><tr><td>Brasil</td><td class="num">~US$ 0,25–1,50 <span class="ev a">A</span></td></tr><tr><td>Portugal</td><td class="num">US$ 0,25</td></tr></tbody></table></div>
+  </div>
+  <p class="muted">Fonte: AI Slop Report da Kapwing (nov/2025), 100 canais em alta de cada país <span class="ev v">V</span>. Conta o país dos canais em alta, não a nacionalidade de quem assiste.</p>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Crianças e pré-adolescentes</span><h3>Shorts de brainrot e bichos de IA</h3><p class="muted">97,75% dos adolescentes de um estudo da ACM conhecem o "Italian Brainrot". 21–33% do feed de Shorts de uma conta nova é desse tipo. <span class="ev v">V</span></p></div>
+    <div class="card"><span class="eyebrow">Acima de 55–60 anos</span><h3>Espiritualidade, oração e saúde</h3><p class="muted">BBC Brasil documentou falsos médicos de IA mirando idosos. Na Coreia, 42% dos vídeos de saúde para idosos eram feitos com IA. 74,5% dos idosos brasileiros estão na internet. <span class="ev v">V</span></p></div>
+    <div class="card"><span class="eyebrow">20 a 50 anos</span><h3>História, true crime, finanças, psicologia</h3><p class="muted">Sem dados medidos. Hipótese para o nicho de psicologia: adultos de 18–44, validar no G2. <span class="ev e">E</span></p></div>
+  </div>
+  <h3>Regras éticas de público (obrigatórias)</h3>
+  <ul class="clean">
+    <li>Não mirar idosos com medo, doença ou envelhecimento.</li>
+    <li>Nada voltado a crianças nem no formato de brainrot.</li>
+    <li>Psicologia como divulgação, com aviso para procurar um profissional.</li>
+    <li>Sem venda que dependa de vulnerabilidade; produto verificável (CDC).</li>
+    <li>Se a audiência real for majoritariamente acima de 55 anos, revisar tom e chamadas.</li>
+  </ul>
+  <div class="diagram"><pre class="mermaid">flowchart LR
+  H["Hipótese de público&lt;br/&gt;configuração do canal"] --&gt; P["Produção e publicação"]
+  P --&gt; A["Analytics: idade, gênero, país"]
+  A --&gt; C{"Bate com a hipótese?"}
+  C --&gt;|sim| V["Marcar VALIDATED_IN_CHANNEL"]
+  C --&gt;|não| R["Ajustar tom, temas&lt;br/&gt;ou idioma (D1)"]
+  A --&gt; E{"Público vulnerável&lt;br/&gt;majoritário?"}
+  E --&gt;|sim| X["Revisar chamadas e temas&lt;br/&gt;regras éticas"]
+  V &amp; R &amp; X --&gt; H
+</pre></div>
+</section>
+
+<footer>
+  <span>Tríade v2 · documentação em <code>~/projects/git-repo/triade/docs</code> · versão anterior em <code>arquivo/v1</code> · atualizado em 29/11/2026.</span>
+  <span>Fontes principais: Kapwing AI Slop Report, AIR Media-Tech, Fortune, BBC News Brasil/G1, TechCrunch, Tubefilter, Korea Biomedical Review, IBGE, documentação do YouTube e do Google OAuth. Limites de planos gratuitos marcados com C precisam ser confirmados.</span>
+</footer>
+
+</div>

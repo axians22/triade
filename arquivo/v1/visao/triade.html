@@ -1,0 +1,619 @@
+<title>Tríade</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: régua de estúdio — coluna de leitura de 72rem, navegação fixa por seções, tabelas e diagramas com rolagem própria */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --sunken:#eceff3; --fg:#18202b; --muted:#566273; --line:#d5dbe3;
+  --accent:#0b6e8a; --accent-soft:#dcf0f5; --rec:#c2361f;
+  --v:#1f7a4a; --v-bg:#ddf3e6; --g:#9a5a00; --g-bg:#fbebd2; --a:#6b4bb0; --a-bg:#ece5fb; --e:#4b5866; --e-bg:#e6eaef;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141a; --surface:#161d25; --sunken:#1c2530; --fg:#e6ebf1; --muted:#9aa7b6; --line:#2a3542;
+  --accent:#4fc0dd; --accent-soft:#12303a; --rec:#ff7a63;
+  --v:#6fd39c; --v-bg:#143224; --g:#f0b35c; --g-bg:#3a2a10; --a:#b9a2f2; --a-bg:#2b2342; --e:#b5c0cc; --e-bg:#25303c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161d25; --sunken:#1c2530; --fg:#e6ebf1; --muted:#9aa7b6; --line:#2a3542;
+  --accent:#4fc0dd; --accent-soft:#12303a; --rec:#ff7a63;
+  --v:#6fd39c; --v-bg:#143224; --g:#f0b35c; --g-bg:#3a2a10; --a:#b9a2f2; --a-bg:#2b2342; --e:#b5c0cc; --e-bg:#25303c; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:72rem;margin:0 auto}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem);font-weight:800;font-stretch:88%;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700;font-stretch:95%;margin-top:.4rem}
+p{margin:0;max-width:68ch}
+.eyebrow{font:500 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+code{font:500 .86em var(--mono);background:var(--sunken);padding:.05em .35em;border-radius:4px}
+
+/* nav */
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 0 calc(-1*max(16px,env(safe-area-inset-right,0px)))}
+nav.top .in{max-width:72rem;margin:0 auto;display:flex;gap:1rem;align-items:center;overflow-x:auto;padding:.6rem max(16px,env(safe-area-inset-right,0px)) .6rem max(16px,env(safe-area-inset-left,0px));scrollbar-width:thin}
+nav.top .brand{font:800 1.05rem var(--display);font-stretch:110%;white-space:nowrap;display:flex;align-items:center;gap:.45rem}
+.recdot{width:.55rem;height:.55rem;border-radius:50%;background:var(--rec);display:inline-block}
+nav.top a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.85rem;font-weight:500;padding:.2rem .1rem}
+nav.top a:hover{color:var(--fg)}
+
+/* hero */
+header.hero{padding-block:3rem 2rem;display:grid;gap:1.6rem}
+.hero h1{font-size:clamp(2.6rem,7vw,4.6rem);font-weight:900;font-stretch:115%;letter-spacing:-.02em}
+.hero .lede{font-size:1.12rem;max-width:62ch}
+.status{display:inline-flex;gap:.5rem;align-items:center;font:500 .78rem var(--mono);border:1px solid var(--line);background:var(--surface);padding:.3rem .6rem;border-radius:99px;width:fit-content}
+
+section{padding-block:2.6rem;border-top:1px solid var(--line);display:grid;gap:1.2rem}
+section > header{display:grid;gap:.5rem}
+
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.grid > *{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;display:grid;gap:.45rem;align-content:start}
+.stat{font:800 1.9rem/1 var(--display);font-stretch:95%;font-variant-numeric:tabular-nums}
+.stat small{font:500 .8rem var(--body);color:var(--muted)}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--sunken);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{white-space:nowrap}
+
+.ev{display:inline-block;font:600 .68rem/1 var(--mono);padding:.22rem .38rem;border-radius:4px;vertical-align:.1em;white-space:nowrap}
+.ev.v{color:var(--v);background:var(--v-bg)} .ev.g{color:var(--g);background:var(--g-bg)} .ev.a{color:var(--a);background:var(--a-bg)} .ev.e{color:var(--e);background:var(--e-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.85rem;color:var(--muted)}
+
+.mode{font:600 .72rem var(--mono);padding:.18rem .4rem;border-radius:4px;white-space:nowrap}
+.mode.dep{background:var(--accent-soft);color:var(--accent)} .mode.ref{background:var(--e-bg);color:var(--e)} .mode.no{background:var(--g-bg);color:var(--rec)}
+
+ol.steps{margin:0;padding-left:1.3rem;display:grid;gap:.35rem;max-width:72ch}
+ul.clean{margin:0;padding-left:1.1rem;display:grid;gap:.3rem;max-width:72ch}
+
+figure{margin:0;display:grid;gap:.6rem}
+figcaption{font-size:.86rem;color:var(--muted);max-width:72ch}
+.diagram{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.diagram pre.mermaid{margin:0;display:flex;justify-content:center;background:transparent}
+svg.hero-svg{width:100%;max-width:100%;height:auto;color:var(--fg)}
+
+.callout{border-left:3px solid var(--rec);background:var(--surface);padding:.8rem 1rem;border-radius:0 8px 8px 0;max-width:80ch}
+.gates{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.gate{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:.8rem 1rem;display:grid;gap:.3rem;align-content:start}
+.gate b{font:800 1.2rem var(--display)}
+footer{padding-block:2rem 3rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;display:grid;gap:.5rem}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth;scroll-padding-top:4rem}
+</style>
+
+<nav class="top" aria-label="Seções"><div class="in">
+  <span class="brand"><span class="recdot" aria-hidden="true"></span>Tríade</span>
+  <a href="#video">O vídeo</a><a href="#metodo">Método dark</a><a href="#dinheiro">Dinheiro</a><a href="#regras">Regras e banimento</a><a href="#publico">Público</a><a href="#viabilidade">Viabilidade</a><a href="#plano">Plano</a><a href="#skills">Skills</a><a href="#repos">Repositórios</a><a href="#negocio">Diagramas · negócio</a><a href="#arquitetura">Diagramas · arquitetura</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="hero">
+  <span class="status"><span class="recdot" aria-hidden="true"></span>Fase 0 · viabilidade · sem código</span>
+  <h1>Tríade</h1>
+  <p class="lede">Uma plataforma local para produzir vídeos sem rosto no YouTube com <b>três motores</b> e um <b>ciclo de aprendizado</b>. A automação faz o trabalho mecânico; a decisão editorial fica com uma pessoa. O objetivo é variedade e qualidade, porque volume em template é exatamente o que o YouTube desmonetiza desde 2025.</p>
+  <figure>
+    <div class="diagram">
+    <svg class="hero-svg" viewBox="0 0 900 290" role="img" aria-label="Os três motores da Tríade em sequência até o YouTube, com o ciclo de aprendizado devolvendo dados de retenção e demografia para os motores de conteúdo e narrativa">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+      </defs>
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor">
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="20" y="40" width="170" height="74" rx="8"/>
+          <rect x="250" y="40" width="170" height="74" rx="8"/>
+          <rect x="480" y="40" width="170" height="74" rx="8"/>
+          <rect x="710" y="40" width="170" height="74" rx="8" stroke-dasharray="5 4"/>
+        </g>
+        <text x="105" y="72" text-anchor="middle" font-weight="700" font-size="14">Content</text>
+        <text x="105" y="92" text-anchor="middle" font-size="11.5" opacity=".75">temas · outliers · fontes</text>
+        <text x="335" y="72" text-anchor="middle" font-weight="700" font-size="14">Narrative</text>
+        <text x="335" y="92" text-anchor="middle" font-size="11.5" opacity=".75">estratégia · roteiro</text>
+        <text x="565" y="72" text-anchor="middle" font-weight="700" font-size="14">Production</text>
+        <text x="565" y="92" text-anchor="middle" font-size="11.5" opacity=".75">voz · imagem · montagem · QC</text>
+        <text x="795" y="72" text-anchor="middle" font-weight="700" font-size="14">YouTube</text>
+        <text x="795" y="92" text-anchor="middle" font-size="11.5" opacity=".75">audiência real</text>
+
+        <g stroke="currentColor" stroke-width="1.5" fill="none">
+          <line x1="190" y1="77" x2="246" y2="77" marker-end="url(#ar)"/>
+          <line x1="420" y1="77" x2="476" y2="77" marker-end="url(#ar)"/>
+          <line x1="650" y1="77" x2="706" y2="77" marker-end="url(#ar)"/>
+        </g>
+        <text x="220" y="30" text-anchor="middle" font-size="11">pesquisa</text>
+        <text x="450" y="30" text-anchor="middle" font-size="11">roteiro</text>
+        <text x="680" y="30" text-anchor="middle" font-size="11">vídeo</text>
+        <g font-size="10.5" fill="var(--rec)" text-anchor="middle">
+          <text x="220" y="132">✓ humano aprova</text>
+          <text x="450" y="132">✓ humano aprova</text>
+          <text x="680" y="132">✓ humano aprova</text>
+        </g>
+
+        <rect x="330" y="200" width="240" height="58" rx="8" fill="none" stroke="var(--accent)" stroke-width="2"/>
+        <text x="450" y="226" text-anchor="middle" font-weight="700" font-size="14" fill="var(--accent)">Learning Loop</text>
+        <text x="450" y="244" text-anchor="middle" font-size="11.5" fill="var(--accent)">queda de retenção → cena</text>
+
+        <g stroke="var(--accent)" stroke-width="1.5" fill="none">
+          <polyline points="795,114 795,229 574,229" marker-end="url(#arA)"/>
+          <polyline points="330,229 105,229 105,118" marker-end="url(#arA)"/>
+          <line x1="335" y1="200" x2="335" y2="118" marker-end="url(#arA)"/>
+        </g>
+        <g font-size="11" fill="var(--accent)">
+          <text x="805" y="170">retenção · CTR</text>
+          <text x="805" y="185">demografia</text>
+          <text x="115" y="190">score de temas</text>
+          <text x="345" y="170">playbook validado</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Cada motor entrega para o próximo só depois de uma aprovação humana. As métricas do YouTube voltam pelo ciclo de aprendizado e ajustam a escolha de temas e o playbook de roteiro.</figcaption>
+  </figure>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">RPM mediano, vídeo longo</span><span class="stat">US$ 2,30</span><span class="muted">300 canais, mai/25–mai/26 <span class="ev v">V</span></span></div>
+    <div class="card"><span class="eyebrow">Receita no topo</span><span class="stat">58%</span><span class="muted">fica com os 10% maiores canais <span class="ev v">V</span></span></div>
+    <div class="card"><span class="eyebrow">Teste Kapwing</span><span class="stat">157 dias · US$ 0</span><span class="muted">60 vídeos até 1.000 inscritos <span class="ev v">V</span></span></div>
+    <div class="card"><span class="eyebrow">Canais de "AI slop" em alta</span><span class="stat">278</span><span class="muted">63 bi de views, ~US$ 117 mi/ano <span class="ev v">V</span></span></div>
+  </div>
+  <div class="legend" aria-label="Legenda das fontes">
+    <span><span class="ev v">V</span> verificado (oficial, jornalismo, dataset)</span>
+    <span><span class="ev g">G</span> guru ou vendedor</span>
+    <span><span class="ev a">A</span> autorrelato</span>
+    <span><span class="ev e">E</span> estimativa ou hipótese nossa</span>
+  </div>
+</header>
+
+<section id="video">
+  <header><span class="eyebrow">Ponto de partida</span><h2>Como o vídeo "Ashtar Sheran" prende quem assiste</h2>
+  <p>Canal Portal Ashtar, 20 minutos, ~25,6 mil views, publicado no dia seguinte à eleição. Uma voz de IA se apresenta como "comandante da Frota Intergaláctica" e, no fim, vende um e-book. É um funil de venda com um roteiro de persuasão completo.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Técnica</th><th>Como aparece no vídeo</th></tr></thead>
+    <tbody>
+      <tr><td>Carona no momento</td><td>Publicado no dia seguinte à eleição; diz que "não é sobre o resultado", o que agrada os dois lados</td></tr>
+      <tr><td>Leitura fria (efeito Barnum)</td><td>Sete "sinais" que quase todo mundo sentiu: cansaço, irritação, preguiça do celular, ombro tenso</td></tr>
+      <tr><td>Detalhes do cotidiano</td><td>Chaleira, chinelo no canto, cheiro de café, grupo da família</td></tr>
+      <tr><td>Ação no corpo</td><td>"Solte os ombros agora" — a pessoa sente alívio e credita à mensagem</td></tr>
+      <tr><td>Loops abertos</td><td>"Primeiro os sinais, depois a causa, no fim a correção"; "a terceira camada só faz sentido depois das duas primeiras"</td></tr>
+      <tr><td>Jargão pseudocientífico</td><td>Ressonância Schumann, campo toroidal, cinturão de fótons</td></tr>
+      <tr><td>Urgência</td><td>"Janela de plasticidade", "amanhã eu não estarei aqui"</td></tr>
+      <tr><td>Meditação no meio</td><td>Respiração 4-2-6 e frases repetidas em voz alta: ninguém sai no meio</td></tr>
+      <tr><td>Elogio a quem ficou</td><td>"A maioria sai em 3 minutos. Você ficou. Isso se chama soberania."</td></tr>
+      <tr><td>Blindagem</td><td>"Procure seu médico"; "o livro não ancora ninguém sozinho"</td></tr>
+      <tr><td>Engajamento como ritual</td><td>"Comente 'desperto'" — centenas de comentários de uma palavra</td></tr>
+      <tr><td>Venda espalhada</td><td>CTA em QR code 4 vezes, sempre ligado à dor que acabou de ser descrita</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="metodo">
+  <header><span class="eyebrow">Pesquisa</span><h2>O método dos canais dark</h2>
+  <p>O que se ensina no Brasil e fora é quase igual. O problema é que a etapa de "copiar e escalar" é justamente a que o YouTube passou a punir.</p></header>
+  <ol class="steps">
+    <li><b>Achar um outlier:</b> vídeo com views ÷ mediana dos últimos 10–20 vídeos do canal ≥ 3x, de preferência em canal pequeno ou novo. Ferramentas: vidIQ, 1of10, OutlierKit, Nexlev.</li>
+    <li><b>"Modelar":</b> copiar tema, estrutura de título e lógica de thumbnail. Variações: "dobra de nicho" (mesmo formato, outro tema) e "dobra de vídeo" (variações de um viral). <span class="ev g">G</span></li>
+    <li><b>Roteirizar:</b> gancho nos primeiros 3–10 s, promessa, blocos com loops abertos, re-hook a cada 60–90 s, ~150 palavras por minuto em PT-BR.</li>
+    <li><b>Produzir com IA:</b> LLM → voz (ElevenLabs ou Kokoro) → imagens → CapCut ou FFmpeg. US$ 3–15 por vídeo com ferramentas pagas; quase zero com ferramentas locais. <span class="ev g">G</span></li>
+    <li><b>Publicar vídeo longo:</b> 8 min ou mais para ter anúncios no meio; 60 min ou mais em sono e oração. Shorts rendem 3–14% do RPM do vídeo longo. <span class="ev v">V</span></li>
+    <li><b>Escalar:</b> rede de canais, equipes no Upwork/Fiverr, dublagem em vários idiomas, "canal dark gringo" feito do Brasil em inglês. <span class="ev g">G</span></li>
+  </ol>
+  <div class="callout"><b>O YouTube escolhe o vencedor do teste de título e thumbnail pelo tempo assistido, não pelo CTR</b> <span class="ev v">V</span>, e diz medir a satisfação de quem assiste. Isca de clique e "comente amém" miram sinais que pesam menos do que os gurus vendem.</div>
+</section>
+
+<section id="dinheiro">
+  <header><span class="eyebrow">Monetização</span><h2>Como esses canais ganham dinheiro</h2>
+  <p>O AdSense costuma ser a parte menor. No Brasil, o negócio que mais se sustenta é vender o curso.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Modelo</th><th>Como funciona</th><th>Fonte</th></tr></thead>
+    <tbody>
+      <tr><td>Infoproduto de valor baixo</td><td>Vídeo é o topo do funil; e-book de R$ 20–50 na Hotmart/Kiwify com bônus e garantia de 7 dias (caso Ashtar)</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Afiliado</td><td>Comissão de 30–70% em produtos de terceiros; link na descrição ou no comentário fixado</td><td><span class="ev g">G</span></td></tr>
+      <tr><td>AdSense</td><td>1.000 inscritos + 4.000 h; RPM EUA US$ 4,70, Portugal US$ 0,25</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Vender o método</td><td>Cursos e mentorias de R$ 400 a R$ 2.997; reclamações no Reclame Aqui (ex. "Plano Dark Dollar")</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Rede de canais</td><td>10–20 canais com equipe; o único caso grande verificado é ~US$ 700 mil/ano (Fortune), uma empresa com equipe</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Venda de canais</td><td>Flippa: média de 1,26x o lucro anual em 2026; no Brasil, mediana pedida de R$ 3.650–3.900 por canal monetizado</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Grupo de WhatsApp/Telegram</td><td>Lista própria para vender de novo; comunidades com ~10 mil números</td><td><span class="ev v">V</span></td></tr>
+      <tr><td>Autorrelatos brasileiros</td><td>"R$ 40 mil/mês", "US$ 20 mil", "R$ 4.298 no 1º mês" — nenhum mostra o canal</td><td><span class="ev a">A</span></td></tr>
+    </tbody></table></div>
+  <p class="muted">Consenso nos fóruns brasileiros: "só ganha dinheiro com canal dark quem vende curso de canal dark".</p>
+</section>
+
+<section id="regras">
+  <header><span class="eyebrow">Política</span><h2>Regras do YouTube e por que canais são banidos</h2>
+  <p>Em 15/07/2025 a política virou "conteúdo inautêntico". Em julho de 2026 o YouTube explicou os três tipos que não podem ser monetizados. A punição vale para o canal inteiro e pode derrubar canais ligados. Houve ondas em dez/2025–jan/2026, abril/2026 e novembro/2026.</p></header>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Tipo 1</span><h3>Genérico ou repetitivo</h3><p class="muted">Cara de template, pouca variação, voz de IA padrão, a mesma estrutura sempre.</p></div>
+    <div class="card"><span class="eyebrow">Tipo 2</span><h3>Emocionalmente manipulativo</h3><p class="muted">Fórmulas de choque ou emoção para ganhar views, sem narrativa coerente.</p></div>
+    <div class="card"><span class="eyebrow">Tipo 3</span><h3>Persona de IA em tema sensível</h3><p class="muted">IA se passando por especialista em saúde, finanças, direito ou política.</p></div>
+  </div>
+  <h3>Três situações diferentes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Situação</th><th>Como aparece</th><th>Saída</th></tr></thead>
+    <tbody>
+      <tr><td>Perda da monetização</td><td>E-mail sobre o Programa de Parcerias; canal segue no ar sem anúncios</td><td>Corrigir o padrão de produção e pedir de novo</td></tr>
+      <tr><td>Aviso (strike)</td><td>Vídeo removido e restrição temporária; 3 em 90 dias encerram o canal</td><td>Contestar o aviso ou esperar expirar</td></tr>
+      <tr><td>Encerramento (ban)</td><td>E-mail "seu canal foi encerrado"; o canal some</td><td>Uma única apelação</td></tr>
+    </tbody></table></div>
+  <h3>Motivos mais comuns em canais dark</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Política citada</th><th>O que costuma causar</th><th>Resultado típico</th></tr></thead>
+    <tbody>
+      <tr><td>Conteúdo inautêntico</td><td>Template, voz de IA padrão, estrutura repetida</td><td>Perda do YPP</td></tr>
+      <tr><td>Spam, práticas enganosas e golpes</td><td>Título ou thumb que não condiz, links com promessa falsa, isca de comentário, volume massivo</td><td><b>Encerramento</b></td></tr>
+      <tr><td>Desinformação médica</td><td>"Médico" de IA, promessa de cura</td><td>Avisos, depois encerramento</td></tr>
+      <tr><td>Falsificação de identidade</td><td>Persona que se passa por pessoa, especialista ou entidade real</td><td>Encerramento</td></tr>
+      <tr><td>Canal relacionado / burla</td><td>Ligado a canal já encerrado (mesmo dono, AdSense ou e-mail)</td><td>Encerramento em cadeia</td></tr>
+      <tr><td>Direitos autorais</td><td>3 avisos de copyright</td><td>Encerramento</td></tr>
+      <tr><td>Conta invadida</td><td>Sequestro por cookies e live de golpe de cripto</td><td>Encerramento, reversível se provar a invasão</td></tr>
+    </tbody></table></div>
+  <div class="callout"><b>Se o seu canal caiu:</b> o motivo está no e-mail da conta Google dona do canal e no YouTube Studio. Não crie um canal novo enquanto o encerramento valer, porque isso conta como burla e derruba o novo também. Cole o texto do aviso na conversa para analisarmos a apelação.</div>
+</section>
+
+<section id="publico">
+  <header><span class="eyebrow">Audiência</span><h2>Quem assiste e onde</h2>
+  <p>Não existe dado público completo por país e idade; a demografia real só aparece no YouTube Studio. Abaixo, os estudos parciais.</p></header>
+  <div class="grid">
+    <div class="tbl"><table>
+      <thead><tr><th>País</th><th>Inscritos em canais de IA em alta</th></tr></thead>
+      <tbody><tr><td>Espanha</td><td class="num">20,2 mi</td></tr><tr><td>Egito</td><td class="num">~18 mi</td></tr><tr><td>EUA</td><td class="num">14,5 mi</td></tr><tr><td><b>Brasil</b></td><td class="num"><b>12,6–13,5 mi</b></td></tr></tbody></table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>País</th><th>Views nesses canais</th></tr></thead>
+      <tbody><tr><td>Coreia do Sul</td><td class="num">8,45 bi</td></tr><tr><td>Paquistão</td><td class="num">5,34 bi</td></tr><tr><td>EUA</td><td class="num">3,39 bi</td></tr><tr><td>Egito</td><td class="num">3,24 bi</td></tr></tbody></table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Audiência</th><th>RPM médio</th></tr></thead>
+      <tbody><tr><td>Austrália</td><td class="num">US$ 6,41</td></tr><tr><td>EUA</td><td class="num">US$ 4,70</td></tr><tr><td>Reino Unido</td><td class="num">US$ 3,36</td></tr><tr><td>Brasil</td><td class="num">~US$ 0,25–1,50 <span class="ev a">A</span></td></tr><tr><td>Portugal</td><td class="num">US$ 0,25</td></tr></tbody></table></div>
+  </div>
+  <p class="muted">Fonte: AI Slop Report da Kapwing (nov/2025), 100 canais em alta de cada país <span class="ev v">V</span>. Conta o país dos canais em alta, não a nacionalidade de quem assiste.</p>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">Crianças e pré-adolescentes</span><h3>Shorts de brainrot e bichos de IA</h3><p class="muted">97,75% dos adolescentes de um estudo da ACM conhecem o "Italian Brainrot". 21–33% do feed de Shorts de uma conta nova é desse tipo. <span class="ev v">V</span></p></div>
+    <div class="card"><span class="eyebrow">Acima de 55–60 anos</span><h3>Espiritualidade, oração e saúde</h3><p class="muted">BBC Brasil documentou falsos médicos de IA mirando idosos. Na Coreia, 42% dos vídeos de saúde para idosos eram feitos com IA. 74,5% dos idosos brasileiros estão na internet. <span class="ev v">V</span></p></div>
+    <div class="card"><span class="eyebrow">20 a 50 anos</span><h3>História, true crime, finanças, psicologia</h3><p class="muted">Sem dados medidos. Hipótese para o nicho de psicologia: adultos de 18–44, validar no G2. <span class="ev e">E</span></p></div>
+  </div>
+  <h3>Regras éticas de público (obrigatórias)</h3>
+  <ul class="clean">
+    <li>Não mirar idosos com medo, doença ou envelhecimento.</li>
+    <li>Nada voltado a crianças nem no formato de brainrot.</li>
+    <li>Psicologia como divulgação, com aviso para procurar um profissional.</li>
+    <li>Sem venda que dependa de vulnerabilidade; produto verificável (CDC).</li>
+    <li>Se a audiência real for majoritariamente acima de 55 anos, revisar tom e chamadas.</li>
+  </ul>
+  <div class="diagram"><pre class="mermaid">flowchart LR
+  H["Hipótese de público&lt;br/&gt;channel bible"] --&gt; P["Produção e publicação"]
+  P --&gt; A["Analytics: idade, gênero, país"]
+  A --&gt; C{"Bate com a hipótese?"}
+  C --&gt;|sim| V["Marcar VALIDATED_IN_CHANNEL"]
+  C --&gt;|não| R["Ajustar tom, temas&lt;br/&gt;ou idioma (D1)"]
+  A --&gt; E{"Público vulnerável&lt;br/&gt;majoritário?"}
+  E --&gt;|sim| X["Revisar chamadas e temas&lt;br/&gt;regras da seção 3.3"]
+  V &amp; R &amp; X --&gt; H
+</pre></div>
+</section>
+
+<section id="viabilidade">
+  <header><span class="eyebrow">Decisão</span><h2>Viabilidade</h2>
+  <p><b>Tecnicamente viável</b> no hardware atual com a stack enxuta. <b>Financeiramente incerto</b>: o AdSense sozinho não paga o tempo nos cenários base. <b>Regulatoriamente viável</b> só com as salvaguardas, que são o diferencial do projeto.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Recurso</th><th>Situação</th><th>Implicação</th></tr></thead>
+    <tbody>
+      <tr><td>CPU 12 vCPU</td><td>OK</td><td>FFmpeg, faster-whisper e Kokoro em CPU</td></tr>
+      <tr><td>RAM ~7 GB (WSL)</td><td>Apertado</td><td>Monólito Python e Postgres como fila; subir para 12–16 GB se possível</td></tr>
+      <tr><td>RTX 2060, 6 GB</td><td>Apertado</td><td>LLM até ~8B, SDXL em low-VRAM, um trabalho de GPU por vez</td></tr>
+      <tr><td>Cota da YouTube Data API</td><td>10.000 unidades/dia</td><td>~100 buscas/dia; upload custa ~1.600</td></tr>
+      <tr><td>App sem auditoria do Google</td><td>Só upload privado</td><td>Publicação manual no Studio</td></tr>
+    </tbody></table></div>
+  <h3>Cenários de receita (depois do YPP, 8 vídeos longos/mês)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Cenário</th><th>Views/mês</th><th>RPM</th><th>AdSense/mês</th></tr></thead>
+    <tbody>
+      <tr><td>Pessimista</td><td>não monetiza em 12 meses</td><td>—</td><td class="num">US$ 0 <span class="ev v">V</span></td></tr>
+      <tr><td>Base PT-BR</td><td class="num">50 mil</td><td class="num">US$ 0,50–1,50</td><td class="num"><b>US$ 25–75</b> <span class="ev e">E</span></td></tr>
+      <tr><td>Base EN</td><td class="num">50 mil</td><td class="num">US$ 2–4</td><td class="num"><b>US$ 100–200</b> <span class="ev e">E</span></td></tr>
+      <tr><td>Otimista EN</td><td class="num">500 mil</td><td class="num">US$ 3–5</td><td class="num"><b>US$ 1.500–2.500</b> <span class="ev e">E</span></td></tr>
+    </tbody></table></div>
+  <p>O projeto fica de pé com pelo menos um destes: <b>idioma de RPM alto</b> (inglês ou dublagem no mesmo canal), <b>receita honesta fora do AdSense</b> (afiliados legítimos, newsletter, produto que entrega o que promete) ou <b>a própria Tríade como produto</b>.</p>
+  <h3>Portões de decisão</h3>
+  <div class="gates">
+    <div class="gate"><b>G0</b><span class="muted">Fim da Fase 0</span><span>Channel bible, 30 ideias distintas, outliers em ≥3 canais pequenos</span></div>
+    <div class="gate"><b>G1</b><span class="muted">Fim da Fase 2</span><span>Vídeo completo com ≤4 h de trabalho humano</span></div>
+    <div class="gate"><b>G2</b><span class="muted">10 vídeos</span><span>Retenção inicial e AVD subindo entre lotes</span></div>
+    <div class="gate"><b>G3</b><span class="muted">30 vídeos / 6 meses</span><span>Trajetória realista até o YPP em 12 meses</span></div>
+  </div>
+</section>
+
+<section id="plano">
+  <header><span class="eyebrow">Execução</span><h2>Plano em fases</h2>
+  <p>Cada fase termina num portão. Hoje estamos na Fase 0, que é só documento.</p></header>
+  <div class="diagram"><pre class="mermaid">flowchart LR
+  F0[Fase 0&lt;br/&gt;Metodologia editorial&lt;br/&gt;sem código] --&gt; G0{G0}
+  G0 --&gt;|go| F1[Fase 1&lt;br/&gt;Foundation]
+  G0 --&gt;|no-go| P0[Trocar nicho/ângulo]
+  P0 --&gt; F0
+  F1 --&gt; F2[Fase 2&lt;br/&gt;Primeiro vídeo]
+  F2 --&gt; G1{G1}
+  G1 --&gt;|go| F3[Fase 3&lt;br/&gt;Qualidade, conformidade&lt;br/&gt;e publicação]
+  G1 --&gt;|no-go| S1[Simplificar pipeline]
+  S1 --&gt; F2
+  F3 --&gt; G2{G2&lt;br/&gt;10 vídeos}
+  G2 --&gt;|go| F4[Fase 4&lt;br/&gt;Inteligência]
+  G2 --&gt;|ajustar| A2[Revisar hook/formato]
+  A2 --&gt; F3
+  F4 --&gt; G3{G3&lt;br/&gt;30 vídeos / 6 meses}
+  G3 --&gt;|go| F5[Fase 5&lt;br/&gt;Escala controlada]
+  G3 --&gt;|pivotar| PV[Idioma/formato ou&lt;br/&gt;Tríade como produto]
+</pre></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Fase</th><th>Entrega</th><th>Pronto quando</th></tr></thead>
+    <tbody>
+      <tr><td>0 · Metodologia</td><td>Viabilidade, skills, repositórios, diagramas, público, channel bible, 30 ideias</td><td>G0 aprovado</td></tr>
+      <tr><td>1 · Foundation</td><td>Monólito Python, Postgres como banco e fila, máquina de estados, testes</td><td>Job fictício atravessa todos os estados e sobrevive a reinício</td></tr>
+      <tr><td>2 · Primeiro vídeo</td><td>Pesquisa → roteiro aprovado → Kokoro → imagens com licença → legendas → MP4</td><td>G1</td></tr>
+      <tr><td>3 · Qualidade e publicação</td><td>QC técnico e de conformidade, anti-template, embalagem, upload privado</td><td>G2</td></tr>
+      <tr><td>4 · Inteligência</td><td>Métricas 48h/7d/28d, mapa de retenção por cena, experimentos, Remotion</td><td>G3</td></tr>
+      <tr><td>5 · Escala controlada</td><td>Segundo canal distinto, dublagem, mais workers</td><td>Só se o G3 for positivo</td></tr>
+    </tbody></table></div>
+  <h3>Decisões que estão com você</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Decisão</th><th>Recomendação</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>Idioma: PT-BR, EN ou PT-BR com dublagem EN</td><td>PT-BR com dublagem, avaliar no G0</td></tr>
+      <tr><td>D2</td><td>Stack: Python ou Java + Python</td><td>Python (RAM e uma linguagem só)</td></tr>
+      <tr><td>D3</td><td>RAM do WSL</td><td>Subir para 12–16 GB se o host permitir</td></tr>
+      <tr><td>D4</td><td>LLM do roteiro</td><td>API externa só no roteiro</td></tr>
+      <tr><td>D5</td><td>Nicho</td><td>Psicologia como divulgação</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="skills">
+  <header><span class="eyebrow">Agentes</span><h2>Skills que podemos usar</h2>
+  <p>Nenhuma skill de terceiros é instalada sem passar antes pela <code>/verificar-skill</code>.</p></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Skill</th><th>★</th><th>Licença</th><th>Para quê</th><th>Atenção</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/mvanhorn/last30days-skill">mvanhorn/last30days-skill</a></td><td class="num">76,6k</td><td>MIT</td><td>O que as pessoas discutem nos últimos 30 dias (Reddit, X, YouTube, TikTok, HN). Já instalada aqui</td><td>X via cookies; TikTok/Instagram via API paga</td></tr>
+      <tr><td><a href="https://github.com/ScrapeCreators/social-media-research-skills">ScrapeCreators/social-media-research-skills</a></td><td class="num">8,2k</td><td>MIT</td><td>Posts fora da curva, comentários, concorrentes e tendências</td><td>API paga ScrapeCreators</td></tr>
+      <tr><td><a href="https://github.com/jakeschincariol/youtube-agent-skill">Jakeschincariol/youtube-agent-skill</a></td><td class="num">7,9k</td><td>MIT</td><td>21 fórmulas de hook, leitor de retenção, título + thumb, outliers</td><td>Parado desde set/2026, 147 issues</td></tr>
+      <tr><td><a href="https://github.com/remotion-dev/skills">remotion-dev/skills</a></td><td class="num">8,2k</td><td>não declarada</td><td>Skills oficiais do Remotion para vídeo com agente</td><td>Confirmar licença</td></tr>
+      <tr><td><a href="https://github.com/agricidaniel/claude-youtube">AgriciDaniel/claude-youtube</a></td><td class="num">895</td><td>MIT</td><td>Auditoria, ideias, roteiro, thumbnail, SEO</td><td>Parado desde abr/2026</td></tr>
+      <tr><td><a href="https://github.com/hassancs91/claude-faceless-shorts-creator">hassancs91/claude-faceless-shorts-creator</a></td><td class="num">409</td><td>MIT</td><td>Roteiro em batidas e QA quadro a quadro</td><td>Focado em Shorts</td></tr>
+      <tr><td><a href="https://github.com/sansan0/TrendRadar">sansan0/TrendRadar</a> (ferramenta)</td><td class="num">63,9k</td><td>GPL-3.0</td><td>Monitor de tendências com MCP</td><td>Foco em plataformas chinesas; GPL</td></tr>
+    </tbody></table></div>
+  <p class="muted">Já disponíveis neste ambiente: <code>last30days</code>, <code>deep-research</code>, <code>ideia</code>, <code>plano</code>, <code>criar</code>, <code>verificar-skill</code>, <code>security-audit</code>, <code>testar</code>, <code>revisar</code>, <code>dataviz</code>, <code>negocio-financeiro</code>, <code>negocio-conselho</code>.</p>
+</section>
+
+<section id="repos">
+  <header><span class="eyebrow">Código aberto</span><h2>Repositórios por componente</h2>
+  <p>Repositório sem licença declarada pode ser lido, mas não copiado.</p>
+  <div class="legend"><span><span class="mode dep">dependência</span> usar</span><span><span class="mode ref">referência</span> estudar</span><span><span class="mode no">evitar</span> licença ou risco</span></div></header>
+  <div class="tbl"><table>
+    <thead><tr><th>Componente</th><th>Repositório</th><th>★</th><th>Licença</th><th>Modo</th><th>Nota</th></tr></thead>
+    <tbody>
+      <tr><td>Temas e outliers</td><td><a href="https://github.com/pandich93/youtube-niche-finder">pandich93/youtube-niche-finder</a></td><td class="num">48</td><td>MIT</td><td><span class="mode dep">dependência</span></td><td>Python, FastAPI, Postgres e MCP: o mais alinhado</td></tr>
+      <tr><td>Temas e outliers</td><td><a href="https://github.com/mrabr381/open-vidiq">mrabr381/open-vidiq</a></td><td class="num">2</td><td>MIT</td><td><span class="mode ref">referência</span></td><td>CLI simples de outliers e palavras-chave</td></tr>
+      <tr><td>Tendências</td><td><a href="https://github.com/Dark2C/Viral-Faceless-Shorts-Generator">Dark2C/Viral-Faceless-Shorts-Generator</a></td><td class="num">130</td><td>sem licença</td><td><span class="mode ref">referência</span></td><td>Google Trends com aprovação manual</td></tr>
+      <tr><td>Fila e estados</td><td><a href="https://github.com/procrastinate-org/procrastinate">procrastinate-org/procrastinate</a></td><td class="num">1,5k</td><td>MIT</td><td><span class="mode dep">dependência</span></td><td>Fila sobre Postgres; dispensa Redis/RabbitMQ</td></tr>
+      <tr><td>Voz</td><td><a href="https://github.com/remsky/Kokoro-FastAPI">remsky/Kokoro-FastAPI</a></td><td class="num">5,7k</td><td>Apache-2.0</td><td><span class="mode dep">dependência</span></td><td>Kokoro em Docker, timestamps para legenda</td></tr>
+      <tr><td>Voz</td><td>Coqui XTTS-v2</td><td class="num">—</td><td>não comercial</td><td><span class="mode no">evitar</span></td><td>Não usar em canal monetizado</td></tr>
+      <tr><td>Legendas</td><td><a href="https://github.com/SYSTRAN/faster-whisper">SYSTRAN/faster-whisper</a></td><td class="num">27,1k</td><td>MIT</td><td><span class="mode dep">dependência</span></td><td>Transcrição rápida em CPU</td></tr>
+      <tr><td>Legendas</td><td><a href="https://github.com/m-bain/whisperX">m-bain/whisperX</a></td><td class="num">26,1k</td><td>BSD-2</td><td><span class="mode dep">dependência</span></td><td>Alinhamento palavra a palavra</td></tr>
+      <tr><td>Montagem</td><td><a href="https://github.com/harry0703/MoneyPrinterTurbo">harry0703/MoneyPrinterTurbo</a></td><td class="num">146,1k</td><td>MIT</td><td><span class="mode ref">referência</span></td><td>Fluxo completo; não usar como fábrica em massa</td></tr>
+      <tr><td>Montagem</td><td><a href="https://github.com/itsPremkumar/Automated-Video-Generator">itsPremkumar/Automated-Video-Generator</a></td><td class="num">149</td><td>MIT</td><td><span class="mode ref">referência</span></td><td>Registro de licenças CC, Remotion e Kokoro</td></tr>
+      <tr><td>Templates</td><td><a href="https://github.com/gyoridavid/short-video-maker">gyoridavid/short-video-maker</a></td><td class="num">1,5k</td><td>MIT</td><td><span class="mode ref">referência</span></td><td>Parado desde jun/2025</td></tr>
+      <tr><td>Publicação</td><td><a href="https://github.com/digitalsamba/claude-code-video-toolkit">digitalsamba/claude-code-video-toolkit</a></td><td class="num">2,8k</td><td>MIT</td><td><span class="mode ref">referência</span></td><td><code>youtube_upload.py</code>: OAuth, privado por padrão</td></tr>
+      <tr><td>Arquitetura</td><td><a href="https://github.com/collij22/yt-faceless-automation">collij22/yt-faceless-automation</a></td><td class="num">9</td><td>sem licença</td><td><span class="mode ref">referência</span></td><td>8 fases com subagentes; usa n8n</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="negocio">
+  <header><span class="eyebrow">Diagramas de atividade</span><h2>Lado negocial</h2></header>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  E1["Definir nicho e ângulo"]:::ed --&gt; E2["Escrever channel bible"]:::ed
+  E2 --&gt; T1["Sugerir temas com score de oportunidade"]:::tr
+  T1 --&gt; E3["Escolher tema do lote"]:::ed
+  E3 --&gt; T2["Pesquisar + claim ledger"]:::tr
+  T2 --&gt; E4{"Pesquisa sólida?"}:::ed
+  E4 --&gt;|não| T2
+  E4 --&gt;|sim| T3["Estratégia narrativa + roteiro"]:::tr
+  T3 --&gt; E5{"Aprovar roteiro&lt;br/&gt;+ humanInsight?"}:::ed
+  E5 --&gt;|revisar| T3
+  E5 --&gt;|sim| T4["Produzir: voz, visuais, montagem, legendas"]:::tr
+  T4 --&gt; T5["QC técnico + conformidade"]:::tr
+  T5 --&gt; E6{"Aprovar vídeo final?"}:::ed
+  E6 --&gt;|revisar| T4
+  E6 --&gt;|sim| T6["Upload privado + metadados"]:::tr
+  T6 --&gt; E7["Publicar no Studio + Test &amp; Compare"]:::ed
+  E7 --&gt; Y1["Distribuir: busca, sugeridos, home"]:::yt
+  Y1 --&gt; Y2["Medir satisfação e watch time"]:::yt
+  Y2 --&gt; T7["Coletar métricas 48h/7d/28d&lt;br/&gt;+ mapa de retenção"]:::tr
+  T7 --&gt; Y3{"Elegível ao YPP?"}:::yt
+  Y3 --&gt;|sim| Y4["AdSense"]:::yt
+  Y3 --&gt;|não| E8
+  Y4 --&gt; E8{"Continuar, ajustar&lt;br/&gt;ou pivotar?"}:::ed
+  E8 --&gt;|continuar| T1
+  E8 --&gt;|pivotar| E1
+  E8 --&gt;|diversificar| R0["Receitas complementares"]:::rc
+  R0 --&gt; R1["Afiliados honestos"]:::rc
+  R0 --&gt; R2["Produto próprio / newsletter"]:::rc
+  R0 --&gt; R3["Tríade como produto"]:::rc
+
+  classDef ed fill:#f3e8ff,stroke:#7e22ce,color:#3b0764
+  classDef tr fill:#dcfce7,stroke:#15803d,color:#052e16
+  classDef yt fill:#ffedd5,stroke:#c2410c,color:#431407
+  classDef rc fill:#dbeafe,stroke:#1d4ed8,color:#172554
+</pre></div><figcaption>Ciclo de ponta a ponta. A cor indica quem executa: roxo é o editor, verde é a Tríade, laranja é o YouTube, azul são as receitas.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  A(["Início: hipótese de nicho"]) --&gt; B["Listar 20-50 canais do nicho"]
+  B --&gt; C["Calcular outliers: views ÷ mediana dos últimos 20 vídeos"]
+  C --&gt; D{"Outliers ≥3x em ≥3 canais pequenos&lt;br/&gt;nos últimos 90 dias?"}
+  D --&gt;|não| X["Descartar ou trocar ângulo"] --&gt; A
+  D --&gt;|sim| E["last30days: o que o público discute agora"]
+  E --&gt; F["Mapear saturação do FORMATO por idioma"]
+  F --&gt; G{"Dá para fazer 50 vídeos&lt;br/&gt;diferentes sem virar template?"}
+  G --&gt;|não| X
+  G --&gt;|sim| H{"Risco de política?&lt;br/&gt;saúde, finanças, infantil, persona"}
+  H --&gt;|alto| I["Redefinir como divulgação,&lt;br/&gt;sem aconselhamento"] --&gt; G
+  H --&gt;|ok| J["Definir ângulo diferenciador"]
+  J --&gt; K["Escrever channel bible + 30 ideias"]
+  K --&gt; L{"G0 aprovado?"}
+  L --&gt;|não| X
+  L --&gt;|sim| M(["Fase 1"])
+</pre></div><figcaption>Validação de nicho até o portão G0: o nicho só passa se houver outliers em vários canais pequenos e se der para fazer 50 vídeos diferentes.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  A(["Canal publicando"]) --&gt; B{"1.000 inscritos +&lt;br/&gt;horas exigidas?"}
+  B --&gt;|não| C["Seguir lotes + Learning Loop"]
+  C --&gt; D{"6 meses / 30 vídeos&lt;br/&gt;com trajetória ao YPP?"}
+  D --&gt;|sim| A
+  D --&gt;|não| E{"Pivotar?"}
+  E --&gt;|idioma/dublagem| F["Adicionar faixa de áudio EN"] --&gt; A
+  E --&gt;|formato| G["Novo formato, mesmo canal"] --&gt; A
+  E --&gt;|produto| H["Focar a Tríade como ferramenta"]
+  B --&gt;|sim| I["Solicitar YPP"]
+  I --&gt; J{"Aprovado?"}
+  J --&gt;|não| K["Ler motivo: inautêntico/reuso?&lt;br/&gt;Corrigir padrão de produção"] --&gt; C
+  J --&gt;|sim| L["AdSense ativo"]
+  L --&gt; M["Avaliar receitas complementares"]
+  M --&gt; N["Afiliados de livros e cursos legítimos"]
+  M --&gt; O["Newsletter / produto que entrega o prometido"]
+  N &amp; O --&gt; P{"Promessa verificável?&lt;br/&gt;CDC ok?"}
+  P --&gt;|não| Q["Não lançar"]
+  P --&gt;|sim| R(["Lançar e medir"])
+</pre></div><figcaption>Monetização: o que fazer antes e depois do YPP, e quando pivotar.</figcaption></figure>
+</section>
+
+<section id="arquitetura">
+  <header><span class="eyebrow">Diagramas técnicos</span><h2>Lado arquitetural</h2></header>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TB
+  U["👤 Editor&lt;br/&gt;REST / OpenAPI"] --&gt; API
+
+  subgraph App["Monólito Python (Docker)"]
+    API["api — FastAPI"]
+    subgraph Workers["worker (Procrastinate)"]
+      QCPU["fila cpu"]
+      QGPU["fila gpu · concorrência 1"]
+    end
+    subgraph Motores
+      CI["Content Intelligence&lt;br/&gt;Topic Research · Research"]
+      NI["Narrative Intelligence&lt;br/&gt;Strategy · Script · Anti-template"]
+      PI["Production Intelligence&lt;br/&gt;Voice · Visual · Composition · Packaging"]
+      QC["Quality + Compliance"]
+      LL["Learning Loop"]
+    end
+    PORTS["Interfaces de provedores&lt;br/&gt;LLM · TTS · Image · Stock · STT · Trend · Publisher"]
+  end
+
+  DB[("PostgreSQL&lt;br/&gt;dados + fila + estados")]
+  FS[("Filesystem&lt;br/&gt;assets por projeto")]
+
+  API --&gt; DB
+  Workers --&gt; DB
+  Workers --&gt; Motores
+  Motores --&gt; PORTS
+  Motores --&gt; FS
+
+  PORTS --&gt; OL["Ollama local"]
+  PORTS --&gt; EXT["LLM externo (roteiro)"]
+  PORTS --&gt; KK["Kokoro-FastAPI"]
+  PORTS --&gt; FW["faster-whisper / whisperX"]
+  PORTS --&gt; CU["ComfyUI (opcional)"]
+  PORTS --&gt; STK["Pexels · Pixabay · Wikimedia · Openverse"]
+  PORTS --&gt; FF["FFmpeg"]
+  PORTS --&gt; YT["YouTube Data / Analytics / Reporting API"]
+  PORTS --&gt; L30["last30days · niche-finder (MCP)"]
+</pre></div><figcaption>Componentes: um monólito Python com API e worker, Postgres como banco e fila, e provedores trocáveis por interface.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  START(["POST /projects"]) --&gt; V0["Validar contrato de entrada"]
+  V0 --&gt; R["RESEARCHING&lt;br/&gt;fila cpu"]
+  R --&gt; RG{"Aprovação humana&lt;br/&gt;da pesquisa"}
+  RG --&gt;|revisar| R
+  RG --&gt;|ok| ST["STRATEGY"]
+  ST --&gt; SC["SCRIPTING&lt;br/&gt;LLM externo ou local"]
+  SC --&gt; SIM{"Similaridade &amp;lt; limite?"}
+  SIM --&gt;|não| SC
+  SIM --&gt;|sim| SG{"Aprovação humana&lt;br/&gt;do roteiro + humanInsight"}
+  SG --&gt;|revisar| SC
+  SG --&gt;|ok| PAR
+
+  subgraph PAR["Produção — paralelo onde possível"]
+    direction LR
+    VO["VOICE&lt;br/&gt;Kokoro · fila gpu/cpu"]
+    VI["VISUALS&lt;br/&gt;stock + licença · ComfyUI fila gpu"]
+  end
+
+  PAR --&gt; AS["ASSEMBLING&lt;br/&gt;FFmpeg + legendas"]
+  AS --&gt; PK["PACKAGING&lt;br/&gt;títulos + thumbnails"]
+  PK --&gt; Q["QUALITY_CHECK&lt;br/&gt;técnico + conformidade"]
+  Q --&gt;|falhou| FIX{"Falha recuperável?"}
+  FIX --&gt;|sim| AS
+  FIX --&gt;|não| FAIL(["FAILED + motivo"])
+  Q --&gt;|ok| FG{"Aprovação humana final"}
+  FG --&gt;|revisar| PAR
+  FG --&gt;|ok| UP["Upload privado&lt;br/&gt;+ flag mídia sintética"]
+  UP --&gt; AN["ANALYZING&lt;br/&gt;tarefas periódicas 48h/7d/28d"]
+  AN --&gt; DONE(["DONE"])
+</pre></div><figcaption>Pipeline técnico com os três portões humanos, o alarme anti-template e os caminhos de falha.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; CREATED
+  CREATED --&gt; RESEARCHING
+  RESEARCHING --&gt; AWAITING_RESEARCH_REVIEW
+  AWAITING_RESEARCH_REVIEW --&gt; STRATEGY: aprovado
+  AWAITING_RESEARCH_REVIEW --&gt; RESEARCHING: revisar
+  STRATEGY --&gt; SCRIPTING
+  SCRIPTING --&gt; AWAITING_SCRIPT_REVIEW
+  AWAITING_SCRIPT_REVIEW --&gt; VOICE: aprovado
+  AWAITING_SCRIPT_REVIEW --&gt; SCRIPTING: NEEDS_REVISION
+  VOICE --&gt; VISUALS
+  VISUALS --&gt; ASSEMBLING
+  ASSEMBLING --&gt; PACKAGING
+  PACKAGING --&gt; QUALITY_CHECK
+  QUALITY_CHECK --&gt; AWAITING_FINAL_REVIEW: ok
+  QUALITY_CHECK --&gt; ASSEMBLING: falha recuperável
+  AWAITING_FINAL_REVIEW --&gt; APPROVED: aprovado
+  AWAITING_FINAL_REVIEW --&gt; VOICE: NEEDS_REVISION
+  APPROVED --&gt; PUBLISHED: upload privado + publicação manual
+  PUBLISHED --&gt; ANALYZING
+  ANALYZING --&gt; DONE
+  DONE --&gt; [*]
+
+  RESEARCHING --&gt; FAILED
+  SCRIPTING --&gt; FAILED
+  VOICE --&gt; FAILED
+  VISUALS --&gt; FAILED
+  ASSEMBLING --&gt; FAILED
+  FAILED --&gt; RESEARCHING: reprocessar etapa
+  AWAITING_SCRIPT_REVIEW --&gt; REJECTED
+  AWAITING_FINAL_REVIEW --&gt; REJECTED
+  REJECTED --&gt; [*]
+  CREATED --&gt; CANCELLED
+  CANCELLED --&gt; [*]
+</pre></div><figcaption>Máquina de estados persistida. Reprocessar uma etapa invalida em cascata as seguintes.</figcaption></figure>
+  <figure><div class="diagram"><pre class="mermaid">flowchart TD
+  A(["MP4 + metadados"]) --&gt; T1["ffprobe: resolução, codec, duração"]
+  T1 --&gt; T2["Loudness ≈ -14 LUFS"]
+  T2 --&gt; T3["blackdetect / silencedetect"]
+  T3 --&gt; T4["Re-transcrever → WER vs roteiro"]
+  T4 --&gt; T5["Cenas/assets duplicados (hash)"]
+  T5 --&gt; C1{"Toda afirmação tem fonte&lt;br/&gt;no claim ledger?"}
+  C1 --&gt;|não| F["Reprovar com relatório"]
+  C1 --&gt;|sim| C2{"Todo asset com licença&lt;br/&gt;compatível + atribuição?"}
+  C2 --&gt;|não| F
+  C2 --&gt;|sim| C3{"Persona de especialista falso&lt;br/&gt;ou conselho clínico?"}
+  C3 --&gt;|sim| F
+  C3 --&gt;|não| C4{"Táticas proibidas?&lt;br/&gt;medo, urgência falsa, isca"}
+  C4 --&gt;|sim| F
+  C4 --&gt;|não| C5{"Título/thumb condizem&lt;br/&gt;com o conteúdo?"}
+  C5 --&gt;|não| F
+  C5 --&gt;|sim| C6["Definir flag de mídia sintética"]
+  C6 --&gt; OK(["Pronto para revisão humana"])
+</pre></div><figcaption>Controle de qualidade técnico e de conformidade antes da revisão humana final.</figcaption></figure>
+</section>
+
+<footer>
+  <span>Tríade · documentação em <code>~/projects/git-repo/triade/docs</code> · levantamento de 28/11/2026.</span>
+  <span>Fontes principais: Kapwing AI Slop Report, AIR Media-Tech, Fortune, BBC News Brasil/G1, TechCrunch, Tubefilter, Korea Biomedical Review, IBGE, documentação do YouTube.</span>
+</footer>
+
+</div>

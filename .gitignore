@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+data/
+*.mp4
+*.wav
+__pycache__/
+.venv/
+node_modules/
