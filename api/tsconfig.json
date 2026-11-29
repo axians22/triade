@@ -22,5 +22,5 @@
     "resolveJsonModule": true,
     "incremental": false
   },
-  "include": ["src", "test", "vitest.config.ts"]
+  "include": ["src", "test", "vitest.config.ts", "prisma.config.ts"]
 }

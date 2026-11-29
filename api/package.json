@@ -7,15 +7,24 @@
     "node": ">=24.15"
   },
   "scripts": {
+    "prebuild": "prisma generate",
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
+    "prisma:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:create": "prisma migrate dev --create-only",
+    "db:seed": "prisma db seed",
+    "pretest": "prisma generate",
     "test": "vitest run --project unit && vitest run --project integration",
+    "pretest:unit": "prisma generate",
     "test:unit": "vitest run --project unit",
+    "pretest:integration": "prisma generate",
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest",
+    "pretypecheck": "prisma generate",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings src test vitest.config.ts"
+    "lint": "oxlint --deny-warnings src test vitest.config.ts prisma.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.3.2",

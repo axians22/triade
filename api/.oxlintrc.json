@@ -10,5 +10,5 @@
     "import/no-unassigned-import": ["warn", { "allow": ["reflect-metadata"] }],
     "no-underscore-dangle": ["warn", { "allow": ["_count"] }]
   },
-  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**"]
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", "src/generated/**"]
 }

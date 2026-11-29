@@ -1,0 +1,67 @@
+import { Injectable, type LogLevel } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { decodeEncryptionKey, type Env, toNestLogLevels } from './env.schema.js';
+
+/** Typed, read-only access to the validated environment. */
+@Injectable()
+export class AppConfig {
+  constructor(private readonly config: ConfigService<Env, true>) {}
+
+  private get<K extends keyof Env>(key: K): Env[K] {
+    return this.config.get(key, { infer: true });
+  }
+
+  get nodeEnv(): Env['NODE_ENV'] {
+    return this.get('NODE_ENV');
+  }
+
+  get isProduction(): boolean {
+    return this.nodeEnv === 'production';
+  }
+
+  get port(): number {
+    return this.get('PORT');
+  }
+
+  get host(): string {
+    return this.get('HOST');
+  }
+
+  get logLevels(): LogLevel[] {
+    return toNestLogLevels(this.get('LOG_LEVEL'));
+  }
+
+  get appOrigins(): readonly string[] {
+    return this.get('APP_ORIGINS');
+  }
+
+  get databaseUrl(): string {
+    return this.get('DATABASE_URL');
+  }
+
+  get googleClientId(): string | undefined {
+    return this.get('GOOGLE_CLIENT_ID');
+  }
+
+  /** Never log it. */
+  get googleClientSecret(): string | undefined {
+    return this.get('GOOGLE_CLIENT_SECRET');
+  }
+
+  /** The session cookie is Secure (and __Host- prefixed) in production, which always runs behind HTTPS. */
+  get cookieSecure(): boolean {
+    return this.isProduction;
+  }
+
+  /** HMAC secret. Never log it. */
+  get sessionSecret(): string {
+    return this.get('SESSION_SECRET');
+  }
+
+  /** The 32-byte AES-256 key. Never log it. */
+  get encryptionKey(): Buffer {
+    const key = decodeEncryptionKey(this.get('TOKEN_ENCRYPTION_KEY'));
+    if (!key) throw new Error('TOKEN_ENCRYPTION_KEY is invalid');
+    return key;
+  }
+}

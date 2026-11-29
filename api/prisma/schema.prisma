@@ -1,0 +1,74 @@
+// Tríade data model. Tables and columns are snake_case in Postgres.
+// Prisma 7: the connection string lives in prisma.config.ts (CLI) and in the PrismaPg adapter
+// (runtime), never in the datasource block.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// user: signed in, waits for access; moderator: queue, videos, format and voice; admin: everything.
+enum UserRole {
+  user
+  moderator
+  admin
+
+  @@map("user_role")
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// Always stored lowercase.
+  email       String    @unique
+  name        String?
+  /// Google profile photo (https googleusercontent.com only), refreshed on every login.
+  avatarUrl   String?   @map("avatar_url")
+  role        UserRole  @default(user)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(3)
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// sha256 of the cookie token; the raw token is never stored.
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// First-admin setup code (ADR 0006): generated on boot while no admin exists. Only the hash is stored.
+model SetupCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  /// sha256 of the code; the plain code only ever appears once, in the log.
+  codeHash  String    @unique @map("code_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Set when someone claimed it (or when it was replaced); a used code never works again.
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  @@map("setup_codes")
+}
+
+/// The single settings row (id = 1), created by the seed and never overwritten by it.
+model Settings {
+  id               Int      @id @default(1)
+  loginSessionDays Int      @default(30) @map("login_session_days")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+}

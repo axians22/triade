@@ -1,0 +1,134 @@
+import type { LogLevel } from '@nestjs/common';
+import { z } from 'zod';
+
+/** Origins used when APP_ORIGINS is not set outside production (the Vite dev server). */
+export const DEFAULT_DEV_ORIGINS = ['http://127.0.0.1:5180', 'http://localhost:5180'] as const;
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'verbose'] as const;
+export type AppLogLevel = (typeof LOG_LEVELS)[number];
+
+const NEST_LOG_LEVELS: Record<AppLogLevel, LogLevel> = {
+  fatal: 'fatal',
+  error: 'error',
+  warn: 'warn',
+  info: 'log',
+  debug: 'debug',
+  verbose: 'verbose',
+};
+
+/** Nest log levels enabled by LOG_LEVEL (the level itself and every more severe one). */
+export function toNestLogLevels(level: AppLogLevel): LogLevel[] {
+  return LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(level) + 1).map((l) => NEST_LOG_LEVELS[l]);
+}
+
+export const ENCRYPTION_KEY_BYTES = 32;
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const HEX_KEY = new RegExp(`^[0-9a-fA-F]{${ENCRYPTION_KEY_BYTES * 2}}$`);
+
+/** TOKEN_ENCRYPTION_KEY as bytes: 64 hex characters, or base64 of 32 bytes. Null when it is neither. */
+export function decodeEncryptionKey(value: string): Buffer | null {
+  if (HEX_KEY.test(value)) return Buffer.from(value, 'hex');
+  if (BASE64.test(value)) {
+    const bytes = Buffer.from(value, 'base64');
+    if (bytes.length === ENCRYPTION_KEY_BYTES) return bytes;
+  }
+  return null;
+}
+
+function isExactOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
+/** Comma-separated list: trims, drops empty entries and duplicates. */
+function splitList(value: string): string[] {
+  return [...new Set(value.split(',').map((item) => item.trim()).filter((item) => item !== ''))];
+}
+
+const originList = z
+  .string()
+  .transform(splitList)
+  .refine((list) => list.length > 0, 'must list at least one origin')
+  .refine(
+    (list) => list.every(isExactOrigin),
+    'must be a comma-separated list of exact origins (scheme://host[:port], no path or trailing slash)',
+  );
+
+const envObject = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production'], 'must be development, test or production'),
+  PORT: z.coerce
+    .number('must be a port number')
+    .int('must be a port number')
+    .min(1, 'must be between 1 and 65535')
+    .max(65535, 'must be between 1 and 65535')
+    .default(3340),
+  /** Interface to listen on. Loopback by default; the Docker image sets 0.0.0.0. */
+  HOST: z.string().trim().min(1).default('127.0.0.1'),
+  LOG_LEVEL: z.enum(LOG_LEVELS, `must be one of ${LOG_LEVELS.join(', ')}`).default('info'),
+  /** Origins of the web panel; mutating requests from any other origin are refused (CSRF). */
+  APP_ORIGINS: originList.optional(),
+  DATABASE_URL: z.string().refine((v) => /^postgres(?:ql)?:\/\/.+/.test(v), 'must be a postgres:// or postgresql:// URL'),
+  /** Google Sign-In. Without it the login answers 503 google_not_configured. */
+  GOOGLE_CLIENT_ID: z.string().trim().min(8, 'must be a Google OAuth client id').max(300).optional(),
+  /** Needed for the YouTube channel OAuth (plan step 10); optional until then. Never log it. */
+  GOOGLE_CLIENT_SECRET: z.string().trim().min(8, 'must be a Google OAuth client secret').max(300).optional(),
+  /** HMAC secret (signed OAuth state, rate-limit keys). Never log it. */
+  SESSION_SECRET: z.string().min(32, 'must have at least 32 characters (openssl rand -base64 48)'),
+  /** AES-256-GCM key for OAuth tokens and API keys stored in the database. Never log it. */
+  TOKEN_ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => decodeEncryptionKey(v) !== null, `must be ${ENCRYPTION_KEY_BYTES} bytes, as base64 or hex (openssl rand -base64 32)`),
+});
+
+export const envSchema = envObject
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && env.APP_ORIGINS === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'is required' });
+    }
+    if (env.GOOGLE_CLIENT_SECRET !== undefined && env.GOOGLE_CLIENT_ID === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_ID'], message: 'is required when GOOGLE_CLIENT_SECRET is set' });
+    }
+  })
+  .transform((env) => ({ ...env, APP_ORIGINS: env.APP_ORIGINS ?? [...DEFAULT_DEV_ORIGINS] }));
+
+export type Env = z.output<typeof envSchema>;
+
+export interface EnvIssue {
+  variable: string;
+  message: string;
+}
+
+/** Thrown when the environment is invalid. The message names each variable but never echoes values. */
+export class EnvValidationError extends Error {
+  constructor(readonly issues: EnvIssue[]) {
+    super(`Invalid environment configuration:\n${issues.map((i) => `  - ${i.variable}: ${i.message}`).join('\n')}`);
+    this.name = 'EnvValidationError';
+  }
+}
+
+/**
+ * Validates the raw environment (process.env merged with .env). Blank values count as unset,
+ * so `KEY=` in .env behaves like a missing optional variable.
+ */
+export function parseEnv(raw: Record<string, unknown>): Env {
+  const input: Record<string, unknown> = {};
+  for (const key of Object.keys(envObject.shape)) {
+    const value = raw[key];
+    if (typeof value === 'string' && value.trim() !== '') input[key] = value.trim();
+    else if (value !== undefined && typeof value !== 'string') input[key] = value;
+  }
+
+  const result = envSchema.safeParse(input);
+  if (result.success) return result.data;
+
+  const issues = result.error.issues.map((issue) => {
+    const variable = String(issue.path[0] ?? 'environment');
+    const missing = input[variable] === undefined && (issue.code === 'invalid_type' || issue.code === 'invalid_value');
+    return { variable, message: missing ? 'is required' : issue.message };
+  });
+  throw new EnvValidationError(issues);
+}

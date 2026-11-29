@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { TEST_ENCRYPTION_KEY, TEST_SESSION_SECRET, validTestEnv } from '../../test/env.js';
+import { decodeEncryptionKey, EnvValidationError, parseEnv, toNestLogLevels } from './env.schema.js';
+
+function envWith(overrides: Record<string, string | undefined>): Record<string, string | undefined> {
+  return { ...validTestEnv(), ...overrides };
+}
+
+function errorOf(raw: Record<string, string | undefined>): EnvValidationError {
+  try {
+    parseEnv(raw);
+  } catch (err) {
+    if (err instanceof EnvValidationError) return err;
+    throw err;
+  }
+  throw new Error('expected parseEnv to throw');
+}
+
+describe('parseEnv', () => {
+  it('accepts a complete valid environment and returns typed values', () => {
+    const env = parseEnv(validTestEnv());
+    expect(env.NODE_ENV).toBe('test');
+    expect(env.PORT).toBe(3340);
+    expect(env.APP_ORIGINS).toEqual(['http://127.0.0.1:5180', 'http://localhost:5180']);
+    expect(env.SESSION_SECRET).toBe(TEST_SESSION_SECRET);
+    expect(env.TOKEN_ENCRYPTION_KEY).toBe(TEST_ENCRYPTION_KEY);
+  });
+
+  it('applies defaults for optional variables', () => {
+    const env = parseEnv({
+      NODE_ENV: 'development',
+      DATABASE_URL: 'postgresql://u:p@127.0.0.1:5440/triade',
+      SESSION_SECRET: TEST_SESSION_SECRET,
+      TOKEN_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
+    });
+    expect(env.PORT).toBe(3340);
+    expect(env.HOST).toBe('127.0.0.1');
+    expect(env.LOG_LEVEL).toBe('info');
+    expect(env.APP_ORIGINS).toEqual(['http://127.0.0.1:5180', 'http://localhost:5180']);
+    expect(env.GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(env.GOOGLE_CLIENT_SECRET).toBeUndefined();
+  });
+
+  it('treats blank values as unset', () => {
+    const env = parseEnv(envWith({ GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '   ' }));
+    expect(env.GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(env.GOOGLE_CLIENT_SECRET).toBeUndefined();
+  });
+
+  it('names every missing required variable', () => {
+    const err = errorOf({ NODE_ENV: 'test' });
+    const vars = err.issues.map((i) => i.variable);
+    expect(vars).toEqual(expect.arrayContaining(['DATABASE_URL', 'SESSION_SECRET', 'TOKEN_ENCRYPTION_KEY']));
+    expect(err.message).toMatch(/DATABASE_URL: is required/);
+  });
+
+  it('never echoes the invalid value', () => {
+    const secret = 'short-secret';
+    const badUrl = 'mysql://root:hunter2@db/x';
+    const err = errorOf(envWith({ SESSION_SECRET: secret, DATABASE_URL: badUrl, TOKEN_ENCRYPTION_KEY: 'not-a-key' }));
+    expect(err.message).toMatch(/SESSION_SECRET: must have at least 32 characters/);
+    expect(err.message).toMatch(/DATABASE_URL: must be a postgres/);
+    expect(err.message).toMatch(/TOKEN_ENCRYPTION_KEY: must be 32 bytes/);
+    for (const value of [secret, 'hunter2', 'not-a-key']) expect(err.message).not.toContain(value);
+  });
+
+  it('accepts the encryption key as base64 or as hex', () => {
+    const hex = Buffer.alloc(32, 9).toString('hex');
+    expect(decodeEncryptionKey(parseEnv(envWith({ TOKEN_ENCRYPTION_KEY: hex })).TOKEN_ENCRYPTION_KEY)).toEqual(Buffer.alloc(32, 9));
+    expect(decodeEncryptionKey(TEST_ENCRYPTION_KEY)).toEqual(Buffer.alloc(32, 7));
+    expect(errorOf(envWith({ TOKEN_ENCRYPTION_KEY: Buffer.alloc(31).toString('base64') })).issues[0]!.variable).toBe('TOKEN_ENCRYPTION_KEY');
+    expect(errorOf(envWith({ TOKEN_ENCRYPTION_KEY: 'ab'.repeat(31) })).issues[0]!.variable).toBe('TOKEN_ENCRYPTION_KEY');
+  });
+
+  it('rejects bad ports, log levels and origins', () => {
+    expect(errorOf(envWith({ PORT: '70000' })).issues[0]!.variable).toBe('PORT');
+    expect(errorOf(envWith({ LOG_LEVEL: 'loud' })).issues[0]!.variable).toBe('LOG_LEVEL');
+    expect(errorOf(envWith({ APP_ORIGINS: 'http://x.com/path' })).issues[0]!.variable).toBe('APP_ORIGINS');
+  });
+
+  it('requires APP_ORIGINS in production', () => {
+    const err = errorOf(envWith({ NODE_ENV: 'production', APP_ORIGINS: undefined }));
+    expect(err.issues.map((i) => i.variable)).toContain('APP_ORIGINS');
+  });
+
+  it('requires GOOGLE_CLIENT_SECRET with GOOGLE_CLIENT_ID only when the secret is set alone', () => {
+    const err = errorOf(envWith({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: 'some-google-client-secret' }));
+    expect(err.issues.map((i) => i.variable)).toContain('GOOGLE_CLIENT_ID');
+  });
+});
+
+describe('toNestLogLevels', () => {
+  it('enables the level and every more severe one', () => {
+    expect(toNestLogLevels('error')).toEqual(['fatal', 'error']);
+    expect(toNestLogLevels('info')).toEqual(['fatal', 'error', 'warn', 'log']);
+  });
+});
