@@ -184,7 +184,7 @@ html{scroll-behavior:smooth;scroll-padding-top:4rem}
   L --&gt; R
   X --&gt; L</pre></div><figcaption>O ciclo completo. Os dois losangos de checagem devolvem o vídeo para reescrever ou refazer; nada sai sem passar por eles.</figcaption></figure>
   <h3>Etapa 0 · Descoberta de nichos</h3>
-  <p>O nicho sai dos dados: a Descoberta varre ~30 nichos candidatos em vários idiomas, mede a mediana de cada canal e conta quantos vídeos passaram de 3x e 5x. O ranking mostra os nichos e os <b>canais mais outliers</b> para seguir. O admin clica em <b>Seguir nicho</b> e o sistema cria o rascunho do norte e cadastra os canais de referência.</p>
+  <p>O nicho sai dos dados: a Descoberta varre ~30 nichos candidatos em vários idiomas, mede a mediana de cada canal e conta quantos vídeos passaram de 3x e 5x. As buscas passam pelo <b>webgate</b>, sem gastar a cota da YouTube API; a API só lê as estatísticas em lote. O ranking mostra os nichos e os <b>canais mais outliers</b> para seguir. O admin clica em <b>Seguir nicho</b> e o sistema cria o rascunho do norte e cadastra os canais de referência.</p>
   <div class="tbl"><table>
     <thead><tr><th>Score do nicho (por idioma)</th><th>Por quê</th></tr></thead>
     <tbody>
@@ -257,6 +257,13 @@ html{scroll-behavior:smooth;scroll-padding-top:4rem}
       <tr><td>Settings: formato e duração do vídeo</td><td>✅</td><td>✅</td></tr>
       <tr><td>Dar ou tirar papéis</td><td>✅</td><td>—</td></tr>
     </tbody></table></div>
+  <h3>webgate: serviço separado, compartilhado</h3>
+  <div class="grid">
+    <div class="card"><span class="eyebrow">O que é</span><h3>Busca e leitura na web</h3><p class="muted">Saiu do scalex e virou a aplicação <code>axians22/webgate</code>, no ar uma vez no Coolify. A Tríade chama por HTTPS com <code>WEBGATE_URL</code> e <code>WEBGATE_API_KEY</code>.</p></div>
+    <div class="card"><span class="eyebrow">Uso 1</span><h3>Economizar a cota</h3><p class="muted">Descoberta e Radar buscam vídeos e canais pelo SearXNG; a YouTube API fica para leituras em lote (1 unidade por até 50 itens) e uploads.</p></div>
+    <div class="card"><span class="eyebrow">Uso 2</span><h3>Fontes do roteiro</h3><p class="muted">As IAs gratuitas não pesquisam na web; o webgate busca e lê as páginas para cada afirmação ter fonte.</p></div>
+    <div class="card"><span class="eyebrow">Atenção</span><h3>Uma chave para todas</h3><p class="muted">O limite de 60 pedidos/min é dividido com o scalex, então a Descoberta faz fila. Se apertar, uma segunda chave só da Tríade ganha limite próprio.</p></div>
+  </div>
   <h3>Settings</h3>
   <p>No molde do Settings do scalex: valores validados, padrões do seed, chaves cifradas e botão "testar chave".</p>
   <div class="tbl"><table>
@@ -331,6 +338,7 @@ html{scroll-behavior:smooth;scroll-padding-top:4rem}
       <tr><td>Produção</td><td><a href="https://github.com/harry0703/MoneyPrinterTurbo">MoneyPrinterTurbo</a></td><td class="num">146,1k</td><td>MIT</td><td><span class="mode dep">dependência</span></td><td>Roteiro → MP4 com imagens, voz, legendas e música; API REST</td></tr>
       <tr><td>Produção</td><td>Stable Diffusion (SDXL) no Kaggle</td><td>—</td><td>OpenRAIL++</td><td><span class="mode ref">opcional</span></td><td>Imagens próprias em lote, ~30 h de GPU/semana <span class="ev c">C</span></td></tr>
       <tr><td>Produção</td><td>Kokoro</td><td>—</td><td>Apache-2.0</td><td><span class="mode ref">opcional</span></td><td>Voz menos comum que a padrão, em CPU</td></tr>
+      <tr><td>Busca na web</td><td><a href="https://github.com/axians22/webgate">webgate</a> (seu)</td><td>—</td><td>seu</td><td><span class="mode dep">serviço compartilhado</span></td><td>Busca no SearXNG e leitura de páginas protegida; busca vídeos e canais sem gastar a cota da YouTube API e dá fontes aos roteiros</td></tr>
       <tr><td>App</td><td>scalex (seu)</td><td>—</td><td>seu</td><td><span class="mode dep">copiar</span></td><td>Google Sign-In, admin/moderador, OAuth e tokens cifrados</td></tr>
     </tbody></table></div>
   <h3>O que ficou de fora</h3>
@@ -385,7 +393,9 @@ html{scroll-behavior:smooth;scroll-padding-top:4rem}
   WK --&gt; PROD
   PROD --&gt; DISK
 
-  NF --&gt; YTD["YouTube Data API"]
+  NF --&gt; YTD["YouTube Data API&lt;br/&gt;só leituras em lote e upload"]
+  RADAR --&gt;|"busca vídeos e canais&lt;br/&gt;sem gastar cota"| WGT["webgate&lt;br/&gt;serviço compartilhado · SearXNG"]
+  ESC --&gt;|"fontes do roteiro"| WGT
   L30 --&gt; SOC["Reddit · YouTube · HN&lt;br/&gt;GitHub · Polymarket"]
   ESC --&gt; LLM["LLM gratuito&lt;br/&gt;Gemini · Groq · OpenRouter"]
   MPT --&gt; STK["Pexels · Pixabay"]
@@ -473,7 +483,8 @@ html{scroll-behavior:smooth;scroll-padding-top:4rem}
       <tr><td>Roteiro</td><td>Gemini / Groq / OpenRouter grátis</td><td>Pedidos por minuto e por dia; algumas cotas usam seus dados para treino <span class="ev c">C</span></td></tr>
       <tr><td>Imagens</td><td>Pexels, Pixabay</td><td>Pedidos por hora <span class="ev c">C</span></td></tr>
       <tr><td>Imagens próprias</td><td>Kaggle</td><td>~30 h de GPU/semana <span class="ev c">C</span></td></tr>
-      <tr><td>Dados e upload</td><td>YouTube Data API</td><td>10 mil unidades/dia; upload ≈ 1.600; busca = 100 <span class="ev v">V</span></td></tr>
+      <tr><td>Dados e upload</td><td>YouTube Data API</td><td>10 mil unidades/dia; upload ≈ 1.600; busca = 100 <span class="ev v">V</span>. Com o webgate, as buscas saem da cota</td></tr>
+      <tr><td>Busca na web</td><td>webgate (SearXNG)</td><td>60 pedidos/min na chave, divididos com o scalex</td></tr>
       <tr><td>Publicação</td><td>Você</td><td>App sem auditoria do Google só envia vídeo privado <span class="ev v">V</span></td></tr>
     </tbody></table></div>
   <div class="tbl"><table>

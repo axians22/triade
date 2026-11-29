@@ -39,7 +39,9 @@ flowchart TB
   WK --> PROD
   PROD --> DISK
 
-  NF --> YTD["YouTube Data API"]
+  NF --> YTD["YouTube Data API<br/>só leituras em lote e upload"]
+  RADAR -->|"busca vídeos e canais<br/>sem gastar cota"| WGT["webgate<br/>serviço compartilhado · SearXNG"]
+  ESC -->|"fontes do roteiro"| WGT
   L30 --> SOC["Reddit · YouTube · HN<br/>GitHub · Polymarket"]
   ESC --> LLM["LLM gratuito<br/>Gemini · Groq · OpenRouter"]
   MPT --> STK["Pexels · Pixabay"]
