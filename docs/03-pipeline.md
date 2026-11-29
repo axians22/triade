@@ -36,7 +36,7 @@ O campo "como vai ser" é o que mais diferencia o vídeo. No modo automático, o
 
 O nicho não é escolhido no achismo: é o que tiver **mais outliers** (decisão D2). A Descoberta roda antes do Radar e de tempos em tempos (por exemplo, uma vez por mês).
 
-1. **Varredura:** para cada nicho candidato (lista inicial de ~30: curiosidades, história, mistérios, espiritualidade, psicologia, true crime, ciência, natureza, biografias…) e cada idioma (EN, ES, PT, DE, FR, …), busca vídeos recentes e os canais que os publicaram.
+1. **Varredura:** para cada nicho candidato (lista inicial de ~30: curiosidades, história, mistérios, espiritualidade, psicologia, true crime, ciência, natureza, biografias, e os que o [caso Ashtar](pesquisa/caso-ashtar-funil.md) mostrou rendendo para o público 50+: objetos de valor, carro, casa e organização…) e cada idioma (EN, ES, PT, DE, FR, …), busca vídeos recentes e os canais que os publicaram.
 2. **Mede cada canal:** mediana de views dos últimos 20 vídeos e quantos vídeos passaram de 3x e de 5x essa mediana.
 3. **Score do nicho** por idioma:
 

@@ -32,6 +32,7 @@ O sistema copia o **formato** dos outliers (estrutura, ritmo, tipo de título), 
 | 07 | [Especificação para o agente](docs/07-especificacao.md) | O que o agente que vai implementar precisa saber |
 | 08 | [Aplicação](docs/08-aplicacao.md) | Login com Google e papéis (do scalex), canais do YouTube, norte do canal |
 | — | [Pesquisa](docs/pesquisa/estrategias-canais-dark-youtube.md) | Relatório sobre estratégias de canais dark ([notas](docs/pesquisa/notas/)) |
+| — | [Caso Ashtar](docs/pesquisa/caso-ashtar-funil.md) | O funil por trás do vídeo: e-book na Hotmart e os outros produtos do vendedor |
 | — | [Página visual](visao/triade.html) | Tudo isso numa página HTML |
 
 Marcações de fonte: **[V]** verificado, **[G]** guru ou vendedor, **[A]** autorrelato, **[E]** estimativa nossa, **[C]** precisa confirmar antes de usar.

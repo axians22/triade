@@ -30,6 +30,8 @@ flowchart LR
 | Decisões D1–D13 | ✅ |
 | Norte do primeiro nicho ([08 §5](08-aplicacao.md#5-norte-do-canal)) | ⏳ |
 | Pesquisa prévia (web) dos nichos e canais com mais outliers por idioma, para a lista inicial da Descoberta | ⏳ posso fazer agora |
+| Caso Ashtar: funil e produtos do vendedor ([pesquisa](pesquisa/caso-ashtar-funil.md)) | ✅ |
+| Caso Ashtar: canais do YouTube que levam a cada página | ⏳ opcional |
 | Servidor com Coolify e pelo menos 8 GB de RAM | ⏳ você (pode ser depois: a Fase 1 começa local) |
 | Repositório privado `triade` no GitHub | ⏳ você cria vazio; eu envio |
 | Projeto novo no Google Cloud (login + YouTube API) | ⏳ você |
@@ -37,6 +39,17 @@ flowchart LR
 | `/verificar-skill` em MoneyPrinterTurbo, niche-finder e last30days | ⏳ |
 
 **G0:** canal liberado (§5.2), verificações sem bloqueio. A Fase 1 foi liberada em 29/11/2026.
+
+### Aprendizados do caso Ashtar (29/11/2026)
+
+O vídeo do Ashtar leva a um e-book de R$ 24 na Hotmart, e o mesmo domínio (contentebook.com) vende outros produtos em português, inglês e coreano, todos para pessoas de 50+ ([caso completo](pesquisa/caso-ashtar-funil.md)).
+
+| Aprendizado | O que muda no plano |
+|---|---|
+| Um produto, vários idiomas, provavelmente vários canais | Confirma D1 (um canal por nicho + idioma) |
+| Nichos que rendem para esse público: espiritualidade, joias e objetos de valor, carro, casa e organização | Entram na lista inicial de nichos candidatos da Descoberta |
+| Receita principal no e-book, não no AdSense | Receita extra só depois do G3 e com produto honesto; o funil deles (urgência falsa, leitura fria, alvo idoso) segue bloqueado |
+| Rede de canais por trás das páginas | Pesquisa opcional da Fase 0: achar os canais que levam a cada página e medir os outliers deles |
 
 ## Fase 1 · Servidor e primeiro vídeo (atual)
 
