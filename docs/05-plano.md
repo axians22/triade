@@ -45,7 +45,7 @@ Servidor configurado com segurança; login com Google, papéis e admin copiados 
 
 ## Fase 2 · Fábrica completa
 
-webgate copiado do scalex, Descoberta de nichos, Radar (niche-finder + last30days + score + idioma + alerta de canal faltando), Roteiro (formato + prompts + anti-cópia + regras), Produção com variação e QC, upload privado, painel com estados e os 3 modos de entrada.
+webgate ligado por HTTPS (já separado e no Coolify), Descoberta de nichos, Radar (niche-finder + last30days + score + idioma + alerta de canal faltando), Roteiro (formato + prompts + anti-cópia + regras), Produção com variação e QC, upload privado, painel com estados e os 3 modos de entrada.
 **G2:** 10 vídeos publicados; retenção nos primeiros 30 s e duração média subindo entre o 1º e o 2º lote de 5; nenhum aviso do YouTube.
 
 ## Fase 3 · Aprendizado

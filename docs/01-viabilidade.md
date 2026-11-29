@@ -20,7 +20,7 @@
 | Dados do YouTube | YouTube Data API | US$ 0 | 10.000 unidades/dia; `search.list` = 100; `videos.insert` ≈ 1.600 [V] |
 | Tendências | last30days (fontes gratuitas: Reddit, YouTube, Hacker News, GitHub, Polymarket) | US$ 0 | X exige cookies; TikTok/Instagram exigem API paga, então ficam de fora |
 
-**Com o webgate** ([08 §1.1](08-aplicacao.md#11-webgate-copiado-do-scalex)), as buscas saem do SearXNG e não gastam a cota; ela fica para leituras baratas e uploads.
+**Com o webgate** ([08 §1.1](08-aplicacao.md#11-webgate-serviço-separado-compartilhado)), as buscas saem do SearXNG e não gastam a cota; ela fica para leituras baratas e uploads.
 
 **O que a cota da YouTube API permite por dia, sem o webgate** [E]: ~3 uploads (≈ 4.800 unidades) + ~40 buscas (≈ 4.000) + leituras de vídeos e métricas no resto. Uploads limitam a produção a **~3 vídeos por dia**, o que já é mais do que o recomendado no início.
 

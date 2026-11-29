@@ -25,9 +25,9 @@ A aplicação web usa a stack do scalex:
 
 A API chama a fábrica por HTTP. Isso substitui a escolha anterior de FastAPI para o painel (decisão D6 em [05-plano](05-plano.md)).
 
-## 1.1 webgate (copiado do scalex)
+## 1.1 webgate (serviço separado, compartilhado)
 
-O **webgate** do scalex (`scalex/webgate`, NestJS, sem banco) entra como um container próprio da Tríade, com chave de API só dela:
+O **webgate** saiu do scalex e virou uma aplicação própria (`axians22/webgate`, NestJS, sem banco), no ar uma vez só no Coolify e usada por várias aplicações. A Tríade **não copia** o código: chama o webgate por HTTPS com `WEBGATE_URL` e `WEBGATE_API_KEY`, a mesma chave que as outras aplicações usam.
 
 | Uso na Tríade | Como |
 |---|---|
@@ -35,7 +35,7 @@ O **webgate** do scalex (`scalex/webgate`, NestJS, sem banco) entra como um cont
 | **Fontes do roteiro** | As IAs gratuitas não pesquisam na web. O webgate busca e lê as páginas; o Roteiro só usa afirmações com fonte |
 | **Tendências** | Complementa o last30days com buscas na web por período (`timeRange`) |
 
-O que muda ao copiar: as regras de vagas (`JobPosting`) saem; as proteções contra SSRF, as chaves por app e o limite por minuto ficam.
+> O limite de 60 pedidos por minuto é da chave, e a chave é compartilhada com o scalex. A Descoberta busca muito, então ela faz fila e espaça os pedidos. Se o limite apertar, o webgate aceita uma segunda chave só para a Tríade (separadas por vírgula em `WEBGATE_API_KEYS`), com limite próprio.
 
 ## 2. Login com Google (copiado do scalex)
 
