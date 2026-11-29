@@ -1,0 +1,73 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+
+/** Stable error codes shared with the web panel (ADR 0005). The panel picks its text from the code. */
+export enum ErrorCode {
+  VALIDATION_FAILED = 'validation_failed',
+  UNAUTHENTICATED = 'unauthenticated',
+  FORBIDDEN = 'forbidden',
+  ORIGIN_NOT_ALLOWED = 'origin_not_allowed',
+  NOT_FOUND = 'not_found',
+  CONFLICT = 'conflict',
+  PAYLOAD_TOO_LARGE = 'payload_too_large',
+  RATE_LIMITED = 'rate_limited',
+  DATABASE_UNAVAILABLE = 'database_unavailable',
+  INTERNAL = 'internal',
+}
+
+/** The API error body (ADR 0005): `{ error, message?, details? }`; the HTTP status is the response status. */
+export interface ErrorBody {
+  error: ErrorCode;
+  message?: string;
+  details?: unknown;
+}
+
+/** An HTTP error carrying a stable code. Throw this instead of bare Nest exceptions. */
+export class AppException extends HttpException {
+  constructor(
+    readonly code: ErrorCode,
+    message: string,
+    status: number,
+    readonly details?: unknown,
+  ) {
+    super({ error: code, message, ...(details === undefined ? {} : { details }) }, status);
+  }
+
+  static validation(details: unknown): AppException {
+    return new AppException(ErrorCode.VALIDATION_FAILED, 'Request validation failed', HttpStatus.BAD_REQUEST, details);
+  }
+
+  static notFound(message = 'Not found'): AppException {
+    return new AppException(ErrorCode.NOT_FOUND, message, HttpStatus.NOT_FOUND);
+  }
+
+  static forbidden(code: ErrorCode = ErrorCode.FORBIDDEN, message = 'Forbidden'): AppException {
+    return new AppException(code, message, HttpStatus.FORBIDDEN);
+  }
+
+  static unauthenticated(message = 'Authentication required'): AppException {
+    return new AppException(ErrorCode.UNAUTHENTICATED, message, HttpStatus.UNAUTHORIZED);
+  }
+}
+
+/** Code used for plain Nest/HTTP exceptions that were not thrown as AppException. */
+export function codeForStatus(status: number): ErrorCode {
+  switch (status) {
+    case 400:
+      return ErrorCode.VALIDATION_FAILED;
+    case 401:
+      return ErrorCode.UNAUTHENTICATED;
+    case 403:
+      return ErrorCode.FORBIDDEN;
+    case 404:
+      return ErrorCode.NOT_FOUND;
+    case 409:
+      return ErrorCode.CONFLICT;
+    case 413:
+      return ErrorCode.PAYLOAD_TOO_LARGE;
+    case 429:
+      return ErrorCode.RATE_LIMITED;
+    default:
+      // Any other 4xx is still the client's mistake (405, 415...): never INTERNAL.
+      return status >= 400 && status < 500 ? ErrorCode.VALIDATION_FAILED : ErrorCode.INTERNAL;
+  }
+}

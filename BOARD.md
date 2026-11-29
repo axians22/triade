@@ -4,7 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.4 · Login Google, sessão e papéis (scalex)
 - [ ] 4.5 · Código de instalação do 1º admin
 - [ ] 4.6 · Usuários e papéis
 - [ ] 4.7 · Cifra AES-GCM + Settings
@@ -28,10 +27,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 4.3 · Formato de erros (scalex)
+- [ ] 4.4 · Login Google, sessão e papéis (scalex)
 
 ## Feito
 
+- [x] 4.3 · Formato de erros (scalex) (29/11)
 - [x] 4.2 · Config zod + Prisma + banco de teste (29/11)
 - [x] 4.1 · Esqueleto api + web + Postgres + health (29/11)
 - [x] 3 · Plano aprovado; modo construção ligado (29/11)
