@@ -103,8 +103,8 @@ accounts wait as "user" until promoted to moderator or admin.
 
 1. **Settings > API keys** (admin): add a key for at least one AI provider and for **Pexels**, and press "Test key".
    Settings > AI for scripts sets the provider order and models.
-2. **Settings > Video:** the default voice is Kokoro, which needs a Kokoro server; without one choose **Edge TTS**
-   with a voice such as `en-US-AriaNeural`.
+2. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
+   (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
 3. **Niches:** create a niche and write its north. Every edit is saved as a new version; a video keeps the version
    current when it was created.
 4. **Channels > Connect a channel** (admin): pick the niche and the language, sign in to Google with the account that

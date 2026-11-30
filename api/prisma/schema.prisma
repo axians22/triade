@@ -117,8 +117,8 @@ model Settings {
   videoFormat                  VideoFormat    @default(long_with_shorts) @map("video_format")
   longMinMinutes               Int            @default(8) @map("long_min_minutes")
   longMaxMinutes               Int            @default(25) @map("long_max_minutes")
-  voiceProvider                VoiceProvider  @default(kokoro) @map("voice_provider")
-  voiceName                    String         @default("af_heart") @map("voice_name")
+  voiceProvider                VoiceProvider  @default(edge) @map("voice_provider")
+  voiceName                    String         @default("en-US-AriaNeural") @map("voice_name")
   /// Free AI providers to try for the script, in order (src/ai/provider-ids.ts).
   aiProviderOrder              String[]       @default(["gemini", "groq", "cerebras", "openrouter"]) @map("ai_provider_order")
   geminiModel                  String         @default("gemini-2.5-flash") @map("gemini_model")

@@ -70,7 +70,7 @@ describe('settings (real database)', () => {
   it('a moderator reads and changes format, durations and voice', async () => {
     const got = await http().get('/api/settings/video').set('Cookie', mod);
     expect(got.status).toBe(200);
-    expect(got.body).toEqual({ videoFormat: 'long_with_shorts', longMinMinutes: 8, longMaxMinutes: 25, voiceProvider: 'kokoro', voiceName: 'af_heart' });
+    expect(got.body).toEqual({ videoFormat: 'long_with_shorts', longMinMinutes: 8, longMaxMinutes: 25, voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' });
     const res = await put('/api/settings/video', { videoFormat: 'long', longMinMinutes: 10, longMaxMinutes: 20, voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' }, mod);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ videoFormat: 'long', longMinMinutes: 10, longMaxMinutes: 20, voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' });

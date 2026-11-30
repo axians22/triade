@@ -9,7 +9,9 @@ describe('DEFAULT_SETTINGS (docs/08-aplicacao.md section 7)', () => {
       videoFormat: 'long_with_shorts',
       longMinMinutes: 8,
       longMaxMinutes: 25,
-      voiceProvider: 'kokoro',
+      // Edge TTS until a Kokoro server ships with the compose files: Kokoro would fail every render.
+      voiceProvider: 'edge',
+      voiceName: 'en-US-AriaNeural',
       aiProviderOrder: ['gemini', 'groq', 'cerebras', 'openrouter'],
       zaiModel: 'glm-4.7-flash',
       weeklyVideosMin: 2,

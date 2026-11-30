@@ -12,9 +12,12 @@ export const DEFAULT_SETTINGS = {
   videoFormat: 'long_with_shorts',
   longMinMinutes: 8,
   longMaxMinutes: 25,
-  /** D11: Kokoro, Edge-TTS as the fallback. */
-  voiceProvider: 'kokoro',
-  voiceName: 'af_heart',
+  /**
+   * D11 prefers Kokoro with Edge-TTS as the fallback, but no Kokoro server ships with the compose files yet, so the
+   * default is Edge TTS (which the factory reaches by itself). Switch to Kokoro once a Kokoro server runs.
+   */
+  voiceProvider: 'edge',
+  voiceName: 'en-US-AriaNeural',
   /** D5: Gemini, Groq, Cerebras, OpenRouter :free. */
   aiProviderOrder: [...DEFAULT_PROVIDER_ORDER],
   /** Free-tier models as configured in scalex (checked there on 2026-11-02). */
