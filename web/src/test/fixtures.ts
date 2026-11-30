@@ -63,3 +63,31 @@ export function channel(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
+
+export const VIDEO_ID = '33333333-3333-4333-8333-333333333333';
+
+export function video(over: Record<string, unknown> = {}) {
+  return {
+    id: VIDEO_ID,
+    channelId: '22222222-2222-4222-8222-222222222222',
+    channelTitle: 'Inventions EN',
+    language: 'en',
+    northVersion: 2,
+    theme: 'The stapler',
+    howItShouldBe: 'Funny',
+    state: 'QUEUED',
+    failedStep: null,
+    failureReason: null,
+    title: null,
+    description: null,
+    script: null,
+    searchTerms: [],
+    tags: [],
+    youtubeVideoId: null,
+    uploadedAt: null,
+    createdById: 'u-mod',
+    createdAt: '2026-11-30T10:00:00.000Z',
+    updatedAt: '2026-11-30T10:00:00.000Z',
+    ...over,
+  };
+}

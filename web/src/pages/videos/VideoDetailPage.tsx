@@ -1,0 +1,161 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { Badge, Button, Card, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
+import { api, errorMessage } from '../../lib/api.ts';
+import type { Video } from '../../lib/types.ts';
+import { failureText, IN_PROGRESS, REFRESH_MS, StateBadge, STEP_LABELS } from './video-display.tsx';
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm font-medium text-muted">{label}</dt>
+      <dd className="mt-1 text-sm">{children}</dd>
+    </div>
+  );
+}
+
+/** One video: what was asked, what the AI wrote, where it is, and Retry / Cancel. */
+export function VideoDetailPage() {
+  const { id = '' } = useParams();
+  const [video, setVideo] = useState<Video | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'retry' | 'cancel' | null>(null);
+  const inProgress = video ? IN_PROGRESS.includes(video.state) : false;
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      api<Video>('GET', `/videos/${id}`)
+        .then((v) => {
+          if (cancelled) return;
+          setVideo(v);
+          setError(null);
+        })
+        .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
+    void load();
+    const timer = inProgress ? window.setInterval(() => void load(), REFRESH_MS) : undefined;
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [id, inProgress]);
+
+  const act = async (action: 'retry' | 'cancel') => {
+    if (action === 'cancel' && !window.confirm('Cancel this video?')) return;
+    setBusy(action);
+    setActionError(null);
+    try {
+      setVideo(await api<Video>('POST', `/videos/${id}/${action}`));
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (error && !video) return <Notice tone="danger">{error}</Notice>;
+  if (!video) return <Spinner label="Loading video…" />;
+
+  const canRetry = video.state === 'FAILED';
+  const canCancel = video.state === 'QUEUED' || video.state === 'FAILED';
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={video.title ?? video.theme}
+        description={
+          <>
+            <Link to="/videos" className="text-brand underline-offset-2 hover:underline">
+              Videos
+            </Link>{' '}
+            · {video.channelTitle} · {video.language} · north v{video.northVersion}
+          </>
+        }
+        actions={
+          <>
+            {canRetry && (
+              <Button variant="primary" busy={busy === 'retry'} disabled={busy !== null} onClick={() => void act('retry')}>
+                Retry
+              </Button>
+            )}
+            {canCancel && (
+              <Button variant="danger" busy={busy === 'cancel'} disabled={busy !== null} onClick={() => void act('cancel')}>
+                Cancel video
+              </Button>
+            )}
+          </>
+        }
+      />
+      {actionError && <Notice tone="danger">{actionError}</Notice>}
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <StateBadge state={video.state} />
+          {inProgress && <span className="text-sm text-muted">Refreshing every few seconds…</span>}
+        </div>
+        {video.state === 'FAILED' && (
+          <div className="mt-4">
+            <Notice tone="danger" title={`Failed at the ${STEP_LABELS[video.failedStep ?? ''] ?? 'unknown'} step`}>
+              {failureText(video.failureReason)}
+            </Notice>
+          </div>
+        )}
+        {video.youtubeVideoId && (
+          <div className="mt-4">
+            <Notice tone="ok" title="Uploaded to YouTube as private">
+              <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.youtubeVideoId)}`} target="_blank" rel="noreferrer" className="font-medium underline">
+                Open on YouTube
+              </a>{' '}
+              ·{' '}
+              <a href={`https://studio.youtube.com/video/${encodeURIComponent(video.youtubeVideoId)}/edit`} target="_blank" rel="noreferrer" className="font-medium underline">
+                Edit in YouTube Studio
+              </a>
+              {video.uploadedAt && <span> · {formatDateTime(video.uploadedAt)}</span>}
+            </Notice>
+          </div>
+        )}
+        <dl className="mt-6 grid gap-4">
+          <Field label="Theme">{video.theme}</Field>
+          {video.howItShouldBe && <Field label="How it should be">{<span className="whitespace-pre-wrap">{video.howItShouldBe}</span>}</Field>}
+          <Field label="Title">{video.title ?? <span className="text-muted">Not written yet</span>}</Field>
+          {video.description && <Field label="Description">{<span className="whitespace-pre-wrap">{video.description}</span>}</Field>}
+          <Field label="Search terms">
+            {video.searchTerms.length ? (
+              <span className="flex flex-wrap gap-1">
+                {video.searchTerms.map((t) => (
+                  <Badge key={t}>{t}</Badge>
+                ))}
+              </span>
+            ) : (
+              <span className="text-muted">None yet</span>
+            )}
+          </Field>
+          {video.tags.length > 0 && <Field label="Tags">{video.tags.join(', ')}</Field>}
+          <Field label="Created">{formatDateTime(video.createdAt)}</Field>
+        </dl>
+      </Card>
+      <Card>
+        <h2 className="text-lg font-semibold">Script</h2>
+        {video.script ? <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{video.script}</p> : <p className="mt-2 text-sm text-muted">Not written yet.</p>}
+      </Card>
+      {video.jobs && video.jobs.length > 0 && (
+        <Card>
+          <h2 className="text-lg font-semibold">Steps</h2>
+          <ul className="mt-3">
+            {video.jobs.map((j, i) => (
+              <li key={`${j.step}-${i}`} className="flex flex-col gap-1 border-b border-line py-2 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
+                <span className="w-20 font-medium">{STEP_LABELS[j.step]}</span>
+                <Badge tone={j.status === 'DONE' ? 'ok' : j.status === 'DEAD' ? 'danger' : j.status === 'RUNNING' ? 'info' : 'neutral'}>{j.status.toLowerCase()}</Badge>
+                <span className="text-sm text-muted">
+                  {j.attempts} attempt{j.attempts === 1 ? '' : 's'}
+                  {j.status === 'PENDING' && ` · next run ${formatDateTime(j.runAfter)}`}
+                </span>
+                {j.lastError && <span className="min-w-0 break-words text-sm text-muted sm:flex-1">{j.lastError}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -63,7 +63,7 @@ export function Layout() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <label className="sr-only" htmlFor="theme">
-              Theme
+              Color theme
             </label>
             <select
               id="theme"
@@ -96,7 +96,7 @@ export function Layout() {
             <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
               <p className="text-xs text-muted">{user.email}</p>
               <label className="flex items-center justify-between gap-2 text-sm">
-                Theme
+                Color theme
                 <select value={theme} onChange={(e) => choose(e.target.value as Theme)} className="rounded-md border border-line bg-surface px-2 py-1.5 text-sm">
                   {THEMES.map((t) => (
                     <option key={t.id} value={t.id}>

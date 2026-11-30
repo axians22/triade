@@ -5,7 +5,10 @@ import { Layout } from './components/Layout.tsx';
 import { ChannelsPage } from './pages/channels/ChannelsPage.tsx';
 import { NicheDetailPage } from './pages/niches/NicheDetailPage.tsx';
 import { NichesPage } from './pages/niches/NichesPage.tsx';
-import { PlaceholderPage } from './pages/PlaceholderPage.tsx';
+import { NewVideoPage } from './pages/videos/NewVideoPage.tsx';
+import { VideoDetailPage } from './pages/videos/VideoDetailPage.tsx';
+import { VideosPage } from './pages/videos/VideosPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { SettingsPage } from './pages/settings/SettingsPage.tsx';
 import { UsersPage } from './pages/UsersPage.tsx';
 
@@ -15,12 +18,15 @@ export function AppRoutes() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Navigate to="/videos" replace />} />
+          <Route path="videos" element={<VideosPage />} />
+          <Route path="videos/new" element={<NewVideoPage />} />
+          <Route path="videos/:id" element={<VideoDetailPage />} />
           <Route path="channels" element={<ChannelsPage />} />
           <Route path="niches" element={<NichesPage />} />
           <Route path="niches/:id" element={<NicheDetailPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="users" element={<UsersPage />} />
-          <Route path="*" element={<PlaceholderPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </AuthGate>
