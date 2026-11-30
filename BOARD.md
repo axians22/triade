@@ -8,12 +8,12 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Parcial (bloqueado)
 
-- [ ] 4.13 · factory: MoneyPrinterTurbo 1.3.11 — código pronto; imagem nunca construída (download do PyPI falhou), entrypoint nunca rodou
+- [ ] 4.13 · factory: MoneyPrinterTurbo 1.3.11 — código pronto; imagem nunca construída: a rede desta máquina corta o TLS com files.pythonhosted.org (também fora do Docker); construir no servidor do Coolify
 - [ ] 4.20 · Fumaça local e vídeo real — fumaça sem a factory feita (30/11); vídeo real depende da imagem e das credenciais do dono
 
 ## Feito
 
-- [x] 8 · Entrega: suíte verde, commits locais, sem push (30/11)
+- [x] 8 · Entrega: suíte verde (api 319 + 119, web 52, factory 5), push para o GitHub (30/11)
 - [x] 5 · QA: 3 bugs corrigidos ([qa-2026-11-29.md](docs/claude-stack/qa-2026-11-29.md)) (30/11)
 - [x] 7 · Revisão: 17 achados confirmados, 1 rejeitado; altos e médios corrigidos (30/11)
 - [x] 6 · Segurança: relatório e correções (30/11)
