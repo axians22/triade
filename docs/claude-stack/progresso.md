@@ -12,7 +12,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | 1 | Design doc | ✅ aprovado 29/11 ([ideia-2026-11-29-triade-fase1.md](ideia-2026-11-29-triade-fase1.md)) |
 | 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)) |
 | 3 | Plano | ✅ aprovado 29/11, com dependências e modo construção ([plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md)) |
-| 4 | Implementação | ⏳ passo 4.20 (4.1–4.19 feitos) |
+| 4 | Implementação | ✅ 4.1–4.20 feitos (30/11); vídeo real pendente das credenciais do dono |
 | 5 | QA | — |
 | 6 | Segurança | — |
 | 7 | Revisão | — |
@@ -35,10 +35,17 @@ Abordagem escolhida: **A · fatia vertical fina**.
 
 Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com roteiro e termos prontos, sem chave de IA (0009), testes como no scalex (0011), aplicação toda em inglês (0013), Prisma 7.10.1 estável (0003).
 
+## Fumaça local (4.20, 30/11)
+
+- Teste de ponta a ponta `api/test/integration/pipeline.int.spec.ts`: admin grava chaves e Settings, cria nicho + norte, conecta canal (Google dublê), moderador pede o vídeo, worker roda SCRIPT (IA dublê), RENDER (MoneyPrinterTurbo dublê) e UPLOAD (YouTube dublê) até `UPLOADED` privado.
+- `docker compose up -d db migrate api web` (sem factory): migrations e seed aplicados, api e web saudáveis, `/api/health` ok pelo proxy do web, origem errada recusada (403 `origin_not_allowed`), SPA carregando e chamando `/api/auth/me`, `/api/auth/config` e `/api/setup/status`. Páginas conferidas no Chromium headless em 390 px e 1280 px, claro e escuro: sem erro no console e sem rolagem horizontal. Os dados de teste (usuário e nicho "smoke") foram apagados do banco `triade` depois.
+- **Vídeo real de ponta a ponta ainda não feito:** precisa do `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` do dono no `.env` (com as origens e o redirect URI cadastrados no Google Cloud), das chaves de uma IA gratuita e da Pexels digitadas em Settings › API keys, da imagem `factory` construída e da voz Edge TTS (ou um servidor Kokoro). Roteiro no README ("Make the first video").
+
 ## Pendências
 
 - Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
 - Texto do aviso do canal anterior (pode impedir canais novos).
 - Projeto no Google Cloud (Client ID OAuth + YouTube Data API) e chaves gratuitas (Gemini/Groq, Pexels): necessários para o vídeo de teste de ponta a ponta.
 - 4.13: `docker build` da imagem `factory` (30/11) parou no download do PyPI (`SSLEOFError` ao baixar de files.pythonhosted.org, rede). Clone da tag `v1.3.11`, conferência do commit `3482168e…` e instalação do ffmpeg passaram. Repetir `docker compose --profile factory build factory` com a rede estável.
-- 4.13: voz Kokoro (padrão do Settings) precisa de um servidor Kokoro (`KOKORO_URL` no container factory); sem ele, usar `voiceProvider=edge` em Settings ou subir o Kokoro no passo 4.19.
+- 4.13: voz Kokoro (padrão do Settings) precisa de um servidor Kokoro (`KOKORO_URL` no container factory); sem ele, usar `voiceProvider=edge` em Settings. Não incluído no 4.19: a imagem do Kokoro seria um componente de terceiros novo, a verificar antes (como o MoneyPrinterTurbo no ADR 0009).
+- 4.20: vídeo real de ponta a ponta (G1) depende das credenciais e chaves do dono (ver "Fumaça local").

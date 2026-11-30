@@ -123,7 +123,9 @@ cd web && npm test && npm run typecheck && npm run lint && npm run build
 cd factory && python3 -m unittest               # the factory entry point
 ```
 
-The integration tests use test doubles for Google, YouTube, the AI providers and the factory (no network).
+The integration tests use test doubles for Google, YouTube, the AI providers and the factory (no network). The
+end-to-end test `api/test/integration/pipeline.int.spec.ts` drives a video through the HTTP API from niche and channel
+to SCRIPT, RENDER and UPLOAD, ending as a private upload.
 
 ## Configuration
 

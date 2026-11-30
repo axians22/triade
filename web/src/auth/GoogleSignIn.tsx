@@ -16,7 +16,8 @@ declare global {
   }
 }
 
-export const GIS_SRC = 'https://accounts.google.com/gsi/client';
+/** hl=en: the button text follows the panel's language (English), not the browser's. */
+export const GIS_SRC = 'https://accounts.google.com/gsi/client?hl=en';
 
 function loadGoogleScript(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve();

@@ -23,12 +23,13 @@ export function ProviderOrderEditor({ value, onChange, error }: { value: string[
       <p className="text-xs text-muted">The script step tries these in order and falls back to the next on a failure. NVIDIA and Cloudflare can only be fallbacks.</p>
       <ol className="flex flex-col gap-2">
         {value.map((p, i) => (
-          <li key={p} className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-sunken px-3 py-2">
+          <li key={p} className="flex items-center gap-2 rounded-md border border-line bg-sunken px-3 py-2">
             <span className="w-6 text-sm text-muted">{i + 1}.</span>
-            <span className="flex-1 text-sm font-medium">
+            <span className="min-w-0 flex-1 text-sm font-medium">
               {PROVIDER_LABELS[p] ?? p}
               {FALLBACK_ONLY_PROVIDERS.includes(p as AiProvider) && <span className="ml-2 text-xs font-normal text-muted">(fallback only)</span>}
             </span>
+            <span className="flex shrink-0 items-center gap-1">
             <Button variant="ghost" className="min-h-8 px-2 py-1" aria-label={`Move ${PROVIDER_LABELS[p]} up`} disabled={i === 0} onClick={() => move(i, -1)}>
               ↑
             </Button>
@@ -38,6 +39,7 @@ export function ProviderOrderEditor({ value, onChange, error }: { value: string[
             <Button variant="ghost" className="min-h-8 px-2 py-1" aria-label={`Remove ${PROVIDER_LABELS[p]}`} onClick={() => onChange(value.filter((x) => x !== p))}>
               Remove
             </Button>
+            </span>
           </li>
         ))}
       </ol>
