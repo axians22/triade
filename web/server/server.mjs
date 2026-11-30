@@ -2,7 +2,7 @@
 // API over the internal network, so the browser talks to one origin (cookies, Origin check). No dependencies:
 // plain node:http, run by node:24-alpine as a non-root user.
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,6 +63,23 @@ async function sendFile(res, file, cache) {
 }
 
 /**
+ * The regular file a decoded URL path names inside `root`, or null. Checked twice: the normalized path must stay in
+ * `root`, and so must its real path once symlinks are resolved (a link in the build never leads outside it).
+ */
+export async function servableFile(root, pathname) {
+  const base = path.resolve(root);
+  const file = path.resolve(base, `.${path.posix.normalize(pathname)}`);
+  if (!file.startsWith(base + path.sep)) return null;
+  try {
+    const [real, realBase] = await Promise.all([realpath(file), realpath(base)]);
+    if (!real.startsWith(realBase + path.sep)) return null;
+    return (await stat(real)).isFile() ? real : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The request handler. `apiUrl` is the API's base URL (http://api:3340); `distDir` the Vite build.
  */
 export function createHandler({ apiUrl, distDir }) {
@@ -110,21 +127,15 @@ export function createHandler({ apiUrl, distDir }) {
       res.writeHead(400, SECURITY_HEADERS);
       return res.end();
     }
-    const file = path.resolve(root, `.${path.posix.normalize(pathname)}`);
-    // Never outside the build folder.
-    if (file !== root && !file.startsWith(root + path.sep)) {
-      res.writeHead(404, SECURITY_HEADERS);
-      return res.end();
-    }
-    try {
-      const info = await stat(file);
-      if (info.isFile()) {
-        // Vite fingerprints everything under /assets: cache those for a year; the rest is revalidated.
-        const cache = pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+    const file = await servableFile(root, pathname);
+    if (file) {
+      // Vite fingerprints everything under /assets: cache those for a year; the rest is revalidated.
+      const cache = pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+      try {
         return await sendFile(res, file, cache);
+      } catch {
+        // Gone since the check: the fallback below.
       }
-    } catch {
-      // Not a file: the SPA route fallback below.
     }
     if (path.extname(pathname) && pathname !== '/') {
       res.writeHead(404, SECURITY_HEADERS);

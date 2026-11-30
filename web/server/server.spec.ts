@@ -1,16 +1,18 @@
 // @vitest-environment node
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error plain .mjs without types (it runs as is in the container)
-import { createHandler } from './server.mjs';
+import { createHandler, servableFile } from './server.mjs';
 
 let api: http.Server;
 let web: http.Server;
 let base = '';
+let dist = '';
+const SENTINEL = 'sentinel-outside-the-build';
 const seen: { url?: string; origin?: string; xff?: string; body?: string }[] = [];
 
 function listen(server: http.Server): Promise<number> {
@@ -18,7 +20,11 @@ function listen(server: http.Server): Promise<number> {
 }
 
 beforeAll(async () => {
-  const dist = mkdtempSync(path.join(tmpdir(), 'triade-web-'));
+  dist = mkdtempSync(path.join(tmpdir(), 'triade-web-'));
+  // A file outside the build, reachable only through a symlink planted in it.
+  const outside = mkdtempSync(path.join(tmpdir(), 'triade-web-outside-'));
+  writeFileSync(path.join(outside, 'secret.txt'), SENTINEL);
+  symlinkSync(path.join(outside, 'secret.txt'), path.join(dist, 'leak.txt'));
   writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>Tríade</title>');
   mkdirSync(path.join(dist, 'assets'));
   writeFileSync(path.join(dist, 'assets', 'app-123.js'), 'console.log(1)');
@@ -61,6 +67,18 @@ describe('web server', () => {
     // An escape attempt never reads outside the build: it is just another panel route.
     const escape = await fetch(`${base}/..%2f..%2fetc%2fpasswd`);
     expect(await escape.text()).toContain('<title>Tríade</title>');
+    // A symlink inside the build that points outside it is never followed.
+    const leak = await fetch(`${base}/leak.txt`);
+    expect(leak.status).toBe(404);
+    expect(await leak.text()).not.toContain(SENTINEL);
+  });
+
+  it('servableFile keeps every path inside the build, also after resolving symlinks', async () => {
+    expect(await servableFile(dist, '/index.html')).toBe(path.join(realpathSync(dist), 'index.html'));
+    expect(await servableFile(dist, '/leak.txt')).toBeNull();
+    expect(await servableFile(dist, '/../../etc/passwd')).toBeNull();
+    expect(await servableFile(dist, '/assets')).toBeNull();
+    expect(await servableFile(dist, '/missing.js')).toBeNull();
   });
 
   it('proxies /api with the body, the Origin header and cookies, and appends X-Forwarded-For', async () => {
