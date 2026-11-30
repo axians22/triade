@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
-    "lint": "oxlint --deny-warnings src vite.config.ts"
+    "lint": "oxlint --deny-warnings src server vite.config.ts",
+    "start": "node server/server.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -4,7 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.20 · Fumaça local e vídeo real
 - [ ] 5 · QA
 - [ ] 6 · Segurança
 - [ ] 7 · Revisão
@@ -12,10 +11,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 4.19 · Compose local + Coolify + README
+- [ ] 4.20 · Fumaça local e vídeo real
 
 ## Feito
 
+- [x] 4.19 · Compose local + Coolify + README (29/11)
 - [x] 4.18 · Web: New video e Videos (29/11)
 - [x] 4.17 · Web: Channels e Niches (29/11)
 - [x] 4.16 · Web: Settings e Users (29/11)

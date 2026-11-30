@@ -1,38 +1,163 @@
 # Tríade
 
-Fábrica automática de vídeos sem rosto (faceless) para o YouTube, rodando **inteira num servidor** e com **custo zero**. O nome vem das três etapas:
+Tríade is a faceless-video factory for YouTube that runs entirely on one server at zero cost. Phase 1 (this code)
+turns a theme typed by a moderator into a finished MP4 and uploads it to a connected YouTube channel as **private**:
 
-| Etapa | O que faz |
+1. **Script:** a free AI provider writes the title, description, script and stock-footage search terms, following
+   the **north** of the channel's niche (narrator, theme, promise, structure, tone, audience, forbidden topics).
+2. **Render:** [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) v1.3.11 builds the video
+   (stock footage from Pexels, voice, subtitles, music).
+3. **Upload:** the video goes to YouTube as private, for a person to review and publish.
+
+The product documentation (vision, viability, pipeline, plan) is in Portuguese under [`docs/`](docs/), starting
+with [docs/00-visao-geral.md](docs/00-visao-geral.md) and [docs/08-aplicacao.md](docs/08-aplicacao.md).
+
+## Architecture
+
+```
+browser ──▶ web (SPA + /api proxy) ──▶ api (NestJS + in-process worker) ──▶ Postgres 18
+                                            │                └──▶ factory (MoneyPrinterTurbo, internal only)
+                                            └──▶ Google Sign-In, YouTube Data API, free AI providers
+```
+
+| Folder | What it is |
 |---|---|
-| **1 · Radar** | Encontra os vídeos fora da curva (outliers) do nicho e o que está em alta agora |
-| **2 · Roteiro** | Transforma o formato vencedor num vídeo **novo**: título, thumbnail, hook e roteiro |
-| **3 · Produção** | Gera o MP4 pronto (imagens, voz, legendas, música) e sobe no YouTube |
+| `api/` | NestJS 12 API under `/api`: Google sign-in and sessions, roles, settings, encrypted API keys, niches and their versioned north, YouTube channels (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
+| `web/` | React 19 + Vite + React Router + Tailwind 4 panel, in English. `web/server/server.mjs` serves the build and proxies `/api` in the container. |
+| `factory/` | The MoneyPrinterTurbo image (tag `v1.3.11`, commit checked at build time), API only, non-root. |
+| `docker/` | Postgres init script (creates the `triade_test` database). |
+| `docs/claude-stack/` | Engineering docs in Portuguese: [architecture](docs/claude-stack/arquitetura.md), [ADRs](docs/claude-stack/adr/), [plan](docs/claude-stack/plano-2026-11-29-triade-fase1.md), [progress](docs/claude-stack/progresso.md). |
 
-Um **loop de aprendizado** usa as métricas dos vídeos publicados para escolher melhor os próximos temas.
+Roles: **user** (signed in, waiting for access), **moderator** (videos; format, durations and voice settings) and
+**admin** (everything: settings, API keys, users, niches and their north, channels).
 
-**Entrada:** nada (o Radar sugere) ou só *tema + como vai ser*. **Saída:** vídeo pronto, enviado como privado para você publicar.
+## Requirements
 
-> **Status: fase de planejamento.** Este repositório contém **apenas documentação e diagramas**. Ainda não há código. A versão anterior (produção assistida em máquina local) está em [arquivo/v1](arquivo/v1/).
+- Docker with Compose v2
+- Node.js 24.15 or newer (only to run the API, the web panel or the tests on the host)
+- A Google Cloud project with an OAuth client ("Web application") and the **YouTube Data API v3** enabled
+- Free keys entered later in the panel: at least one AI provider (Gemini, Groq, Cerebras, OpenRouter...) and Pexels
 
-## Princípio
+## Install
 
-O sistema copia o **formato** dos outliers (estrutura, ritmo, tipo de título), nunca o **conteúdo**. Desde julho de 2025 o YouTube desmonetiza conteúdo "inautêntico": genérico, repetitivo, feito em série a partir de template. Uma fábrica automática só sobrevive se cada vídeo sair diferente dos outros e diferente da fonte. Por isso há checagem anti-cópia e anti-repetição em toda produção.
+```sh
+cp .env.example .env
+# Fill in SESSION_SECRET, TOKEN_ENCRYPTION_KEY and FACTORY_API_KEY:
+openssl rand -base64 48   # SESSION_SECRET
+openssl rand -base64 32   # TOKEN_ENCRYPTION_KEY
+openssl rand -hex 32      # FACTORY_API_KEY
+# and GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET from Google Cloud.
+mkdir -p data/videos data/factory   # shared folders, owned by your user (uid 1000 in the containers)
+```
 
-## Documentos
+In Google Cloud > APIs & Services > Credentials, on the OAuth client:
 
-| # | Documento | Conteúdo |
-|---|---|---|
-| 00 | [Visão geral](docs/00-visao-geral.md) | Problema, proposta, o que é automático e o que não é |
-| 01 | [Viabilidade](docs/01-viabilidade.md) | Custo zero, servidor gratuito, cotas, receita, regras e riscos |
-| 02 | [Ferramentas](docs/02-ferramentas.md) | O melhor das skills e repositórios: o que entra, como roda e o que ficou de fora |
-| 03 | [Pipeline e negócio](docs/03-pipeline.md) | Etapas, score de outlier, regras anti-cópia e diagramas de negócio |
-| 04 | [Arquitetura](docs/04-arquitetura.md) | Servidor, componentes, estados e diagramas técnicos |
-| 05 | [Plano](docs/05-plano.md) | Fases, portões de decisão e decisões pendentes |
-| 06 | [Público](docs/06-publico.md) | Países, idades e regras éticas de público |
-| 07 | [Especificação para o agente](docs/07-especificacao.md) | O que o agente que vai implementar precisa saber |
-| 08 | [Aplicação](docs/08-aplicacao.md) | Login com Google e papéis (do scalex), canais do YouTube, norte do canal |
-| — | [Pesquisa](docs/pesquisa/estrategias-canais-dark-youtube.md) | Relatório sobre estratégias de canais dark ([notas](docs/pesquisa/notas/)) |
-| — | [Caso Ashtar](docs/pesquisa/caso-ashtar-funil.md) | O funil por trás do vídeo: e-book na Hotmart e os outros produtos do vendedor |
-| — | [Página visual](visao/triade.html) | Tudo isso numa página HTML |
+- **Authorized JavaScript origins:** the panel origin(s): `http://127.0.0.1:8180` (compose), `http://127.0.0.1:5180`
+  (Vite dev server), and `https://<your domain>` in production.
+- **Authorized redirect URIs:** `PUBLIC_URL/api/channels/oauth/callback`, e.g.
+  `http://127.0.0.1:8180/api/channels/oauth/callback`.
+- OAuth consent screen: while the app is in **Testing** mode, add the Google accounts that will sign in and own the
+  channels as test users. YouTube tokens of an app in Testing mode last 7 days: the panel warns 2 days before, and
+  an admin reconnects the channel.
 
-Marcações de fonte: **[V]** verificado, **[G]** guru ou vendedor, **[A]** autorrelato, **[E]** estimativa nossa, **[C]** precisa confirmar antes de usar.
+The panel reads the Google client id at runtime from `GET /api/auth/config`, so the web build needs no variable.
+
+## Run
+
+Everything in Docker (panel on http://127.0.0.1:8180):
+
+```sh
+docker compose up -d --build            # db, migrate, api, web and factory
+docker compose up -d --build db api web # without the factory (videos then stop at RENDER)
+docker compose logs -f api
+```
+
+Or the database in Docker and the rest on the host, with hot reload (panel on http://127.0.0.1:5180, which proxies
+`/api` to the API on 127.0.0.1:3340):
+
+```sh
+docker compose up -d db
+cd api && npm ci && npm run db:migrate && npm run build && npm run db:seed && npm run start:dev
+cd web && npm ci && npm run dev
+docker compose up -d factory            # optional, on 127.0.0.1:8191 (FACTORY_URL in .env)
+```
+
+Do not run the API on the host and the `api` container at the same time: both use port 3340.
+
+Local ports (loopback only): web 8180, Vite dev server 5180, api 3340, Postgres 5440, factory 8191.
+
+## First admin (setup code)
+
+There is no admin email in the configuration. While no admin exists, the API prints a one-time code in its log when it
+starts:
+
+```sh
+docker compose logs api | grep "First-admin setup code"
+```
+
+Open the panel, sign in with Google, and enter the code on the "Become the first admin" screen. The code works once
+(5 attempts a minute). Lost it? Restart the API to get a new one. After that, admins give roles in **Users**: new
+accounts wait as "user" until promoted to moderator or admin.
+
+## Make the first video
+
+1. **Settings > API keys** (admin): add a key for at least one AI provider and for **Pexels**, and press "Test key".
+   Settings > AI for scripts sets the provider order and models.
+2. **Settings > Video:** the default voice is Kokoro, which needs a Kokoro server; without one choose **Edge TTS**
+   with a voice such as `en-US-AriaNeural`.
+3. **Niches:** create a niche and write its north. Every edit is saved as a new version; a video keeps the version
+   current when it was created.
+4. **Channels > Connect a channel** (admin): pick the niche and the language, sign in to Google with the account that
+   owns the YouTube channel and allow access. Back in the panel the channel shows "Connected" and its expiry.
+5. **New video:** pick the channel, type the theme and how it should be. **Videos** follows it (the list refreshes by
+   itself) until "Uploaded (private)", with a link to YouTube. A failed video shows the reason; staff can Retry or
+   Cancel it.
+
+## Test
+
+```sh
+docker compose up -d db                         # the integration tests use the triade_test database
+cd api && npm test                              # unit, then integration (real Postgres)
+cd api && npm run typecheck && npm run lint
+cd web && npm test && npm run typecheck && npm run lint && npm run build
+cd factory && python3 -m unittest               # the factory entry point
+```
+
+The integration tests use test doubles for Google, YouTube, the AI providers and the factory (no network).
+
+## Configuration
+
+All variables are documented in [`.env.example`](.env.example). In short:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres connection |
+| `APP_ORIGINS`, `PUBLIC_URL` | Panel origin(s) allowed to call the API; public URL used for the OAuth redirect |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in and the YouTube channel connection |
+| `SESSION_SECRET` | HMAC secret (OAuth state, rate limits) |
+| `TOKEN_ENCRYPTION_KEY` | AES-256-GCM key for the YouTube tokens and the API keys stored in the database |
+| `FACTORY_URL`, `FACTORY_API_KEY` | The video factory and its shared secret |
+| `VIDEOS_DIR`, `FACTORY_KEYS_FILE` | The shared videos folder and the stock-footage keys file |
+| `WORKER_ENABLED`, `WORKER_POLL_MS` | The in-process video queue worker |
+
+Third-party keys (AI providers, Pexels, Pixabay) are never in the environment: an admin enters them in the panel.
+
+## Deploy on Coolify
+
+1. Create a resource from this Git repository with the **Docker Compose** build pack and the file
+   `docker-compose.prod.yaml`.
+2. Give a domain only to the **web** service, port 8080 (e.g. `https://triade.<ip>.sslip.io`). The api, the
+   database and the factory have no public port.
+3. Set the variables (runtime only; do not set `NODE_ENV`): `POSTGRES_PASSWORD`, `APP_ORIGINS` and `PUBLIC_URL`
+   (both `https://<your domain>`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`,
+   `TOKEN_ENCRYPTION_KEY` and `FACTORY_API_KEY`.
+4. In Google Cloud add `https://<your domain>` as an authorized JavaScript origin and
+   `https://<your domain>/api/channels/oauth/callback` as an authorized redirect URI.
+5. Deploy. The `migrate` service applies the migrations and the seed before the API starts. Read the setup code in
+   the api logs and claim it as above.
+
+The API refuses to start with a missing or invalid variable and names it in the log (never the value).
+
+## License
+
+Private repository. MoneyPrinterTurbo is MIT licensed.

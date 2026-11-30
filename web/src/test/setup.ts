@@ -10,6 +10,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  if (typeof document === 'undefined') return; // node environment (server/ specs)
   document.documentElement.removeAttribute('data-theme');
   try {
     localStorage.clear();

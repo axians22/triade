@@ -1,8 +1,14 @@
-# Tríade local development: the database, and the video factory under the "factory" profile
-# (docker compose --profile factory up -d factory). api and web join in plan step 19.
-# The password below is a DEV-ONLY default so a fresh clone starts without editing anything; never reuse it
-# outside this file. Everything is published on loopback only.
+# Tríade local development (ADR 0012): database, migrations, API, web panel and the video factory.
+#   docker compose up -d --build              everything (the factory image is large: the first build is slow)
+#   docker compose up -d --build db api web   without the factory (videos then fail at RENDER: factory_unavailable)
+#   docker compose up -d db                   only the database, to run the API and the web on the host
+#                                             (npm run start:dev in api/, npm run dev in web/)
+# Every port is published on loopback only: web 8180, api 3340, db 5440, factory 8191.
+# Secrets come from .env (copy .env.example): this file interpolates them, and nothing secret has a default here.
+# The Postgres password below is a DEV-ONLY default so a fresh clone starts; never reuse it elsewhere.
 name: triade
+
+x-database-url: &database-url postgresql://${POSTGRES_USER:-triade}:${POSTGRES_PASSWORD:-triade-dev}@db:5432/${POSTGRES_DB:-triade}
 
 services:
   db:
@@ -27,10 +33,75 @@ services:
       retries: 10
       start_period: 10s
 
+  # Applies the Prisma migrations and the settings seed, then exits. The API starts after it.
+  migrate:
+    build:
+      context: ./api
+      target: build
+    image: triade-api-build:dev
+    environment:
+      DATABASE_URL: *database-url
+    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/prisma/seed.main.js']
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build:
+      context: ./api
+      target: runtime
+    image: triade-api:dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3340
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: *database-url
+      # The panel of this compose is http://127.0.0.1:8180; the Vite dev server (5180) stays allowed too.
+      APP_ORIGINS: http://127.0.0.1:8180,http://localhost:8180,http://127.0.0.1:5180,http://localhost:5180
+      # The YouTube OAuth redirect URI to register in Google Cloud: http://127.0.0.1:8180/api/channels/oauth/callback
+      PUBLIC_URL: http://127.0.0.1:8180
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+      WORKER_ENABLED: 'true'
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-5000}
+      FACTORY_URL: http://factory:8080
+      FACTORY_API_KEY: ${FACTORY_API_KEY:-}
+      VIDEOS_DIR: /data/videos
+      FACTORY_KEYS_FILE: /data/factory/keys.json
+    ports:
+      - '127.0.0.1:3340:3340'
+    volumes:
+      # Shared with the factory: the rendered MP4s, and the Pexels/Pixabay keys file the API writes before a render.
+      - ./data/videos:/data/videos
+      - ./data/factory:/data/factory
+    networks: [default, factory]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # The panel: the built SPA, with /api proxied to the api over the compose network (one origin for the browser).
+  web:
+    build:
+      context: ./web
+    image: triade-web:dev
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3340
+    ports:
+      - '127.0.0.1:8180:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+
   # MoneyPrinterTurbo v1.3.11, API only (ADR 0009). It needs outbound HTTPS (Pexels, Edge-TTS) but nothing reaches it
-  # from outside: its own network, and in dev only a loopback port for the API running on the host.
+  # from outside: a network shared with the api only, and in dev a loopback port for an API running on the host.
   factory:
-    profiles: [factory]
     build:
       context: ./factory
     image: triade-factory:dev
@@ -40,7 +111,7 @@ services:
       FACTORY_API_KEY: ${FACTORY_API_KEY:-}
       TRIADE_KEYS_FILE: /data/factory/keys.json
     volumes:
-      # The videos volume: MoneyPrinterTurbo's storage/tasks is the API's VIDEOS_DIR (./data/videos).
+      # The videos volume: MoneyPrinterTurbo's storage/tasks is the API's VIDEOS_DIR.
       - ./data/videos:/MoneyPrinterTurbo/storage/tasks
       # Pexels/Pixabay keys written by the API before each render (FACTORY_KEYS_FILE); read-only here.
       - ./data/factory:/data/factory:ro
@@ -51,6 +122,7 @@ services:
     security_opt: ['no-new-privileges:true']
 
 networks:
+  default: {}
   factory: {}
 
 volumes:
