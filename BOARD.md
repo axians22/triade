@@ -39,8 +39,9 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 - [x] 1 · Design doc aprovado (29/11)
 - [x] 0 · Setup: `docs/claude-stack/`, progresso e board (29/11)
 
-## Bloqueios e o que depende de você
+## Depois (não bloqueia)
 
-- Reabrir o Claude em `~/projects/git-repo/triade` antes da etapa 4
-- Projeto no Google Cloud (login + YouTube API) e chaves gratuitas (Gemini/Groq, Pexels)
+- Client ID/Secret do Google no `.env` para o login real e o teste do vídeo de ponta a ponta
+- Chaves das IAs e da Pexels na página de admin (quando o painel estiver no ar)
 - Texto do aviso do canal anterior
+
