@@ -6,7 +6,7 @@ import { generateSetupCode, hashSetupCode, setupCodeMatches } from './setup-code
 
 /**
  * First admin (ADR 0006): while no admin exists, a one-time code is generated on boot. Only its hash is stored;
- * the plain code is logged once. A signed-in user who types it becomes admin and the code stops working.
+ * the plain code is printed once to stdout, whatever LOG_LEVEL says. A signed-in user who types it becomes admin and the code stops working.
  */
 @Injectable()
 export class SetupService implements OnApplicationBootstrap {
@@ -18,8 +18,9 @@ export class SetupService implements OnApplicationBootstrap {
     try {
       const code = await this.issueIfNoAdmin();
       if (code) {
-        // One clear line, once: the only place the plain code ever appears.
-        this.logger.log(`First-admin setup code: ${code} (sign in with Google, then enter it on the setup page; it works once)`);
+        // One clear line, once: the only place the plain code ever appears. Written to stdout directly so that no
+        // LOG_LEVEL (warn, error) can hide it; otherwise nobody could ever become admin.
+        process.stdout.write(`First-admin setup code: ${code} (sign in with Google, then enter it on the setup page; it works once)\n`);
       }
     } catch (err) {
       this.logger.warn(`Could not check for an admin at boot (${err instanceof Error ? err.name : 'error'}); restart the API to get a setup code`);

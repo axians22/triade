@@ -1,4 +1,4 @@
-import { type INestApplication, Logger } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
@@ -35,27 +35,28 @@ describe('first-admin setup code (real database)', () => {
   const claim = (cookie: string, code: string) => http().post('/api/setup/claim').set('Origin', ORIGIN).set('Cookie', cookie).send({ code });
 
   it('on boot with no admin, stores only the hash and logs the plain code once, on one line', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     await setup.onApplicationBootstrap();
-    const lines = log.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('setup code'));
+    const lines = out.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('setup code'));
+    out.mockRestore();
     expect(lines).toHaveLength(1);
-    expect(lines[0]).not.toContain('\n');
+    expect(lines[0]!.trimEnd()).not.toContain('\n');
     const code = /([A-Z0-9]{4}(?:-[A-Z0-9]{4}){3})/.exec(lines[0]!)![1]!;
     const rows = await prisma.setupCode.findMany();
     expect(rows).toHaveLength(1);
     expect(rows[0]!.codeHash).toBe(hashSetupCode(code));
     expect(JSON.stringify(rows)).not.toContain(code);
     expect(rows[0]!.createdAt).toBeInstanceOf(Date);
-    log.mockRestore();
   });
 
   it('issues nothing and logs nothing when an admin exists', async () => {
     await loginAs(app, 'admin@example.com', 'admin');
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     await setup.onApplicationBootstrap();
-    expect(log.mock.calls.some((c) => String(c[0]).includes('setup code'))).toBe(false);
+    const printed = out.mock.calls.some((c) => String(c[0]).includes('setup code'));
+    out.mockRestore();
+    expect(printed).toBe(false);
     expect(await prisma.setupCode.count()).toBe(0);
-    log.mockRestore();
   });
 
   it('a new boot retires the previous unused code', async () => {
