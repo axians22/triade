@@ -40,6 +40,14 @@ export class AppConfig {
     return this.get('PUBLIC_URL');
   }
 
+  get workerEnabled(): boolean {
+    return this.get('WORKER_ENABLED');
+  }
+
+  get workerPollMs(): number {
+    return this.get('WORKER_POLL_MS');
+  }
+
   get databaseUrl(): string {
     return this.get('DATABASE_URL');
   }

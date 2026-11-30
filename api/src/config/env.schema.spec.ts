@@ -91,6 +91,14 @@ describe('parseEnv', () => {
     expect(err.issues.map((i) => i.variable)).toContain('PUBLIC_URL');
   });
 
+  it('the worker is on by default except in tests, and polls every 5 s unless told otherwise', () => {
+    expect(parseEnv(validTestEnv())).toMatchObject({ WORKER_ENABLED: false, WORKER_POLL_MS: 5000 });
+    expect(parseEnv(envWith({ NODE_ENV: 'development' })).WORKER_ENABLED).toBe(true);
+    expect(parseEnv(envWith({ WORKER_ENABLED: 'true', WORKER_POLL_MS: '1000' }))).toMatchObject({ WORKER_ENABLED: true, WORKER_POLL_MS: 1000 });
+    expect(errorOf(envWith({ WORKER_ENABLED: 'yes' })).issues[0]!.variable).toBe('WORKER_ENABLED');
+    expect(errorOf(envWith({ WORKER_POLL_MS: '10' })).issues[0]!.variable).toBe('WORKER_POLL_MS');
+  });
+
   it('requires GOOGLE_CLIENT_SECRET with GOOGLE_CLIENT_ID only when the secret is set alone', () => {
     const err = errorOf(envWith({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: 'some-google-client-secret' }));
     expect(err.issues.map((i) => i.variable)).toContain('GOOGLE_CLIENT_ID');

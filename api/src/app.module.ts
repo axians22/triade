@@ -10,8 +10,9 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { SetupModule } from './setup/setup.module.js';
 import { UsersModule } from './users/users.module.js';
+import { VideosModule } from './videos/videos.module.js';
 
 @Module({
-  imports: [AppConfigModule.forRoot(), ScheduleModule.forRoot(), PrismaModule, SettingsModule, AiModule, UsersModule, NichesModule, ChannelsModule, AuthModule, SetupModule, HealthModule],
+  imports: [AppConfigModule.forRoot(), ScheduleModule.forRoot(), PrismaModule, SettingsModule, AiModule, UsersModule, NichesModule, ChannelsModule, VideosModule, AuthModule, SetupModule, HealthModule],
 })
 export class AppModule {}

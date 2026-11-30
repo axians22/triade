@@ -35,6 +35,7 @@ model User {
   sessions Session[]
   norths   NicheNorth[]
   channels YoutubeChannel[]
+  videos   Video[]
 
   @@map("users")
 }
@@ -175,8 +176,9 @@ model NicheNorth {
   createdById        String?  @map("created_by_id") @db.Uuid
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  niche     Niche @relation(fields: [nicheId], references: [id], onDelete: Cascade)
-  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  niche     Niche   @relation(fields: [nicheId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  videos    Video[]
 
   @@unique([nicheId, version])
   @@map("niche_norths")
@@ -224,9 +226,106 @@ model YoutubeChannel {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  niche       Niche @relation(fields: [nicheId], references: [id], onDelete: Restrict)
-  connectedBy User? @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+  niche       Niche   @relation(fields: [nicheId], references: [id], onDelete: Restrict)
+  connectedBy User?   @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+  videos      Video[]
 
   @@unique([nicheId, language])
   @@map("youtube_channels")
+}
+
+/// Plan section 2: QUEUED -> SCRIPTING -> SCRIPTED -> RENDERING -> RENDERED -> UPLOADING -> UPLOADED; any step
+/// can end in FAILED; FAILED -> QUEUED (retry); QUEUED or FAILED -> CANCELLED (src/videos/video-state.ts).
+enum VideoState {
+  QUEUED
+  SCRIPTING
+  SCRIPTED
+  RENDERING
+  RENDERED
+  UPLOADING
+  UPLOADED
+  FAILED
+  CANCELLED
+
+  @@map("video_state")
+}
+
+enum VideoStep {
+  SCRIPT
+  RENDER
+  UPLOAD
+
+  @@map("video_step")
+}
+
+/// PENDING -> RUNNING -> DONE; RUNNING -> PENDING (retry later) or DEAD (permanent). An expired lockedUntil on
+/// a RUNNING job means its worker died: the job can be claimed again (ADR 0008).
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  DEAD
+
+  @@map("job_status")
+}
+
+/// A video asked for by staff: theme and "how it should be", written with the niche north current at creation.
+model Video {
+  id                  String     @id @default(uuid()) @db.Uuid
+  channelId           String     @map("channel_id") @db.Uuid
+  /// The north version current when the video was created; later edits of the north do not change it.
+  nicheNorthVersionId String     @map("niche_north_version_id") @db.Uuid
+  theme               String     @db.VarChar(200)
+  howItShouldBe       String     @map("how_it_should_be") @db.VarChar(1000)
+  state               VideoState @default(QUEUED)
+  failedStep          VideoStep? @map("failed_step")
+  /// A stable code (script_invalid, token_expired, render_invalid, factory_unavailable...).
+  failureReason       String?    @map("failure_reason") @db.VarChar(100)
+  title               String?    @db.VarChar(100)
+  description         String?
+  script              String?
+  searchTerms         String[]   @map("search_terms")
+  tags                String[]
+  /// MoneyPrinterTurbo task id: a restart during RENDER polls this task instead of creating another.
+  factoryTaskId       String?    @map("factory_task_id") @db.VarChar(100)
+  /// MP4 path inside VIDEOS_DIR.
+  videoPath           String?    @map("video_path") @db.VarChar(500)
+  youtubeVideoId      String?    @map("youtube_video_id") @db.VarChar(64)
+  uploadedAt          DateTime?  @map("uploaded_at") @db.Timestamptz(3)
+  /// Null once the author's account is deleted.
+  createdById         String?    @map("created_by_id") @db.Uuid
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  channel   YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  north     NicheNorth     @relation(fields: [nicheNorthVersionId], references: [id], onDelete: Restrict)
+  createdBy User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  jobs      VideoJob[]
+
+  @@index([createdAt])
+  @@index([channelId, uploadedAt])
+  @@map("videos")
+}
+
+/// One step of one video in the Postgres queue (ADR 0008). Claimed with FOR UPDATE SKIP LOCKED.
+model VideoJob {
+  id          String    @id @default(uuid()) @db.Uuid
+  videoId     String    @map("video_id") @db.Uuid
+  step        VideoStep
+  status      JobStatus @default(PENDING)
+  /// Attempts started so far (a claim counts, so a job that keeps crashing its worker still ends).
+  attempts    Int       @default(0)
+  runAfter    DateTime  @default(now()) @map("run_after") @db.Timestamptz(3)
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+  /// Random id of the claim that holds the lock: only that claim may finish the job.
+  lockedBy    String?   @map("locked_by") @db.Uuid
+  lastError   String?   @map("last_error") @db.VarChar(1000)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, step])
+  @@index([status, runAfter])
+  @@map("video_jobs")
 }

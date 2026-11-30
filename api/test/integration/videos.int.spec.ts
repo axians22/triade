@@ -1,0 +1,114 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PrismaService } from '../../src/prisma/prisma.service.js';
+import { validNorth } from '../fixtures/north.js';
+import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
+import { resetDatabase } from '../db/reset.js';
+import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+
+describe('videos API (real database)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let admin: string;
+  let mod: string;
+  let user: string;
+  let seeded: SeededChannel;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+  });
+  beforeEach(async () => {
+    await resetDatabase(prisma);
+    admin = await loginAs(app, 'owner@example.com', 'admin');
+    mod = await loginAs(app, 'mod@example.com', 'moderator');
+    user = await loginAs(app, 'ana@example.com', 'user');
+    seeded = await seedChannel(app);
+  });
+  afterAll(async () => app.close());
+
+  const api = () => request(app.getHttpServer());
+  const post = (path: string, body: unknown = {}, cookie = mod) => api().post(path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
+  const create = (body: Record<string, unknown> = {}, cookie = mod) => post('/api/videos', { channelId: seeded.channelId, theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', ...body }, cookie);
+
+  it('a moderator queues a video with the current north version and a SCRIPT job', async () => {
+    const res = await create();
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ state: 'QUEUED', theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', northVersion: 1, language: 'en', channelId: seeded.channelId });
+    expect(res.body.jobs).toEqual([expect.objectContaining({ step: 'SCRIPT', status: 'PENDING', attempts: 0 })]);
+    expect(res.body).not.toHaveProperty('videoPath');
+  });
+
+  it('a north edited later does not change the queued video', async () => {
+    const { body: video } = await create();
+    await api().put(`/api/niches/${seeded.nicheId}/north`).set('Origin', ORIGIN).set('Cookie', admin).send({ ...validNorth, promise: 'new' });
+    expect((await api().get(`/api/videos/${video.id}`).set('Cookie', mod)).body.northVersion).toBe(1);
+    expect((await create()).body.northVersion).toBe(2);
+  });
+
+  it('validates the theme (<= 200) and "how it should be" (<= 1000)', async () => {
+    expect((await create({ theme: '' })).status).toBe(400);
+    expect((await create({ theme: 'x'.repeat(201) })).status).toBe(400);
+    expect((await create({ howItShouldBe: 'x'.repeat(1001) })).status).toBe(400);
+    expect((await create({ extra: 1 })).status).toBe(400);
+    expect((await create({ theme: 'x'.repeat(200), howItShouldBe: 'y'.repeat(1000) })).status).toBe(201);
+  });
+
+  it('refuses unknown or disconnected channels and niches without a north', async () => {
+    expect((await create({ channelId: '00000000-0000-4000-8000-000000000000' })).status).toBe(404);
+    await prisma.youtubeChannel.update({ where: { id: seeded.channelId }, data: { active: false } });
+    expect((await create()).body.error).toBe('channel_inactive');
+    const other = await seedChannel(app, { language: 'es' });
+    await prisma.nicheNorth.deleteMany({ where: { nicheId: other.nicheId } });
+    expect((await create({ channelId: other.channelId })).body.error).toBe('north_missing');
+  });
+
+  it('lists newest first with pagination', async () => {
+    for (const theme of ['one', 'two', 'three']) await create({ theme });
+    const page1 = await api().get('/api/videos?pageSize=2').set('Cookie', mod);
+    expect(page1.status).toBe(200);
+    expect(page1.body).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+    expect(page1.body.items.map((v: { theme: string }) => v.theme)).toEqual(['three', 'two']);
+    const page2 = await api().get('/api/videos?page=2&pageSize=2').set('Cookie', mod);
+    expect(page2.body.items.map((v: { theme: string }) => v.theme)).toEqual(['one']);
+    expect((await api().get('/api/videos?pageSize=500').set('Cookie', mod)).status).toBe(400);
+  });
+
+  it('retry: only a FAILED video, which goes back to QUEUED with its failed step re-armed', async () => {
+    const { body: video } = await create();
+    expect((await post(`/api/videos/${video.id}/retry`)).body.error).toBe('invalid_state');
+    await prisma.video.update({ where: { id: video.id }, data: { state: 'FAILED', failedStep: 'RENDER', failureReason: 'render_invalid' } });
+    await prisma.videoJob.update({ where: { videoId_step: { videoId: video.id, step: 'SCRIPT' } }, data: { status: 'DONE' } });
+    await prisma.videoJob.create({ data: { videoId: video.id, step: 'RENDER', status: 'DEAD', attempts: 5, lastError: 'x' } });
+    const res = await post(`/api/videos/${video.id}/retry`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ state: 'QUEUED', failedStep: null, failureReason: null });
+    expect(res.body.jobs).toEqual([
+      expect.objectContaining({ step: 'SCRIPT', status: 'DONE' }),
+      expect.objectContaining({ step: 'RENDER', status: 'PENDING', attempts: 0, lastError: null }),
+    ]);
+  });
+
+  it('cancel: QUEUED or FAILED only; waiting jobs are dropped', async () => {
+    const { body: video } = await create();
+    const res = await post(`/api/videos/${video.id}/cancel`);
+    expect(res.status).toBe(200);
+    expect(res.body.state).toBe('CANCELLED');
+    expect(res.body.jobs[0]).toMatchObject({ status: 'DEAD' });
+    expect((await post(`/api/videos/${video.id}/cancel`)).body.error).toBe('invalid_state');
+    expect((await post(`/api/videos/${video.id}/retry`)).body.error).toBe('invalid_state');
+    const { body: running } = await create();
+    await prisma.video.update({ where: { id: running.id }, data: { state: 'RENDERING' } });
+    expect((await post(`/api/videos/${running.id}/cancel`)).status).toBe(409);
+  });
+
+  it('staff only; unknown ids 404', async () => {
+    expect((await create({}, user)).status).toBe(403);
+    expect((await api().get('/api/videos').set('Cookie', user)).status).toBe(403);
+    expect((await api().get('/api/videos')).status).toBe(401);
+    expect((await create({}, admin)).status).toBe(201);
+    expect((await api().get('/api/videos/00000000-0000-4000-8000-000000000000').set('Cookie', mod)).status).toBe(404);
+    expect((await post('/api/videos/00000000-0000-4000-8000-000000000000/retry')).status).toBe(404);
+  });
+});

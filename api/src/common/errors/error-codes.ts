@@ -41,6 +41,12 @@ export enum ErrorCode {
   NICHE_IN_USE = 'niche_in_use',
   /** 409: the niche already has an active channel in this language. */
   CHANNEL_EXISTS = 'channel_exists',
+  /** 409: the channel is disconnected. */
+  CHANNEL_INACTIVE = 'channel_inactive',
+  /** 409: the channel's niche has no north yet. */
+  NORTH_MISSING = 'north_missing',
+  /** 409: the video's state does not allow this action (retry, cancel). */
+  INVALID_STATE = 'invalid_state',
   INTERNAL = 'internal',
 }
 

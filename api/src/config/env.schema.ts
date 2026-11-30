@@ -81,6 +81,10 @@ const envObject = z.object({
    * PUBLIC_URL/api/channels/oauth/callback. Required in production; defaults to the first APP_ORIGINS entry.
    */
   PUBLIC_URL: z.string().trim().refine(isExactOrigin, 'must be an exact origin (scheme://host[:port], no path or trailing slash)').optional(),
+  /** Runs the video queue worker in this process. Defaults to true, except under NODE_ENV=test. */
+  WORKER_ENABLED: z.enum(['true', 'false'], 'must be true or false').transform((v) => v === 'true').optional(),
+  /** How often the idle worker looks for a job, in milliseconds. */
+  WORKER_POLL_MS: z.coerce.number('must be a number of milliseconds').int().min(200, 'must be at least 200').max(600_000, 'must be at most 600000').default(5000),
   /** HMAC secret (signed OAuth state, rate-limit keys). Never log it. */
   SESSION_SECRET: z.string().min(32, 'must have at least 32 characters (openssl rand -base64 48)'),
   /** AES-256-GCM key for OAuth tokens and API keys stored in the database. Never log it. */
@@ -103,7 +107,7 @@ export const envSchema = envObject
   })
   .transform((env) => {
     const origins = env.APP_ORIGINS ?? [...DEFAULT_DEV_ORIGINS];
-    return { ...env, APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]! };
+    return { ...env, APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]!, WORKER_ENABLED: env.WORKER_ENABLED ?? env.NODE_ENV !== 'test' };
   });
 
 export type Env = z.output<typeof envSchema>;
