@@ -78,7 +78,8 @@ describe('videos API (real database)', () => {
   it('retry: only a FAILED video, which goes back to QUEUED with its failed step re-armed', async () => {
     const { body: video } = await create();
     expect((await post(`/api/videos/${video.id}/retry`)).body.error).toBe('invalid_state');
-    await prisma.video.update({ where: { id: video.id }, data: { state: 'FAILED', failedStep: 'RENDER', failureReason: 'render_invalid' } });
+    // After render_timeout the hung factory task is dropped, so the retry starts a new one.
+    await prisma.video.update({ where: { id: video.id }, data: { state: 'FAILED', failedStep: 'RENDER', failureReason: 'render_timeout', factoryTaskId: 'task-hung' } });
     await prisma.videoJob.update({ where: { videoId_step: { videoId: video.id, step: 'SCRIPT' } }, data: { status: 'DONE' } });
     await prisma.videoJob.create({ data: { videoId: video.id, step: 'RENDER', status: 'DEAD', attempts: 5, lastError: 'x' } });
     const res = await post(`/api/videos/${video.id}/retry`);
@@ -88,6 +89,7 @@ describe('videos API (real database)', () => {
       expect.objectContaining({ step: 'SCRIPT', status: 'DONE' }),
       expect.objectContaining({ step: 'RENDER', status: 'PENDING', attempts: 0, lastError: null }),
     ]);
+    expect((await prisma.video.findUniqueOrThrow({ where: { id: video.id } })).factoryTaskId).toBeNull();
   });
 
   it('cancel: QUEUED or FAILED only; waiting jobs are dropped', async () => {

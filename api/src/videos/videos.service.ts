@@ -89,7 +89,10 @@ export class VideosService {
     return toVideoView(row, row.jobs);
   }
 
-  /** FAILED -> QUEUED: the failed step is queued again with fresh attempts. */
+  /**
+   * FAILED -> QUEUED: the failed step is queued again with fresh attempts. A failed RENDER forgets its factory task
+   * (after render_timeout it may be hung for good), so the retry starts a new one.
+   */
   async retry(id: string): Promise<VideoView> {
     await this.prisma.$transaction(async (tx) => {
       // Lock order job rows -> video row, the same as the worker's claim, so the two never deadlock.
@@ -97,7 +100,8 @@ export class VideosService {
       const video = await tx.video.findUnique({ where: { id }, select: { state: true, failedStep: true } });
       if (!video) throw videoNotFound();
       if (!canRetry(video.state)) throw invalidState(`A ${video.state} video cannot be retried`);
-      await tx.video.update({ where: { id }, data: { state: 'QUEUED', failedStep: null, failureReason: null } });
+      const forgetTask = video.failedStep === 'RENDER' ? { factoryTaskId: null } : {};
+      await tx.video.update({ where: { id }, data: { state: 'QUEUED', failedStep: null, failureReason: null, ...forgetTask } });
       await this.queue.enqueue(tx, id, video.failedStep ?? 'SCRIPT');
     });
     this.logger.log(`Video ${id} retried`);
