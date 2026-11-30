@@ -64,4 +64,12 @@ describe('AppConfigModule', () => {
     setEnv({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined });
     expect((await boot()).googleClientId).toBeUndefined();
   });
+
+  it('treats blank optional variables as unset (compose passes GOOGLE_CLIENT_ID= when .env leaves it empty)', async () => {
+    setEnv({ GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '  ', FACTORY_URL: '', FACTORY_API_KEY: '' });
+    const config = await boot();
+    expect(config.googleClientId).toBeUndefined();
+    expect(config.googleClientSecret).toBeUndefined();
+    expect(config.factory).toBeNull();
+  });
 });

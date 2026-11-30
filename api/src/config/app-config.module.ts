@@ -16,6 +16,8 @@ export class AppConfigModule {
       envFilePath: [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../.env')],
       ignoreEnvFile: process.env.NODE_ENV === 'test',
       validate: parseEnv,
+      // Read only the validated values: a blank variable (KEY= in .env or compose) must stay unset, not fall back to ''.
+      skipProcessEnv: true,
     });
     return {
       module: AppConfigModule,
