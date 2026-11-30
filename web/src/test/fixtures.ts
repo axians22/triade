@@ -1,0 +1,27 @@
+import type { Settings } from '../lib/types.ts';
+
+export const SETTINGS: Settings = {
+  loginSessionDays: 30,
+  automationMode: 'suggest',
+  videoFormat: 'long_with_shorts',
+  longMinMinutes: 8,
+  longMaxMinutes: 25,
+  voiceProvider: 'kokoro',
+  voiceName: 'af_heart',
+  aiProviderOrder: ['gemini', 'groq', 'cerebras', 'openrouter'],
+  geminiModel: 'gemini-2.5-flash',
+  groqModel: 'openai/gpt-oss-120b',
+  cerebrasModel: 'gpt-oss-120b',
+  openrouterModel: 'google/gemma-4-31b-it:free',
+  zaiModel: 'glm-4.7-flash',
+  nvidiaModel: 'openai/gpt-oss-20b',
+  cloudflareModel: '@cf/qwen/qwen3.8-27b',
+  aiTimeoutSeconds: 90,
+  weeklyVideosMin: 2,
+  weeklyVideosMax: 3,
+  dailyUploadCap: 3,
+  radarRatio: 3,
+  radarMaxReferenceSubscribers: 100000,
+  radarCandidateTtlDays: 14,
+  updatedAt: '2026-11-29T12:00:00.000Z',
+};
