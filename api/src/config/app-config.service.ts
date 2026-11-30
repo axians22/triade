@@ -48,6 +48,15 @@ export class AppConfig {
     return this.get('WORKER_POLL_MS');
   }
 
+  /** The factory connection, or null when FACTORY_URL, FACTORY_API_KEY, VIDEOS_DIR or FACTORY_KEYS_FILE is missing. */
+  get factory(): { url: string; apiKey: string; videosDir: string; keysFile: string } | null {
+    const url = this.get('FACTORY_URL');
+    const apiKey = this.get('FACTORY_API_KEY');
+    const videosDir = this.get('VIDEOS_DIR');
+    const keysFile = this.get('FACTORY_KEYS_FILE');
+    return url && apiKey && videosDir && keysFile ? { url: url.replace(/\/+$/, ''), apiKey, videosDir, keysFile } : null;
+  }
+
   get databaseUrl(): string {
     return this.get('DATABASE_URL');
   }

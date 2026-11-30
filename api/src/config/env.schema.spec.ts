@@ -99,6 +99,15 @@ describe('parseEnv', () => {
     expect(errorOf(envWith({ WORKER_POLL_MS: '10' })).issues[0]!.variable).toBe('WORKER_POLL_MS');
   });
 
+  it('reads the factory settings, resolving paths, and wants the URL and the key together', () => {
+    const env = parseEnv(envWith({ FACTORY_URL: 'http://factory:8080', FACTORY_API_KEY: 'f'.repeat(32), VIDEOS_DIR: 'data/videos', FACTORY_KEYS_FILE: '/data/factory/keys.json' }));
+    expect(env.VIDEOS_DIR).toBe(`${process.cwd()}/data/videos`);
+    expect(env.FACTORY_KEYS_FILE).toBe('/data/factory/keys.json');
+    expect(errorOf(envWith({ FACTORY_URL: 'ftp://x' })).issues[0]!.variable).toBe('FACTORY_URL');
+    expect(errorOf(envWith({ FACTORY_URL: undefined, FACTORY_API_KEY: 'f'.repeat(32) })).issues[0]!.variable).toBe('FACTORY_URL');
+    expect(errorOf(envWith({ FACTORY_API_KEY: 'short' })).issues[0]!.variable).toBe('FACTORY_API_KEY');
+  });
+
   it('requires GOOGLE_CLIENT_SECRET with GOOGLE_CLIENT_ID only when the secret is set alone', () => {
     const err = errorOf(envWith({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: 'some-google-client-secret' }));
     expect(err.issues.map((i) => i.variable)).toContain('GOOGLE_CLIENT_ID');

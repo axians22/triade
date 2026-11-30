@@ -1,4 +1,5 @@
-# Tríade local development. Only the database for now; api, web and factory join in plan step 19.
+# Tríade local development: the database, and the video factory under the "factory" profile
+# (docker compose --profile factory up -d factory). api and web join in plan step 19.
 # The password below is a DEV-ONLY default so a fresh clone starts without editing anything; never reuse it
 # outside this file. Everything is published on loopback only.
 name: triade
@@ -25,6 +26,32 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  # MoneyPrinterTurbo v1.3.11, API only (ADR 0009). It needs outbound HTTPS (Pexels, Edge-TTS) but nothing reaches it
+  # from outside: its own network, and in dev only a loopback port for the API running on the host.
+  factory:
+    profiles: [factory]
+    build:
+      context: ./factory
+    image: triade-factory:dev
+    restart: unless-stopped
+    environment:
+      # Shared secret with the API (FACTORY_API_KEY in .env); the container refuses to start without it.
+      FACTORY_API_KEY: ${FACTORY_API_KEY:-}
+      TRIADE_KEYS_FILE: /data/factory/keys.json
+    volumes:
+      # The videos volume: MoneyPrinterTurbo's storage/tasks is the API's VIDEOS_DIR (./data/videos).
+      - ./data/videos:/MoneyPrinterTurbo/storage/tasks
+      # Pexels/Pixabay keys written by the API before each render (FACTORY_KEYS_FILE); read-only here.
+      - ./data/factory:/data/factory:ro
+    ports:
+      - '127.0.0.1:8191:8080'
+    networks: [factory]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+networks:
+  factory: {}
 
 volumes:
   triade_pgdata:

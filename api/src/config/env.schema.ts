@@ -1,4 +1,5 @@
 import type { LogLevel } from '@nestjs/common';
+import { resolve as resolvePath } from 'node:path';
 import { z } from 'zod';
 
 /** Origins used when APP_ORIGINS is not set outside production (the Vite dev server). */
@@ -39,6 +40,15 @@ function isExactOrigin(value: string): boolean {
   try {
     const url = new URL(value);
     return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
   } catch {
     return false;
   }
@@ -85,6 +95,14 @@ const envObject = z.object({
   WORKER_ENABLED: z.enum(['true', 'false'], 'must be true or false').transform((v) => v === 'true').optional(),
   /** How often the idle worker looks for a job, in milliseconds. */
   WORKER_POLL_MS: z.coerce.number('must be a number of milliseconds').int().min(200, 'must be at least 200').max(600_000, 'must be at most 600000').default(5000),
+  /** The video factory (MoneyPrinterTurbo API, factory container). Without it the RENDER step fails. */
+  FACTORY_URL: z.string().trim().refine(isHttpUrl, 'must be an http(s) URL without credentials').optional(),
+  /** Shared secret sent as x-api-key to the factory (its app.api_key). Never log it. */
+  FACTORY_API_KEY: z.string().trim().min(32, 'must have at least 32 characters (openssl rand -hex 32)').max(200).optional(),
+  /** The videos volume shared with the factory (its storage/tasks). Relative paths resolve from the working directory. */
+  VIDEOS_DIR: z.string().trim().min(1).transform((p) => resolvePath(p)).optional(),
+  /** The JSON file with the Pexels/Pixabay keys the factory reads; written before each render. */
+  FACTORY_KEYS_FILE: z.string().trim().min(1).transform((p) => resolvePath(p)).optional(),
   /** HMAC secret (signed OAuth state, rate-limit keys). Never log it. */
   SESSION_SECRET: z.string().min(32, 'must have at least 32 characters (openssl rand -base64 48)'),
   /** AES-256-GCM key for OAuth tokens and API keys stored in the database. Never log it. */
@@ -100,6 +118,9 @@ export const envSchema = envObject
     }
     if (env.NODE_ENV === 'production' && env.PUBLIC_URL === undefined) {
       ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'is required' });
+    }
+    if ((env.FACTORY_URL === undefined) !== (env.FACTORY_API_KEY === undefined)) {
+      ctx.addIssue({ code: 'custom', path: [env.FACTORY_URL === undefined ? 'FACTORY_URL' : 'FACTORY_API_KEY'], message: 'is required when FACTORY_URL or FACTORY_API_KEY is set' });
     }
     if (env.GOOGLE_CLIENT_SECRET !== undefined && env.GOOGLE_CLIENT_ID === undefined) {
       ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_ID'], message: 'is required when GOOGLE_CLIENT_SECRET is set' });

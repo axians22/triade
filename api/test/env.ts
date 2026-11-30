@@ -1,6 +1,15 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 /** A complete, valid environment used by the test suite (no real secrets). */
 export const TEST_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 export const TEST_SESSION_SECRET = 'test-session-secret-0123456789abcdef0123456789';
+
+/** The fake factory (msw) and a throwaway videos volume for the RENDER tests. */
+export const TEST_FACTORY_URL = 'http://factory.test:8080';
+export const TEST_FACTORY_API_KEY = 'test-factory-api-key-0123456789abcdef';
+export const TEST_VIDEOS_DIR = join(tmpdir(), `triade-test-videos-${process.pid}`);
+export const TEST_KEYS_FILE = join(tmpdir(), `triade-test-factory-${process.pid}`, 'keys.json');
 
 /**
  * The integration-test database (triade_test on the dev compose Postgres, dev-only credentials).
@@ -20,6 +29,10 @@ export function validTestEnv(): Record<string, string> {
     GOOGLE_CLIENT_SECRET: 'test-client-secret',
     SESSION_SECRET: TEST_SESSION_SECRET,
     TOKEN_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
+    FACTORY_URL: TEST_FACTORY_URL,
+    FACTORY_API_KEY: TEST_FACTORY_API_KEY,
+    VIDEOS_DIR: TEST_VIDEOS_DIR,
+    FACTORY_KEYS_FILE: TEST_KEYS_FILE,
   };
 }
 

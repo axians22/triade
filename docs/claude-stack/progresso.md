@@ -12,7 +12,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | 1 | Design doc | ✅ aprovado 29/11 ([ideia-2026-11-29-triade-fase1.md](ideia-2026-11-29-triade-fase1.md)) |
 | 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)) |
 | 3 | Plano | ✅ aprovado 29/11, com dependências e modo construção ([plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md)) |
-| 4 | Implementação | ⏳ passo 4.13 (4.1–4.12 feitos) |
+| 4 | Implementação | ⏳ passo 4.14 (4.1–4.13 feitos) |
 | 5 | QA | — |
 | 6 | Segurança | — |
 | 7 | Revisão | — |
@@ -40,3 +40,5 @@ Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com rot
 - Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
 - Texto do aviso do canal anterior (pode impedir canais novos).
 - Projeto no Google Cloud (Client ID OAuth + YouTube Data API) e chaves gratuitas (Gemini/Groq, Pexels): necessários para o vídeo de teste de ponta a ponta.
+- 4.13: `docker build` da imagem `factory` (30/11) parou no download do PyPI (`SSLEOFError` ao baixar de files.pythonhosted.org, rede). Clone da tag `v1.3.11`, conferência do commit `3482168e…` e instalação do ffmpeg passaram. Repetir `docker compose --profile factory build factory` com a rede estável.
+- 4.13: voz Kokoro (padrão do Settings) precisa de um servidor Kokoro (`KOKORO_URL` no container factory); sem ele, usar `voiceProvider=edge` em Settings ou subir o Kokoro no passo 4.19.
