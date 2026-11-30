@@ -19,6 +19,28 @@ describe('uploadMetadata', () => {
   });
 });
 
+const youtubeTagLength = (tags: string[]) => tags.reduce((n, t) => n + t.length + (/\s/.test(t) ? 2 : 0), 0) + Math.max(0, tags.length - 1);
+
+describe('uploadMetadata limits as YouTube counts them', () => {
+  it('counts the commas between tags and the quotes around tags with spaces', () => {
+    const tags = Array.from({ length: 15 }, (_, i) => `multi word tag number ${String(i).padStart(2, '0')} here ok`);
+    const m = uploadMetadata({ title: 'T', description: '', tags, theme: 'x' }, 'en');
+    expect(m.snippet.tags.length).toBeGreaterThan(0);
+    expect(youtubeTagLength(m.snippet.tags)).toBeLessThanOrEqual(500);
+  });
+
+  it('cuts the description at 5000 UTF-8 bytes without splitting a character', () => {
+    const m = uploadMetadata({ title: 'T', description: 'あ'.repeat(3000), tags: [], theme: 'x' }, 'ja');
+    expect(Buffer.byteLength(m.snippet.description, 'utf8')).toBeLessThanOrEqual(5000);
+    expect(m.snippet.description).toBe('あ'.repeat(1666));
+  });
+
+  it('cuts the title at 100 characters without splitting an emoji', () => {
+    const m = uploadMetadata({ title: `${'a'.repeat(99)}😀😀`, description: '', tags: [], theme: 'x' }, 'en');
+    expect(m.snippet.title).toBe(`${'a'.repeat(99)}😀`);
+  });
+});
+
 describe('nextOffset', () => {
   it('reads the Range of a 308', () => {
     expect(nextOffset('bytes=0-262143')).toBe(262_144);

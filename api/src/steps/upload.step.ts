@@ -14,23 +14,47 @@ import { nextPacificMidnight, pacificDayStart } from '../youtube/pacific-time.js
 import { type VideoMetadata, YoutubeUploadError } from '../youtube/resumable-upload.js';
 import { YOUTUBE_PUBLISHER, type YoutubePublisher } from '../youtube/youtube-publisher.js';
 
-/** YouTube's limits: tags at most 500 characters in total. */
+/** YouTube's limits: title 100 characters, description 5000 UTF-8 bytes, tags 500 characters as YouTube counts them. */
+const TITLE_MAX_CHARS = 100;
+const DESCRIPTION_MAX_BYTES = 5000;
 const TAGS_MAX_TOTAL = 500;
+
+/** At most `max` characters (code points: an emoji is never split). */
+function cutChars(text: string, max: number): string {
+  return [...text].slice(0, max).join('');
+}
+
+/** At most `max` UTF-8 bytes, cut on a character boundary. */
+function cutBytes(text: string, max: number): string {
+  let bytes = 0;
+  let out = '';
+  for (const ch of text) {
+    bytes += Buffer.byteLength(ch, 'utf8');
+    if (bytes > max) break;
+    out += ch;
+  }
+  return out;
+}
+
+/** A tag's share of the 500 characters: YouTube quotes a tag with a space (+2) and puts a comma between tags. */
+const tagCost = (tag: string) => tag.length + (/\s/.test(tag) ? 2 : 0);
 
 export function uploadMetadata(video: Pick<WorkVideo, 'title' | 'description' | 'tags' | 'theme'>, language: string): VideoMetadata {
   const tags: string[] = [];
   let total = 0;
   for (const t of video.tags) {
     const tag = t.replaceAll(/[<>]/g, '').trim();
-    if (!tag || total + tag.length > TAGS_MAX_TOTAL) continue;
+    if (!tag) continue;
+    const cost = tagCost(tag) + (tags.length > 0 ? 1 : 0);
+    if (total + cost > TAGS_MAX_TOTAL) continue;
     tags.push(tag);
-    total += tag.length;
+    total += cost;
   }
   return {
     snippet: {
       // YouTube refuses < and > in titles and descriptions.
-      title: (video.title ?? video.theme).replaceAll(/[<>]/g, '').slice(0, 100),
-      description: (video.description ?? '').replaceAll(/[<>]/g, '').slice(0, 4000),
+      title: cutChars((video.title ?? video.theme).replaceAll(/[<>]/g, ''), TITLE_MAX_CHARS),
+      description: cutBytes((video.description ?? '').replaceAll(/[<>]/g, ''), DESCRIPTION_MAX_BYTES),
       tags,
       defaultLanguage: language,
       defaultAudioLanguage: language,
