@@ -26,6 +26,8 @@ describe('Settings page', () => {
     });
     renderApp('/settings');
     const min = await screen.findByLabelText('Long video: minimum minutes');
+    // The API applies the cap to each channel (a channel's own cap overrides it).
+    expect(screen.getByLabelText('Uploads per day per channel')).toHaveValue(3);
     await userEvent.clear(min);
     await userEvent.type(min, '40');
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));

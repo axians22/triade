@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS = {
   /** Ritmo: 2 to 3 videos a week per channel. */
   weeklyVideosMin: 2,
   weeklyVideosMax: 3,
-  /** About 3 uploads a day fit the YouTube quota of one Google Cloud project (docs/08-aplicacao.md 4.3). */
+  /** Uploads per day for each channel (a channel's own cap overrides it); the project quota is shared (docs/08-aplicacao.md 4.3). */
   dailyUploadCap: 3,
   /** Radar: ratio cut 3x, reference channel up to 100k subscribers, candidate valid 14 days. */
   radarRatio: 3,

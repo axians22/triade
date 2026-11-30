@@ -19,7 +19,7 @@ export const VIDEO_NUMBER_FIELDS: readonly NumberField[] = [
 export const CADENCE_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'weeklyVideosMin', label: 'Videos per week per channel: minimum', min: 0, max: 21 },
   { key: 'weeklyVideosMax', label: 'Videos per week per channel: maximum', min: 1, max: 21 },
-  { key: 'dailyUploadCap', label: 'Uploads per day (all channels)', min: 1, max: 50, hint: 'About 3 a day fit the YouTube quota of one Google Cloud project.' },
+  { key: 'dailyUploadCap', label: 'Uploads per day per channel', min: 1, max: 50, hint: 'Applies to each channel. The YouTube quota of one Google Cloud project is shared by all channels and fits only a few uploads a day in total.' },
   { key: 'loginSessionDays', label: 'Sign-in lasts (days)', min: 1, max: 90 },
 ];
 
