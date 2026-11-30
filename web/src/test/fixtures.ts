@@ -25,3 +25,41 @@ export const SETTINGS: Settings = {
   radarCandidateTtlDays: 14,
   updatedAt: '2026-11-29T12:00:00.000Z',
 };
+
+export const NORTH_INPUT = {
+  narrator: 'A calm historian',
+  centralTheme: 'Forgotten inventions',
+  promise: 'One surprising story per video',
+  structure: 'Hook, story, twist, lesson',
+  durationMinMinutes: 8,
+  durationMaxMinutes: 12,
+  toneAndVocabulary: 'Plain, warm',
+  audience: 'Curious adults',
+  forbiddenTopics: ['politics'],
+  closingCall: '',
+  variations: { voices: [], music: ['piano'], openings: [], visuals: [] },
+};
+
+export const NICHE_ID = '11111111-1111-4111-8111-111111111111';
+
+export function north(version: number) {
+  return { ...NORTH_INPUT, id: `n-${version}`, nicheId: NICHE_ID, version, createdById: null, createdAt: '2026-11-29T12:00:00.000Z' };
+}
+
+export function channel(over: Record<string, unknown> = {}) {
+  return {
+    id: '22222222-2222-4222-8222-222222222222',
+    youtubeChannelId: 'UC123',
+    title: 'Inventions EN',
+    nicheId: NICHE_ID,
+    nicheName: 'Inventions',
+    language: 'en',
+    connectedAt: '2026-11-29T12:00:00.000Z',
+    expiresAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+    tokenState: 'connected',
+    lastError: null,
+    dailyUploadCap: null,
+    active: true,
+    ...over,
+  };
+}

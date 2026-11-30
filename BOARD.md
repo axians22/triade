@@ -4,7 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.18 · Web: New video e Videos
 - [ ] 4.19 · Compose local + Coolify + README
 - [ ] 4.20 · Fumaça local e vídeo real
 - [ ] 5 · QA
@@ -14,10 +13,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 4.17 · Web: Channels e Niches
+- [ ] 4.18 · Web: New video e Videos
 
 ## Feito
 
+- [x] 4.17 · Web: Channels e Niches (29/11)
 - [x] 4.16 · Web: Settings e Users (29/11)
 - [x] 4.15 · Web: login e código de instalação (29/11)
 - [x] 4.14 · Etapa upload privado (29/11)

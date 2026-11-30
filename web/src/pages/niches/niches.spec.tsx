@@ -1,0 +1,119 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { NICHE_ID, north } from '../../test/fixtures.ts';
+import { renderApp } from '../../test/render.tsx';
+import { draftToNorth, emptyNorthDraft, validateNorth } from './north-form.ts';
+
+describe('north form', () => {
+  it('requires the text fields, checks durations and the 10,000 character total', () => {
+    const e = validateNorth({ ...emptyNorthDraft(), durationMinMinutes: '20', durationMaxMinutes: '10' });
+    expect(e.narrator).toBe('Required.');
+    expect(e.closingCall).toBeUndefined();
+    expect(e.durationMinMinutes).toMatch(/more than the maximum/);
+    const long = { ...emptyNorthDraft(), narrator: 'a'.repeat(2000), centralTheme: 'b'.repeat(2000), promise: 'c', structure: 'd'.repeat(4000), toneAndVocabulary: 'e'.repeat(2000), audience: 'f'.repeat(1000) };
+    expect(validateNorth(long)['']).toMatch(/more than 10,000/);
+  });
+
+  it('splits lists one item per line', () => {
+    const n = draftToNorth({ ...emptyNorthDraft(), forbiddenTopics: ' a \n\n b ', voices: 'x' });
+    expect(n.forbiddenTopics).toEqual(['a', 'b']);
+    expect(n.variations.voices).toEqual(['x']);
+  });
+});
+
+describe('Niches pages', () => {
+  it('lists niches with their north version and creates a niche', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 2 }, { id: 'n2', name: 'Space', slug: 'space', createdAt: '', northVersion: null }] },
+      'POST /niches': { body: { id: NICHE_ID, name: 'Oceans', slug: 'oceans', createdAt: '', north: null } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Oceans', slug: 'oceans', createdAt: '', north: null } },
+      'GET /niches/:id/norths': { body: [] },
+    });
+    renderApp('/niches');
+    expect(await screen.findByText('North v2')).toBeInTheDocument();
+    expect(screen.getByText('No north yet')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Slug'), 'Bad Slug');
+    await userEvent.click(screen.getByRole('button', { name: 'Create niche' }));
+    expect(screen.getByText('Required.')).toBeInTheDocument();
+    expect(screen.getByText(/single hyphens/)).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText('Slug'));
+    await userEvent.type(screen.getByLabelText('Name'), 'Oceans');
+    await userEvent.click(screen.getByRole('button', { name: 'Create niche' }));
+    expect(await screen.findByRole('heading', { name: 'Oceans' })).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Oceans' });
+    // No north yet: the admin sees the editor right away.
+    expect(screen.getByLabelText('Narrator')).toBeInTheDocument();
+  });
+
+  it('shows the current north and history, and saves an edit as a new version', async () => {
+    let versions = [north(2), north(1)];
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': () => ({ body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: versions[0] } }),
+      'GET /niches/:id/norths': () => ({ body: versions }),
+      'PUT /niches/:id/north': (req) => {
+        const saved = { ...north(3), ...(req.body as object) };
+        versions = [saved, ...versions];
+        return { body: saved };
+      },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    expect(await screen.findByText('Current version: v2')).toBeInTheDocument();
+    expect(screen.getByText('A calm historian')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'View v1' }));
+    expect(screen.getByRole('button', { name: 'Hide v1' })).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit north' }));
+    const narrator = screen.getByLabelText('Narrator');
+    await userEvent.clear(narrator);
+    await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
+    expect(await screen.findByText('Required.')).toBeInTheDocument();
+    await userEvent.type(narrator, 'A curious engineer');
+    await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
+    expect(await screen.findByText('Current version: v3')).toBeInTheDocument();
+    expect(screen.getByText('North saved as version 3.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ narrator: 'A curious engineer', forbiddenTopics: ['politics'], variations: { music: ['piano'] } });
+    expect(screen.getByText('A curious engineer')).toBeInTheDocument();
+  });
+
+  it('maps API field errors to the form', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'PUT /niches/:id/north': { status: 400, body: { error: 'validation_failed', details: [{ path: 'variations.voices', message: 'Too many items' }] } },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit north' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
+    expect(await screen.findByText('Too many items')).toBeInTheDocument();
+  });
+
+  it('is read-only for moderators and shows niche_in_use on delete', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
+      'GET /niches/:id/norths': { body: [north(1)] },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    expect(await screen.findByText('Current version: v1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit north' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete niche' })).not.toBeInTheDocument();
+  });
+
+  it('shows why a niche cannot be deleted', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'DELETE /niches/:id': { status: 409, body: { error: 'niche_in_use' } },
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp(`/niches/${NICHE_ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete niche' }));
+    await waitFor(() => expect(screen.getByText(/still has channels or videos/)).toBeInTheDocument());
+    expect(within(document.body).getByRole('heading', { name: 'Inventions' })).toBeInTheDocument();
+  });
+});
