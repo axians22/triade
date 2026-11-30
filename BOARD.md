@@ -4,8 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 6 · Segurança
-- [ ] 7 · Revisão
 - [ ] 8 · Entrega
 
 ## Fazendo
@@ -19,6 +17,8 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Feito
 
+- [x] 7 · Revisão: 17 achados confirmados, 1 rejeitado; altos e médios corrigidos (30/11)
+- [x] 6 · Segurança: relatório e correções (30/11)
 - [x] 4.19 · Compose local + Coolify + README (29/11)
 - [x] 4.18 · Web: New video e Videos (29/11)
 - [x] 4.17 · Web: Channels e Niches (29/11)
