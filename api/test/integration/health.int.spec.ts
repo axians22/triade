@@ -14,10 +14,10 @@ describe('GET /api/health', () => {
     await app.close();
   });
 
-  it('answers 200 with the database up', async () => {
+  it('answers 200 with the database up and the factory state', async () => {
     const res = await request(app.getHttpServer()).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true, database: 'up' });
+    expect(res.body).toEqual({ ok: true, database: 'up', factory: expect.stringMatching(/^(up|down)$/) });
   });
 
   it('trusts X-Forwarded-For only from private proxies (the web container, Traefik)', () => {

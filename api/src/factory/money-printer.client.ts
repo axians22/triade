@@ -100,3 +100,17 @@ function messageOf(text: string): string {
     return 'no message';
   }
 }
+
+/**
+ * True when the factory answers GET /ping (MoneyPrinterTurbo's health route) within `timeoutMs` with anything but a
+ * 5xx: an answer (even 401 or 404) means the server is up; the key itself is checked when a task is created.
+ */
+export async function factoryReachable(baseUrl: string, timeoutMs: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${baseUrl}/ping`, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
+    await res.body?.cancel().catch(() => undefined);
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+}
