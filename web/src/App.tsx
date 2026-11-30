@@ -1,9 +1,28 @@
-/** Placeholder until the sign-in and admin pages land (plan steps 15 to 18). */
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AuthGate } from './auth/AuthGate.tsx';
+import { AuthProvider } from './auth/AuthContext.tsx';
+import { Layout } from './components/Layout.tsx';
+import { PlaceholderPage } from './pages/PlaceholderPage.tsx';
+
+export function AppRoutes() {
+  return (
+    <AuthGate>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Navigate to="/videos" replace />} />
+          <Route path="*" element={<PlaceholderPage />} />
+        </Route>
+      </Routes>
+    </AuthGate>
+  );
+}
+
 export function App() {
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-semibold">Tríade</h1>
-      <p className="mt-2 text-gray-600">The control panel is on its way.</p>
-    </main>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

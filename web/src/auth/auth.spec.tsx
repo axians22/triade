@@ -1,0 +1,104 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ADMIN, mockApi, MODERATOR, PLAIN_USER } from '../test/api-mock.ts';
+import { renderApp } from '../test/render.tsx';
+
+const unauth = { status: 401, body: { error: 'unauthenticated' } };
+const config = { body: { googleConfigured: true, googleClientId: 'client-123.apps.googleusercontent.com' } };
+
+describe('sign-in and access', () => {
+  it('shows the Google sign-in when signed out and renders the GIS button with the client id from /api/auth/config', async () => {
+    const initialize = vi.fn<(o: { client_id: string }) => void>();
+    const renderButton = vi.fn<() => void>();
+    window.google = { accounts: { id: { initialize, renderButton } } };
+    mockApi({ 'GET /auth/me': unauth, 'GET /auth/config': config, 'GET /setup/status': { body: { setupRequired: false } } });
+    renderApp();
+    expect(await screen.findByRole('heading', { name: 'Tríade' })).toBeInTheDocument();
+    await waitFor(() => expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ client_id: 'client-123.apps.googleusercontent.com' })));
+    expect(renderButton).toHaveBeenCalled();
+    expect(screen.queryByText(/First-time setup/)).not.toBeInTheDocument();
+    delete window.google;
+  });
+
+  it('signs in with the Google credential and opens the panel for staff', async () => {
+    let callback: ((r: { credential: string }) => void) | undefined;
+    window.google = { accounts: { id: { initialize: (o) => (callback = o.callback), renderButton: vi.fn<() => void>() } } };
+    const calls = mockApi({
+      'GET /auth/me': unauth,
+      'GET /auth/config': { body: { googleConfigured: true, googleClientId: 'other-client.apps.googleusercontent.com' } },
+      'GET /setup/status': { body: { setupRequired: false } },
+      'POST /auth/google': { body: { user: MODERATOR } },
+    });
+    renderApp();
+    await waitFor(() => expect(callback).toBeDefined());
+    callback!({ credential: 'google-id-token-xyz' });
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ credential: 'google-id-token-xyz' });
+    delete window.google;
+  });
+
+  it('says when Google sign-in is not configured, and mentions the setup code while no admin exists', async () => {
+    mockApi({ 'GET /auth/me': unauth, 'GET /auth/config': { body: { googleConfigured: false, googleClientId: null } }, 'GET /setup/status': { body: { setupRequired: true } } });
+    renderApp();
+    expect(await screen.findByText('Google sign-in is not set up')).toBeInTheDocument();
+    expect(screen.getByText(/First-time setup/)).toBeInTheDocument();
+  });
+
+  it('shows "Waiting for access" to a plain user once setup is closed, and checks again', async () => {
+    let me: object = PLAIN_USER;
+    mockApi({ 'GET /auth/me': () => ({ body: { user: me } }), 'GET /setup/status': { body: { setupRequired: false } } });
+    renderApp();
+    expect(await screen.findByRole('heading', { name: 'Waiting for access' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText(/Still waiting/)).toBeInTheDocument();
+    me = MODERATOR;
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+
+  it('lets a plain user claim the first-admin setup code, and shows a wrong code', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: PLAIN_USER } },
+      'GET /setup/status': { body: { setupRequired: true } },
+      'POST /setup/claim': (req) =>
+        (req.body as { code: string }).code === 'RIGHT-CODE' ? { body: { user: ADMIN } } : { status: 403, body: { error: 'setup_code_invalid' } },
+    });
+    renderApp();
+    const input = await screen.findByLabelText('Setup code');
+    await userEvent.type(input, 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Become admin' }));
+    expect(await screen.findByText(/setup code is not valid/)).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.clear(input);
+    await userEvent.type(input, ' RIGHT-CODE ');
+    await userEvent.click(screen.getByRole('button', { name: 'Become admin' }));
+    expect(await screen.findByRole('link', { name: 'Users' })).toBeInTheDocument();
+    expect(calls.filter((c) => c.path === '/setup/claim').at(-1)?.body).toEqual({ code: 'RIGHT-CODE' });
+  });
+
+  it('signs out', async () => {
+    const calls = mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'POST /auth/logout': { status: 204 }, 'GET /auth/config': config, 'GET /setup/status': { body: { setupRequired: false } } });
+    renderApp('/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByText(/Sign in with your Google account/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/auth/logout')).toBe(true);
+  });
+
+  it('hides Users from moderators', async () => {
+    mockApi({ 'GET /auth/me': { body: { user: MODERATOR } } });
+    renderApp('/');
+    expect(await screen.findByRole('link', { name: 'Videos' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
+  });
+
+  it('goes back to sign-in when any request answers 401', async () => {
+    let signedIn = true;
+    mockApi({ 'GET /auth/me': () => (signedIn ? { body: { user: ADMIN } } : unauth), 'GET /auth/config': config, 'GET /setup/status': { body: { setupRequired: false } } });
+    const { api } = await import('../lib/api.ts');
+    renderApp('/');
+    await screen.findByRole('link', { name: 'Videos' });
+    signedIn = false;
+    await api('GET', '/auth/me').catch(() => undefined);
+    expect(await screen.findByText(/Sign in with your Google account/)).toBeInTheDocument();
+  });
+});

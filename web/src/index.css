@@ -1,1 +1,110 @@
 @import 'tailwindcss';
+
+/*
+ * Design tokens. Components use the semantic colors below (bg-surface, text-muted, border-line...), never a raw
+ * palette color, so light and dark come from one place. The dark set applies when the OS asks for it and the user
+ * did not pick light, or when the user picked dark (<html data-theme>, lib/theme.ts).
+ * Text tokens keep at least 4.5:1 on --surface and --sunken in both themes.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --sunken: #eef0f3;
+  --line: #d5d9e0;
+  --ink: #14161a;
+  --muted: #545b66;
+  --brand: #3337b8;
+  --on-brand: #ffffff;
+  --focus: #3337b8;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --ok: #17702f;
+  --ok-soft: #e5f4e9;
+  --warn: #8a5100;
+  --warn-soft: #fff3dc;
+  --info: #1d57b0;
+  --info-soft: #e7effc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0e1014;
+    --surface: #171a20;
+    --sunken: #1f232b;
+    --line: #333946;
+    --ink: #e9ebef;
+    --muted: #a7adb8;
+    --brand: #9a9dff;
+    --on-brand: #0e1014;
+    --focus: #9a9dff;
+    --danger: #ff8f85;
+    --danger-soft: #3b1714;
+    --ok: #74d68e;
+    --ok-soft: #13301c;
+    --warn: #f4bb5a;
+    --warn-soft: #3a2a0d;
+    --info: #8db6ff;
+    --info-soft: #14253f;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1014;
+  --surface: #171a20;
+  --sunken: #1f232b;
+  --line: #333946;
+  --ink: #e9ebef;
+  --muted: #a7adb8;
+  --brand: #9a9dff;
+  --on-brand: #0e1014;
+  --focus: #9a9dff;
+  --danger: #ff8f85;
+  --danger-soft: #3b1714;
+  --ok: #74d68e;
+  --ok-soft: #13301c;
+  --warn: #f4bb5a;
+  --warn-soft: #3a2a0d;
+  --info: #8db6ff;
+  --info-soft: #14253f;
+}
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
