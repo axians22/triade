@@ -4,7 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.15 · Web: login e código de instalação
 - [ ] 4.16 · Web: Settings e Users
 - [ ] 4.17 · Web: Channels e Niches
 - [ ] 4.18 · Web: New video e Videos
@@ -17,10 +16,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 4.14 · Etapa upload privado
+- [ ] 4.15 · Web: login e código de instalação
 
 ## Feito
 
+- [x] 4.14 · Etapa upload privado (29/11)
 - [x] 4.13 · factory: MoneyPrinterTurbo 1.3.11 (29/11)
 - [x] 4.12 · Etapa roteiro (IA + norte) (29/11)
 - [x] 4.11 · Vídeos + fila no Postgres (29/11)

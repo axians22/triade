@@ -4,12 +4,14 @@ import { MoneyPrinterClient } from '../factory/money-printer.client.js';
 import { VIDEO_FACTORY } from '../factory/video-factory.js';
 import { RenderStep } from './render.step.js';
 import { ScriptStep } from './script.step.js';
+import { UploadStep } from './upload.step.js';
 
 /** The worker's step handlers; each registers itself on the VideoWorker at startup. */
 @Module({
   providers: [
     ScriptStep,
     RenderStep,
+    UploadStep,
     {
       provide: VIDEO_FACTORY,
       useFactory: (config: AppConfig) => {
