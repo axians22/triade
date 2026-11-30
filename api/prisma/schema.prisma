@@ -33,6 +33,7 @@ model User {
   lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(3)
 
   sessions Session[]
+  norths   NicheNorth[]
 
   @@map("users")
 }
@@ -135,4 +136,46 @@ model Settings {
   updatedAt                    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
+}
+
+/// A content niche. Its north (editorial line) is shared by every channel of the niche, whatever the language.
+model Niche {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  /// URL-friendly id: lowercase letters, digits and hyphens.
+  slug      String   @unique @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  norths NicheNorth[]
+
+  @@map("niches")
+}
+
+/// One version of a niche's north (docs/08-aplicacao.md section 5.1). Rows are never edited: each edit adds the
+/// next version, the highest one is current, and every video keeps the version it was written with.
+model NicheNorth {
+  id                 String   @id @default(uuid()) @db.Uuid
+  nicheId            String   @map("niche_id") @db.Uuid
+  version            Int
+  narrator           String
+  centralTheme       String   @map("central_theme")
+  promise            String
+  structure          String
+  durationMinMinutes Int      @map("duration_min_minutes")
+  durationMaxMinutes Int      @map("duration_max_minutes")
+  toneAndVocabulary  String   @map("tone_and_vocabulary")
+  audience           String
+  forbiddenTopics    String[] @map("forbidden_topics")
+  closingCall        String   @map("closing_call")
+  /// Voices, music, openings and visuals that alternate between videos (src/niches/niches.domain.ts).
+  variations         Json
+  /// Null once the author's account is deleted.
+  createdById        String?  @map("created_by_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  niche     Niche @relation(fields: [nicheId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([nicheId, version])
+  @@map("niche_norths")
 }

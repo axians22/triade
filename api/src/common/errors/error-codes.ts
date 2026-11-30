@@ -35,6 +35,10 @@ export enum ErrorCode {
   AI_BAD_OUTPUT = 'ai_bad_output',
   /** 502: the AI did not answer (mixed or unknown failures). */
   AI_UNAVAILABLE = 'ai_unavailable',
+  /** 409: another niche already uses this slug. */
+  SLUG_TAKEN = 'slug_taken',
+  /** 409: the niche still has channels or videos. */
+  NICHE_IN_USE = 'niche_in_use',
   INTERNAL = 'internal',
 }
 

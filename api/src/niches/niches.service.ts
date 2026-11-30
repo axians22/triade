@@ -1,0 +1,166 @@
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException, ErrorCode } from '../common/errors/error-codes.js';
+import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { nextNorthVersion, type NorthInput, type NorthVariations, parseVariations, slugify } from './niches.domain.js';
+
+export interface NorthView extends Omit<NorthInput, 'variations'> {
+  id: string;
+  nicheId: string;
+  version: number;
+  variations: NorthVariations;
+  createdById: string | null;
+  createdAt: string;
+}
+
+export interface NicheView {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  /** The current (latest) north, or null while none was written. */
+  north: NorthView | null;
+}
+
+export interface NicheSummary {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  /** The current north version, or null. */
+  northVersion: number | null;
+}
+
+const latestNorth = { orderBy: { version: 'desc' }, take: 1 } as const;
+
+/** Niches and their versioned north. A north row is never edited: each edit adds the next version. */
+@Injectable()
+export class NichesService {
+  private readonly logger = new Logger(NichesService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(): Promise<NicheSummary[]> {
+    const rows = await this.prisma.niche.findMany({
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      include: { norths: { ...latestNorth, select: { version: true } } },
+    });
+    return rows.map((n) => ({ id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), northVersion: n.norths[0]?.version ?? null }));
+  }
+
+  async get(id: string): Promise<NicheView> {
+    const row = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth } });
+    if (!row) throw nicheNotFound();
+    return toNicheView(row, row.norths[0] ?? null);
+  }
+
+  async versions(id: string): Promise<NorthView[]> {
+    await this.ensureExists(id);
+    const rows = await this.prisma.nicheNorth.findMany({ where: { nicheId: id }, orderBy: { version: 'desc' } });
+    return rows.map(toNorthView);
+  }
+
+  async version(id: string, version: number): Promise<NorthView> {
+    const row = await this.prisma.nicheNorth.findUnique({ where: { nicheId_version: { nicheId: id, version } } });
+    if (!row) throw AppException.notFound('North version not found');
+    return toNorthView(row);
+  }
+
+  /** The current north row of a niche, or null. */
+  async currentNorth(nicheId: string): Promise<NicheNorth | null> {
+    return this.prisma.nicheNorth.findFirst({ where: { nicheId }, orderBy: { version: 'desc' } });
+  }
+
+  async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput }): Promise<NicheView> {
+    const slug = input.slug ?? slugify(input.name);
+    if (!slug) throw AppException.validation([{ path: 'slug', message: 'Give a slug: the name has no letters or digits to build one from' }]);
+    const niche = await this.uniqueSlug(() =>
+      this.prisma.niche.create({
+        data: { name: input.name, slug, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1, createdById: actorId } } } : {}) },
+        include: { norths: latestNorth },
+      }),
+    );
+    this.logger.log(`Niche ${niche.id} created by ${actorId}`);
+    return toNicheView(niche, niche.norths[0] ?? null);
+  }
+
+  async rename(id: string, patch: { name?: string; slug?: string }): Promise<NicheView> {
+    await this.ensureExists(id);
+    await this.uniqueSlug(() => this.prisma.niche.update({ where: { id }, data: patch }));
+    return this.get(id);
+  }
+
+  /** Writes a new version of the niche's north; the previous ones stay for the videos that used them. */
+  async saveNorth(actorId: string, id: string, north: NorthInput): Promise<NorthView> {
+    const row = await this.prisma.$transaction(async (tx) => {
+      // Locks the niche row: two edits at once get consecutive versions instead of a unique violation.
+      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
+      if (locked.length === 0) throw nicheNotFound();
+      const latest = await tx.nicheNorth.findFirst({ where: { nicheId: id }, orderBy: { version: 'desc' }, select: { version: true } });
+      return tx.nicheNorth.create({ data: { ...northData(north), nicheId: id, version: nextNorthVersion(latest?.version), createdById: actorId } });
+    });
+    this.logger.log(`North v${row.version} of niche ${id} saved by ${actorId}`);
+    return toNorthView(row);
+  }
+
+  /** Deletes a niche and its north versions; 409 while a channel or a video still uses it. */
+  async remove(id: string): Promise<void> {
+    await this.ensureExists(id);
+    try {
+      await this.prisma.niche.delete({ where: { id } });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+        throw new AppException(ErrorCode.NICHE_IN_USE, 'This niche still has channels or videos', HttpStatus.CONFLICT);
+      }
+      throw err;
+    }
+  }
+
+  private async ensureExists(id: string): Promise<void> {
+    if ((await this.prisma.niche.count({ where: { id } })) === 0) throw nicheNotFound();
+  }
+
+  private async uniqueSlug<T>(write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new AppException(ErrorCode.SLUG_TAKEN, 'Another niche already uses this slug', HttpStatus.CONFLICT);
+      }
+      throw err;
+    }
+  }
+}
+
+function nicheNotFound(): AppException {
+  return AppException.notFound('Niche not found');
+}
+
+function northData(n: NorthInput) {
+  return { ...n, variations: n.variations as unknown as Prisma.InputJsonValue };
+}
+
+export function toNorthView(r: NicheNorth): NorthView {
+  return {
+    id: r.id,
+    nicheId: r.nicheId,
+    version: r.version,
+    narrator: r.narrator,
+    centralTheme: r.centralTheme,
+    promise: r.promise,
+    structure: r.structure,
+    durationMinMinutes: r.durationMinMinutes,
+    durationMaxMinutes: r.durationMaxMinutes,
+    toneAndVocabulary: r.toneAndVocabulary,
+    audience: r.audience,
+    forbiddenTopics: r.forbiddenTopics,
+    closingCall: r.closingCall,
+    variations: parseVariations(r.variations),
+    createdById: r.createdById,
+    createdAt: r.createdAt.toISOString(),
+  };
+}
+
+function toNicheView(n: Niche, north: NicheNorth | null): NicheView {
+  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null };
+}

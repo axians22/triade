@@ -4,7 +4,6 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 4.10 · Conexão de canal do YouTube
 - [ ] 4.11 · Vídeos + fila no Postgres
 - [ ] 4.12 · Etapa roteiro (IA + norte)
 - [ ] 4.13 · factory: MoneyPrinterTurbo 1.3.11
@@ -22,10 +21,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Fazendo
 
-- [ ] 4.9 · Nichos e norte versionado
+- [ ] 4.10 · Conexão de canal do YouTube
 
 ## Feito
 
+- [x] 4.9 · Nichos e norte versionado (29/11)
 - [x] 4.8 · IAs gratuitas com reserva e teste de chave (29/11)
 - [x] 4.7 · Cifra AES-GCM + Settings (29/11)
 - [x] 4.6 · Usuários e papéis (29/11)
