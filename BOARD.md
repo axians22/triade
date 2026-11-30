@@ -4,11 +4,7 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## A fazer
 
-- [ ] 8 · Entrega
-
 ## Fazendo
-
-- [ ] 5 · QA
 
 ## Parcial (bloqueado)
 
@@ -17,6 +13,8 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Feito
 
+- [x] 8 · Entrega: suíte verde, commits locais, sem push (30/11)
+- [x] 5 · QA: 3 bugs corrigidos ([qa-2026-11-29.md](docs/claude-stack/qa-2026-11-29.md)) (30/11)
 - [x] 7 · Revisão: 17 achados confirmados, 1 rejeitado; altos e médios corrigidos (30/11)
 - [x] 6 · Segurança: relatório e correções (30/11)
 - [x] 4.19 · Compose local + Coolify + README (29/11)

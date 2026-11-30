@@ -13,10 +13,10 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)) |
 | 3 | Plano | ✅ aprovado 29/11, com dependências e modo construção ([plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md)) |
 | 4 | Implementação | 🟡 4.1–4.19 feitos (30/11) exceto a imagem da factory; 4.13 e 4.20 parciais: imagem `factory` nunca construída e vídeo real pendente |
-| 5 | QA | — |
+| 5 | QA | ✅ 30/11 ([qa-2026-11-29.md](qa-2026-11-29.md)): suíte verde (api 319 unit + 119 integração, web 52, factory 5), stack real exercitada em 127.0.0.1; 3 bugs corrigidos (`af05676`, `3f5dae4`, `ee75ec8`); imagem `factory` não construída (rede) |
 | 6 | Segurança | ✅ 30/11 ([seguranca-2026-11-29.md](seguranca-2026-11-29.md)): 3 achados corrigidos; pendentes baixos e a execução real da `factory` |
 | 7 | Revisão | ✅ 30/11 ([revisao-2026-11-29.md](revisao-2026-11-29.md)): 17 confirmados (todos os altos e médios corrigidos, `c104eb9`..`6ceaec1`), 1 rejeitado |
-| 8 | Entrega | — |
+| 8 | Entrega | ✅ 30/11: tudo commitado localmente em `main`, sem push; pendentes 4.13 e 4.20 (imagem da factory e vídeo real) |
 
 ## Decisões já tomadas antes do /criar
 
@@ -46,7 +46,7 @@ Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com rot
 - Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
 - Texto do aviso do canal anterior (pode impedir canais novos).
 - Projeto no Google Cloud (Client ID OAuth + YouTube Data API) e chaves gratuitas (Gemini/Groq, Pexels): necessários para o vídeo de teste de ponta a ponta.
-- 4.13: `docker build` da imagem `factory` (30/11) parou no download do PyPI (`SSLEOFError` ao baixar de files.pythonhosted.org, rede). Clone da tag `v1.3.11`, conferência do commit `3482168e…` e instalação do ffmpeg passaram. Repetir `docker compose build factory` com a rede estável (não há profile `factory` no compose); até lá o Dockerfile e o `triade_entry.py` nunca rodaram.
+- 4.13: `docker build` da imagem `factory` (30/11, repetido no QA) parou no download do PyPI (`SSLEOFError` ao baixar de files.pythonhosted.org; no QA o próprio host também não alcança esse domínio, só `pypi.org`). Clone da tag `v1.3.11`, conferência do commit `3482168e…` e instalação do ffmpeg passaram. Repetir `docker compose build factory` com a rede estável (não há profile `factory` no compose); até lá o Dockerfile e o `triade_entry.py` nunca rodaram.
 - 4.13: voz Kokoro precisa de um servidor Kokoro (`KOKORO_URL` no container factory). Desde a revisão (30/11) o padrão do Settings é Edge TTS `en-US-AriaNeural`; Kokoro volta a ser opção quando um servidor Kokoro, verificado antes como componente de terceiros (ADR 0009), entrar no compose.
 - 4.20: vídeo real de ponta a ponta (G1) depende das credenciais e chaves do dono (ver "Fumaça local").
 - Revisão (baixo): nonce do `state` do OAuth do YouTube ainda não é de uso único (o callback já exige a sessão do admin que começou); `upload_session_url` guardada sem cifra.
