@@ -23,6 +23,18 @@ export enum ErrorCode {
   SETUP_CLOSED = 'setup_closed',
   /** 409: the change would leave no admin. */
   LAST_ADMIN = 'last_admin',
+  /** 503: no AI provider in the order has a key. */
+  AI_KEY_MISSING = 'ai_key_missing',
+  /** 503: every AI provider that was tried rejected its key. */
+  AI_KEY_INVALID = 'ai_key_invalid',
+  /** 503: every AI attempt hit the provider's rate limit or quota. */
+  AI_RATE_LIMITED = 'ai_rate_limited',
+  /** 504: every AI attempt took too long. */
+  AI_TIMEOUT = 'ai_timeout',
+  /** 502: every AI attempt answered something unusable (not JSON, or not the expected shape). */
+  AI_BAD_OUTPUT = 'ai_bad_output',
+  /** 502: the AI did not answer (mixed or unknown failures). */
+  AI_UNAVAILABLE = 'ai_unavailable',
   INTERNAL = 'internal',
 }
 
