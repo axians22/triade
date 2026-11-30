@@ -12,7 +12,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | 1 | Design doc | ✅ aprovado 29/11 ([ideia-2026-11-29-triade-fase1.md](ideia-2026-11-29-triade-fase1.md)) |
 | 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)) |
 | 3 | Plano | ✅ aprovado 29/11, com dependências e modo construção ([plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md)) |
-| 4 | Implementação | ✅ 4.1–4.20 feitos (30/11); vídeo real pendente das credenciais do dono |
+| 4 | Implementação | 🟡 4.1–4.19 feitos (30/11) exceto a imagem da factory; 4.13 e 4.20 parciais: imagem `factory` nunca construída e vídeo real pendente |
 | 5 | QA | — |
 | 6 | Segurança | — |
 | 7 | Revisão | — |
@@ -46,6 +46,6 @@ Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com rot
 - Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
 - Texto do aviso do canal anterior (pode impedir canais novos).
 - Projeto no Google Cloud (Client ID OAuth + YouTube Data API) e chaves gratuitas (Gemini/Groq, Pexels): necessários para o vídeo de teste de ponta a ponta.
-- 4.13: `docker build` da imagem `factory` (30/11) parou no download do PyPI (`SSLEOFError` ao baixar de files.pythonhosted.org, rede). Clone da tag `v1.3.11`, conferência do commit `3482168e…` e instalação do ffmpeg passaram. Repetir `docker compose --profile factory build factory` com a rede estável.
-- 4.13: voz Kokoro (padrão do Settings) precisa de um servidor Kokoro (`KOKORO_URL` no container factory); sem ele, usar `voiceProvider=edge` em Settings. Não incluído no 4.19: a imagem do Kokoro seria um componente de terceiros novo, a verificar antes (como o MoneyPrinterTurbo no ADR 0009).
+- 4.13: `docker build` da imagem `factory` (30/11) parou no download do PyPI (`SSLEOFError` ao baixar de files.pythonhosted.org, rede). Clone da tag `v1.3.11`, conferência do commit `3482168e…` e instalação do ffmpeg passaram. Repetir `docker compose build factory` com a rede estável (não há profile `factory` no compose); até lá o Dockerfile e o `triade_entry.py` nunca rodaram.
+- 4.13: voz Kokoro precisa de um servidor Kokoro (`KOKORO_URL` no container factory). Desde a revisão (30/11) o padrão do Settings é Edge TTS `en-US-AriaNeural`; Kokoro volta a ser opção quando um servidor Kokoro, verificado antes como componente de terceiros (ADR 0009), entrar no compose.
 - 4.20: vídeo real de ponta a ponta (G1) depende das credenciais e chaves do dono (ver "Fumaça local").

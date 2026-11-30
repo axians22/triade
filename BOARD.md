@@ -12,16 +12,19 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 - [ ] 5 · QA
 
+## Parcial (bloqueado)
+
+- [ ] 4.13 · factory: MoneyPrinterTurbo 1.3.11 — código pronto; imagem nunca construída (download do PyPI falhou), entrypoint nunca rodou
+- [ ] 4.20 · Fumaça local e vídeo real — fumaça sem a factory feita (30/11); vídeo real depende da imagem e das credenciais do dono
+
 ## Feito
 
-- [x] 4.20 · Fumaça local e vídeo real (29/11)
 - [x] 4.19 · Compose local + Coolify + README (29/11)
 - [x] 4.18 · Web: New video e Videos (29/11)
 - [x] 4.17 · Web: Channels e Niches (29/11)
 - [x] 4.16 · Web: Settings e Users (29/11)
 - [x] 4.15 · Web: login e código de instalação (29/11)
 - [x] 4.14 · Etapa upload privado (29/11)
-- [x] 4.13 · factory: MoneyPrinterTurbo 1.3.11 (29/11)
 - [x] 4.12 · Etapa roteiro (IA + norte) (29/11)
 - [x] 4.11 · Vídeos + fila no Postgres (29/11)
 - [x] 4.10 · Conexão de canal do YouTube (29/11)
