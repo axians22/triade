@@ -290,6 +290,9 @@ model Video {
   factoryTaskId       String?    @map("factory_task_id") @db.VarChar(100)
   /// MP4 path inside VIDEOS_DIR.
   videoPath           String?    @map("video_path") @db.VarChar(500)
+  /// YouTube resumable upload session, stored before the first chunk: a restart during UPLOAD resumes it.
+  uploadSessionUrl    String?    @map("upload_session_url") @db.VarChar(2000)
+  /// Stored as soon as YouTube finishes the upload (before the job completes), so the upload never runs twice.
   youtubeVideoId      String?    @map("youtube_video_id") @db.VarChar(64)
   uploadedAt          DateTime?  @map("uploaded_at") @db.Timestamptz(3)
   /// Null once the author's account is deleted.

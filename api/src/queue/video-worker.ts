@@ -83,18 +83,26 @@ export class VideoWorker implements OnApplicationBootstrap, OnModuleDestroy {
 
   async execute(job: ClaimedJob): Promise<void> {
     const beat = setInterval(() => void this.queue.heartbeat(job).catch(() => undefined), LOCK_MS / 3);
+    let result: VideoStepResult;
     try {
       const handler = this.handlers.get(job.step);
       if (!handler) throw new RetryableStepError(`${job.step.toLowerCase()}_failed`, `No handler for ${job.step}`);
       const video = await this.prisma.video.findUniqueOrThrow({ where: { id: job.videoId }, include: { channel: true, north: true } });
-      const result = await handler.run({ job, video });
-      await this.queue.complete(job, result);
+      result = await handler.run({ job, video });
     } catch (err) {
+      clearInterval(beat);
       const outcome = decideOutcome(err, job.step, job.attempt, new Date());
       if (outcome.kind !== 'dead') this.logger.warn(`Job ${job.step} of video ${job.videoId} (attempt ${job.attempt}): ${outcome.error}`);
       await this.queue.fail(job, outcome);
-    } finally {
-      clearInterval(beat);
+      return;
+    }
+    clearInterval(beat);
+    try {
+      await this.queue.complete(job, result);
+    } catch (err) {
+      // The step's work is done; a failed commit is not a step failure. The lock expires and the job is reclaimed,
+      // and the step (which keeps what it did: task id, YouTube id) finishes without redoing it.
+      this.logger.error(`Could not complete ${job.step} of video ${job.videoId}; it will be reclaimed when its lock expires: ${errorText(err)}`);
     }
   }
 }

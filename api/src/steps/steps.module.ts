@@ -5,6 +5,7 @@ import { VIDEO_FACTORY } from '../factory/video-factory.js';
 import { RenderStep } from './render.step.js';
 import { ScriptStep } from './script.step.js';
 import { UploadStep } from './upload.step.js';
+import { ResumableYoutubePublisher, YOUTUBE_PUBLISHER } from '../youtube/youtube-publisher.js';
 
 /** The worker's step handlers; each registers itself on the VideoWorker at startup. */
 @Module({
@@ -12,6 +13,7 @@ import { UploadStep } from './upload.step.js';
     ScriptStep,
     RenderStep,
     UploadStep,
+    { provide: YOUTUBE_PUBLISHER, useClass: ResumableYoutubePublisher },
     {
       provide: VIDEO_FACTORY,
       useFactory: (config: AppConfig) => {

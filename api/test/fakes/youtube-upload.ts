@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { GOOGLE_TOKEN_URL } from './google.js';
 
 export const UPLOAD_URL = 'https://www.googleapis.com/upload/youtube/v3/videos';
-const SESSION = `${UPLOAD_URL}?uploadType=resumable&upload_id=session-1`;
+export const SESSION = `${UPLOAD_URL}?uploadType=resumable&upload_id=session-1`;
 
 export interface FakeYoutube {
   /** Refresh tokens Google accepts; each maps to the tokens it returns. */
@@ -16,10 +16,12 @@ export interface FakeYoutube {
   openReply: (() => Response) | null;
   /** Fail the next N chunk PUTs with this status. */
   failChunks: { count: number; status: number };
+  /** The stored session expired: it answers 404 until a new session is opened. */
+  sessionGone: boolean;
 }
 
 export function fakeYoutube(): FakeYoutube {
-  return { refresh: new Map(), tokenRequests: [], sessions: [], received: 0, total: 0, chunks: [], openReply: null, failChunks: { count: 0, status: 503 } };
+  return { refresh: new Map(), tokenRequests: [], sessions: [], received: 0, total: 0, chunks: [], openReply: null, failChunks: { count: 0, status: 503 }, sessionGone: false };
 }
 
 const done = () => HttpResponse.json({ kind: 'youtube#video', id: 'yt-video-1', status: { privacyStatus: 'private' } });
@@ -48,6 +50,7 @@ export function youtubeUploadHandlers(y: FakeYoutube) {
         metadata: await request.json(),
       });
       if (y.openReply) return y.openReply();
+      y.sessionGone = false;
       y.total = Number(request.headers.get('x-upload-content-length'));
       y.received = 0;
       return new HttpResponse(null, { status: 200, headers: { location: SESSION } });
@@ -57,6 +60,7 @@ export function youtubeUploadHandlers(y: FakeYoutube) {
       y.chunks.push(range);
       const status = /^bytes \*\/(\d+)$/.exec(range);
       const partial = () => new HttpResponse(null, { status: 308, headers: y.received > 0 ? { range: `bytes=0-${y.received - 1}` } : {} });
+      if (y.sessionGone) return HttpResponse.json({ error: { code: 404, message: 'Not Found' } }, { status: 404 });
       if (status) return y.received >= y.total ? done() : partial();
       if (y.failChunks.count > 0) {
         y.failChunks.count--;

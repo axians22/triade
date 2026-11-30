@@ -53,41 +53,57 @@ export function nextOffset(range: string | null): number {
   return m ? Number(m[1]) + 1 : 0;
 }
 
-/**
- * Uploads an MP4 with YouTube's resumable protocol: one POST opens the session with the metadata, then the file goes
- * in chunks (PUT with Content-Range, 308 until the last one). A dropped chunk or a 5xx asks the session how far it got
- * and continues from there. Returns the new video id.
- */
-export async function uploadResumable(opts: {
+export interface ResumableUploadOptions {
   accessToken: string;
   filePath: string;
   metadata: VideoMetadata;
   chunkBytes?: number;
-  uploadUrl?: string;
-}): Promise<{ id: string }> {
+  /** A session opened by an earlier attempt: asked how far it got and continued, instead of opening another. */
+  resumeSession?: string | null;
+  /** Called with a new session URL before the first chunk, so the caller can store it. */
+  onSession?: (sessionUrl: string) => Promise<void>;
+}
+
+const statusQuery = (session: string, accessToken: string, size: number) =>
+  send(session, { method: 'PUT', headers: { authorization: `Bearer ${accessToken}`, 'content-range': `bytes */${size}` } });
+
+/** Only sessions on YouTube's own upload host are resumed. */
+function isYoutubeSession(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.host === new URL(YOUTUBE_UPLOAD_URL).host;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Uploads an MP4 with YouTube's resumable protocol: one POST opens the session with the metadata, then the file goes
+ * in chunks (PUT with Content-Range, 308 until the last one). A dropped chunk or a 5xx asks the session how far it got
+ * and continues from there. A session stored by an earlier attempt is resumed the same way (a new one is opened only
+ * when YouTube no longer knows it). Returns the new video id.
+ */
+export async function uploadResumable(opts: ResumableUploadOptions): Promise<{ id: string }> {
   const chunkBytes = opts.chunkBytes ?? DEFAULT_CHUNK_BYTES;
   const file = await open(opts.filePath, 'r');
   try {
     const size = (await file.stat()).size;
-    const url = new URL(opts.uploadUrl ?? YOUTUBE_UPLOAD_URL);
-    url.searchParams.set('uploadType', 'resumable');
-    url.searchParams.set('part', 'snippet,status');
-    url.searchParams.set('notifySubscribers', 'false');
-    const started = await send(url.toString(), {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${opts.accessToken}`,
-        'content-type': 'application/json; charset=UTF-8',
-        'x-upload-content-type': 'video/mp4',
-        'x-upload-content-length': String(size),
-      },
-      body: JSON.stringify(opts.metadata),
-    });
-    if (!started.ok) throw await errorOf(started);
-    const session = started.headers.get('location');
-    if (!session?.startsWith('https://')) throw new YoutubeUploadError('unavailable', 'YouTube did not open an upload session');
-
+    let session: string | null = null;
     let offset = 0;
+    if (opts.resumeSession && isYoutubeSession(opts.resumeSession)) {
+      const status = await statusQuery(opts.resumeSession, opts.accessToken, size);
+      if (status.status === 200 || status.status === 201) return finished(status);
+      if (status.status === 308) {
+        session = opts.resumeSession;
+        offset = nextOffset(status.headers.get('range'));
+      } else if (transient(status.status)) {
+        // Unknown state: try again later rather than risk a second copy.
+        throw await errorOf(status);
+      }
+      // Any other answer (404, 410...): the session is gone; open a new one.
+    }
+    if (!session) session = await openSession(opts, size);
+
     let resumes = 0;
     let rounds = 0;
     const maxRounds = Math.ceil(size / chunkBytes) * 4 + 10;
@@ -114,7 +130,7 @@ export async function uploadResumable(opts: {
       if (res && !transient(res.status)) throw await errorOf(res);
       // Dropped or 5xx: ask the session what it has, then go on from there.
       if (++resumes > MAX_RESUMES) throw res ? await errorOf(res) : new YoutubeUploadError('unavailable', 'The upload kept failing');
-      const status = await send(session, { method: 'PUT', headers: { authorization: `Bearer ${opts.accessToken}`, 'content-range': `bytes */${size}` } }).catch(() => null);
+      const status = await statusQuery(session, opts.accessToken, size).catch(() => null);
       if (status && (status.status === 200 || status.status === 201)) return finished(status);
       if (status?.status === 308) offset = nextOffset(status.headers.get('range'));
       else if (status && !transient(status.status)) throw await errorOf(status);
@@ -122,6 +138,28 @@ export async function uploadResumable(opts: {
   } finally {
     await file.close();
   }
+}
+
+async function openSession(opts: ResumableUploadOptions, size: number): Promise<string> {
+  const url = new URL(YOUTUBE_UPLOAD_URL);
+  url.searchParams.set('uploadType', 'resumable');
+  url.searchParams.set('part', 'snippet,status');
+  url.searchParams.set('notifySubscribers', 'false');
+  const started = await send(url.toString(), {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${opts.accessToken}`,
+      'content-type': 'application/json; charset=UTF-8',
+      'x-upload-content-type': 'video/mp4',
+      'x-upload-content-length': String(size),
+    },
+    body: JSON.stringify(opts.metadata),
+  });
+  if (!started.ok) throw await errorOf(started);
+  const session = started.headers.get('location');
+  if (!session || !isYoutubeSession(session)) throw new YoutubeUploadError('unavailable', 'YouTube did not open an upload session');
+  await opts.onSession?.(session);
+  return session;
 }
 
 async function send(url: string, init: RequestInit): Promise<Response> {

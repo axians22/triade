@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises';
-import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import type { Credentials } from 'google-auth-library';
 import { ChannelsService } from '../channels/channels.service.js';
 import { GoogleOAuth } from '../channels/google-oauth.js';
@@ -11,7 +11,8 @@ import type { VideoStepResult } from '../queue/job-queue.service.js';
 import { type StepContext, type StepHandler, VideoWorker, type WorkVideo } from '../queue/video-worker.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { nextPacificMidnight, pacificDayStart } from '../youtube/pacific-time.js';
-import { DEFAULT_CHUNK_BYTES, uploadResumable, type VideoMetadata, YoutubeUploadError } from '../youtube/resumable-upload.js';
+import { type VideoMetadata, YoutubeUploadError } from '../youtube/resumable-upload.js';
+import { YOUTUBE_PUBLISHER, type YoutubePublisher } from '../youtube/youtube-publisher.js';
 
 /** YouTube's limits: tags at most 500 characters in total. */
 const TAGS_MAX_TOTAL = 500;
@@ -47,14 +48,13 @@ function oauthErrorCode(err: unknown): string | null {
 /**
  * UPLOAD: sends the MP4 to the channel as a private video (ADR 0007), with YouTube's resumable protocol. Refreshes the
  * access token with the stored refresh token (re-encrypting what Google rotates), respects the daily upload cap and
- * waits for the quota reset (midnight Pacific) instead of failing.
+ * waits for the quota reset (midnight Pacific) instead of failing. Never uploads a video twice: the session is stored
+ * before the first chunk (a restart resumes it) and the YouTube id right after the upload (a re-run skips it).
  */
 @Injectable()
 export class UploadStep implements StepHandler, OnModuleInit {
   readonly step = 'UPLOAD' as const;
   private readonly logger = new Logger(UploadStep.name);
-  chunkBytes = DEFAULT_CHUNK_BYTES;
-  uploadUrl: string | undefined = undefined;
 
   constructor(
     private readonly worker: VideoWorker,
@@ -63,6 +63,7 @@ export class UploadStep implements StepHandler, OnModuleInit {
     private readonly config: AppConfig,
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
+    @Inject(YOUTUBE_PUBLISHER) private readonly publisher: YoutubePublisher,
   ) {}
 
   onModuleInit(): void {
@@ -70,6 +71,11 @@ export class UploadStep implements StepHandler, OnModuleInit {
   }
 
   async run({ video }: StepContext): Promise<VideoStepResult> {
+    if (video.youtubeVideoId) {
+      // An earlier attempt finished the upload but not the job (restart, failed commit).
+      this.logger.log(`Video ${video.id} was already uploaded as ${video.youtubeVideoId}; not uploading again`);
+      return { youtubeVideoId: video.youtubeVideoId, uploadedAt: video.uploadedAt ?? new Date(), uploadSessionUrl: null };
+    }
     const conf = this.config.factory;
     if (!conf) throw new PermanentStepError('factory_not_configured', 'Set VIDEOS_DIR to upload rendered videos');
     const filePath = await this.videoFile(conf.videosDir, video.videoPath);
@@ -80,7 +86,15 @@ export class UploadStep implements StepHandler, OnModuleInit {
     const accessToken = await this.accessToken(channel.id);
     let result: { id: string };
     try {
-      result = await uploadResumable({ accessToken, filePath, metadata: uploadMetadata(video, channel.language), chunkBytes: this.chunkBytes, uploadUrl: this.uploadUrl });
+      result = await this.publisher.upload({
+        accessToken,
+        filePath,
+        metadata: uploadMetadata(video, channel.language),
+        resumeSession: video.uploadSessionUrl,
+        onSession: async (uploadSessionUrl) => {
+          await this.prisma.video.update({ where: { id: video.id }, data: { uploadSessionUrl } });
+        },
+      });
     } catch (err) {
       if (!(err instanceof YoutubeUploadError)) throw err;
       if (err.kind === 'quota') throw new DeferStepError(nextPacificMidnight(new Date()), err.message);
@@ -93,8 +107,11 @@ export class UploadStep implements StepHandler, OnModuleInit {
       if (err.kind === 'rejected') throw new PermanentStepError('upload_rejected', err.message);
       throw new RetryableStepError('upload_failed', err.message);
     }
+    // Stored in its own write, before the job completes: whatever happens next, this video is not uploaded again.
+    const uploadedAt = new Date();
+    await this.prisma.video.update({ where: { id: video.id }, data: { youtubeVideoId: result.id, uploadedAt, uploadSessionUrl: null } });
     this.logger.log(`Video ${video.id} uploaded as private YouTube video ${result.id}`);
-    return { youtubeVideoId: result.id, uploadedAt: new Date() };
+    return { youtubeVideoId: result.id, uploadedAt, uploadSessionUrl: null };
   }
 
   private async videoFile(videosDir: string, relativePath: string | null): Promise<string> {

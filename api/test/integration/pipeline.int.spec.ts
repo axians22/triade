@@ -8,7 +8,7 @@ import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { VideoWorker } from '../../src/queue/video-worker.js';
 import { SettingsService } from '../../src/settings/settings.service.js';
 import { RenderStep } from '../../src/steps/render.step.js';
-import { UploadStep } from '../../src/steps/upload.step.js';
+import { type ResumableYoutubePublisher, YOUTUBE_PUBLISHER } from '../../src/youtube/youtube-publisher.js';
 import { resetDatabase } from '../db/reset.js';
 import { TEST_KEYS_FILE, TEST_VIDEOS_DIR } from '../env.js';
 import { factoryHandlers, fakeFactory, renderedFile } from '../fakes/factory.js';
@@ -53,7 +53,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     worker = app.get(VideoWorker);
     app.get(RenderStep).pollMs = 5;
     app.get(RenderStep).timeoutMs = 2000;
-    app.get(UploadStep).chunkBytes = 256 * 1024;
+    app.get<ResumableYoutubePublisher>(YOUTUBE_PUBLISHER).chunkBytes = 256 * 1024;
   });
   beforeEach(async () => {
     await resetDatabase(prisma);
