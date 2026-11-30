@@ -20,6 +20,11 @@ describe('GET /api/health', () => {
     expect(res.body).toEqual({ ok: true, database: 'up', factory: expect.stringMatching(/^(up|down)$/) });
   });
 
+  it('does not announce the framework (no X-Powered-By)', async () => {
+    const res = await request(app.getHttpServer()).get('/api/health');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
   it('trusts X-Forwarded-For only from private proxies (the web container, Traefik)', () => {
     const express = app.getHttpAdapter().getInstance() as { get: (k: string) => unknown };
     expect(express.get('trust proxy')).toBe('loopback, linklocal, uniquelocal');

@@ -15,6 +15,7 @@ export const TRUSTED_PROXIES = 'loopback, linklocal, uniquelocal';
 export function configureApp<T extends INestApplication>(app: T): T {
   app.setGlobalPrefix(GLOBAL_PREFIX);
   (app as unknown as NestExpressApplication).set('trust proxy', TRUSTED_PROXIES);
+  (app as unknown as NestExpressApplication).disable('x-powered-by');
   (app as unknown as NestExpressApplication).useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.useGlobalFilters(new AllExceptionsFilter());
   return app;
