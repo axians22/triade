@@ -1,10 +1,10 @@
-import { stat } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import type { Credentials } from 'google-auth-library';
 import { ChannelsService } from '../channels/channels.service.js';
 import { GoogleOAuth } from '../channels/google-oauth.js';
 import { AppConfig } from '../config/app-config.service.js';
-import { InvalidVideoFileError, videoAbsolutePath } from '../factory/video-file.js';
+import { InvalidVideoFileError, openStoredVideo } from '../factory/video-file.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DeferStepError, PermanentStepError, RetryableStepError } from '../queue/job-outcome.js';
 import type { VideoStepResult } from '../queue/job-queue.service.js';
@@ -102,7 +102,15 @@ export class UploadStep implements StepHandler, OnModuleInit {
     }
     const conf = this.config.factory;
     if (!conf) throw new PermanentStepError('factory_not_configured', 'Set VIDEOS_DIR to upload rendered videos');
-    const filePath = await this.videoFile(conf.videosDir, video.videoPath);
+    const file = await this.videoFile(conf.videosDir, video.videoPath);
+    try {
+      return await this.upload(video, file);
+    } finally {
+      await file.close();
+    }
+  }
+
+  private async upload(video: WorkVideo, file: FileHandle): Promise<VideoStepResult> {
     const channel = video.channel;
     if (!channel.active) throw new PermanentStepError('channel_inactive', 'The channel was disconnected');
     await this.checkDailyCap(channel.id, channel.dailyUploadCap);
@@ -112,7 +120,7 @@ export class UploadStep implements StepHandler, OnModuleInit {
     try {
       result = await this.publisher.upload({
         accessToken,
-        filePath,
+        file,
         metadata: uploadMetadata(video, channel.language),
         resumeSession: video.uploadSessionUrl,
         onSession: async (uploadSessionUrl) => {
@@ -138,13 +146,11 @@ export class UploadStep implements StepHandler, OnModuleInit {
     return { youtubeVideoId: result.id, uploadedAt, uploadSessionUrl: null };
   }
 
-  private async videoFile(videosDir: string, relativePath: string | null): Promise<string> {
+  /** Opens the MP4 with RENDER's checks done again on the handle (the factory can write to the folder meanwhile). */
+  private async videoFile(videosDir: string, relativePath: string | null): Promise<FileHandle> {
     if (!relativePath) throw new PermanentStepError('render_invalid', 'The video has no rendered file');
     try {
-      const abs = videoAbsolutePath(videosDir, relativePath);
-      const info = await stat(abs);
-      if (!info.isFile() || info.size === 0) throw new InvalidVideoFileError('The rendered file is empty');
-      return abs;
+      return (await openStoredVideo(videosDir, relativePath)).handle;
     } catch (err) {
       throw new PermanentStepError('render_invalid', err instanceof InvalidVideoFileError ? err.message : 'The rendered file is missing');
     }

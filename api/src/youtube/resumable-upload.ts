@@ -1,4 +1,4 @@
-import { open } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 
 /** YouTube Data API v3 resumable upload endpoint (videos.insert with uploadType=resumable). */
 export const YOUTUBE_UPLOAD_URL = 'https://www.googleapis.com/upload/youtube/v3/videos';
@@ -64,7 +64,8 @@ export function nextOffset(range: string | null): number {
 
 export interface ResumableUploadOptions {
   accessToken: string;
-  filePath: string;
+  /** The opened MP4 (already checked by the caller, which also closes it). */
+  file: FileHandle;
   metadata: VideoMetadata;
   chunkBytes?: number;
   /** A session opened by an earlier attempt: asked how far it got and continued, instead of opening another. */
@@ -94,58 +95,54 @@ function isYoutubeSession(url: string): boolean {
  */
 export async function uploadResumable(opts: ResumableUploadOptions): Promise<{ id: string }> {
   const chunkBytes = opts.chunkBytes ?? DEFAULT_CHUNK_BYTES;
-  const file = await open(opts.filePath, 'r');
-  try {
-    const size = (await file.stat()).size;
-    let session: string | null = null;
-    let offset = 0;
-    if (opts.resumeSession && isYoutubeSession(opts.resumeSession)) {
-      const status = await statusQuery(opts.resumeSession, opts.accessToken, size);
-      if (status.status === 200 || status.status === 201) return finished(status);
-      if (status.status === 308) {
-        session = opts.resumeSession;
-        offset = nextOffset(status.headers.get('range'));
-      } else if (transient(status.status)) {
-        // Unknown state: try again later rather than risk a second copy.
-        throw await errorOf(status);
-      }
-      // Any other answer (404, 410...): the session is gone; open a new one.
+  const file = opts.file;
+  const size = (await file.stat()).size;
+  let session: string | null = null;
+  let offset = 0;
+  if (opts.resumeSession && isYoutubeSession(opts.resumeSession)) {
+    const status = await statusQuery(opts.resumeSession, opts.accessToken, size);
+    if (status.status === 200 || status.status === 201) return finished(status);
+    if (status.status === 308) {
+      session = opts.resumeSession;
+      offset = nextOffset(status.headers.get('range'));
+    } else if (transient(status.status)) {
+      // Unknown state: try again later rather than risk a second copy.
+      throw await errorOf(status);
     }
-    if (!session) session = await openSession(opts, size);
+    // Any other answer (404, 410...): the session is gone; open a new one.
+  }
+  if (!session) session = await openSession(opts, size);
 
-    let resumes = 0;
-    let rounds = 0;
-    const maxRounds = Math.ceil(size / chunkBytes) * 4 + 10;
-    for (;;) {
-      if (++rounds > maxRounds) throw new YoutubeUploadError('unavailable', 'The upload is not making progress');
-      const len = Math.min(chunkBytes, size - offset);
-      const chunk = Buffer.alloc(len);
-      await file.read(chunk, 0, len, offset);
-      let res: Response | null;
-      try {
-        res = await send(session, {
-          method: 'PUT',
-          headers: { authorization: `Bearer ${opts.accessToken}`, 'content-type': 'video/mp4', 'content-range': `bytes ${offset}-${offset + len - 1}/${size}` },
-          body: chunk,
-        });
-      } catch {
-        res = null;
-      }
-      if (res && (res.status === 200 || res.status === 201)) return finished(res);
-      if (res?.status === 308) {
-        offset = nextOffset(res.headers.get('range'));
-        continue;
-      }
-      if (res && !transient(res.status)) throw await errorOf(res);
-      // Dropped or 5xx: ask the session what it has, then go on from there.
-      if (++resumes > MAX_RESUMES) throw res ? await errorOf(res) : new YoutubeUploadError('unavailable', 'The upload kept failing');
-      const status = await statusQuery(session, opts.accessToken, size).catch(() => null);
-      if (status && (status.status === 200 || status.status === 201)) return finished(status);
-      if (status?.status === 308) offset = nextOffset(status.headers.get('range'));
-      else if (status && !transient(status.status)) throw await errorOf(status);
+  let resumes = 0;
+  let rounds = 0;
+  const maxRounds = Math.ceil(size / chunkBytes) * 4 + 10;
+  for (;;) {
+    if (++rounds > maxRounds) throw new YoutubeUploadError('unavailable', 'The upload is not making progress');
+    const len = Math.min(chunkBytes, size - offset);
+    const chunk = Buffer.alloc(len);
+    await file.read(chunk, 0, len, offset);
+    let res: Response | null;
+    try {
+      res = await send(session, {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${opts.accessToken}`, 'content-type': 'video/mp4', 'content-range': `bytes ${offset}-${offset + len - 1}/${size}` },
+        body: chunk,
+      });
+    } catch {
+      res = null;
     }
-  } finally {
-    await file.close();
+    if (res && (res.status === 200 || res.status === 201)) return finished(res);
+    if (res?.status === 308) {
+      offset = nextOffset(res.headers.get('range'));
+      continue;
+    }
+    if (res && !transient(res.status)) throw await errorOf(res);
+    // Dropped or 5xx: ask the session what it has, then go on from there.
+    if (++resumes > MAX_RESUMES) throw res ? await errorOf(res) : new YoutubeUploadError('unavailable', 'The upload kept failing');
+    const status = await statusQuery(session, opts.accessToken, size).catch(() => null);
+    if (status && (status.status === 200 || status.status === 201)) return finished(status);
+    if (status?.status === 308) offset = nextOffset(status.headers.get('range'));
+    else if (status && !transient(status.status)) throw await errorOf(status);
   }
 }
 

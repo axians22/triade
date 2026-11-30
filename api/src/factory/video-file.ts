@@ -1,4 +1,5 @@
-import { realpath, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { type FileHandle, open, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 /** Largest MP4 accepted from the factory (plan section 3). */
@@ -56,4 +57,39 @@ export function videoAbsolutePath(videosDir: string, relativePath: string): stri
   const abs = resolve(base, relativePath);
   if (!inside(base, abs)) throw new InvalidVideoFileError('The stored video path is outside the videos folder');
   return abs;
+}
+
+/**
+ * Opens a stored video for upload with the same checks as resolveVideoFile, on the opened handle: RENDER's checks
+ * are not trusted, since the factory can write to the shared folder between RENDER and UPLOAD. The real path must be
+ * inside VIDEOS_DIR, the last component is opened without following a symlink, and the handle must be the same
+ * regular file (device and inode) as that real path, non-empty and at most 256 MB. The caller closes the handle.
+ */
+export async function openStoredVideo(videosDir: string, relativePath: string): Promise<{ handle: FileHandle; bytes: number }> {
+  const abs = videoAbsolutePath(videosDir, relativePath);
+  let real: string;
+  let realBase: string;
+  try {
+    [real, realBase] = await Promise.all([realpath(abs), realpath(resolve(videosDir))]);
+  } catch {
+    throw new InvalidVideoFileError('The rendered file is missing');
+  }
+  if (!inside(realBase, real)) throw new InvalidVideoFileError('The stored video links outside the videos folder');
+  let handle: FileHandle;
+  try {
+    handle = await open(real, constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch {
+    throw new InvalidVideoFileError('The rendered file could not be opened');
+  }
+  try {
+    const [info, again] = await Promise.all([handle.stat(), stat(real)]);
+    if (!info.isFile() || info.dev !== again.dev || info.ino !== again.ino) throw new InvalidVideoFileError('The rendered file changed while it was opened');
+    if (!inside(realBase, await realpath(abs))) throw new InvalidVideoFileError('The stored video links outside the videos folder');
+    if (info.size === 0) throw new InvalidVideoFileError('The rendered video is empty');
+    if (info.size > MAX_VIDEO_BYTES) throw new InvalidVideoFileError('The rendered video is larger than 256 MB');
+    return { handle, bytes: info.size };
+  } catch (err) {
+    await handle.close();
+    throw err instanceof InvalidVideoFileError ? err : new InvalidVideoFileError('The rendered file could not be read');
+  }
 }

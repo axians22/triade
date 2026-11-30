@@ -1,8 +1,9 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ChannelsService } from '../../src/channels/channels.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { JobQueue, LOCK_MS } from '../../src/queue/job-queue.service.js';
@@ -171,6 +172,19 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
     expect(v.state).toBe('UPLOADING');
     expect(v.jobs[0]).toMatchObject({ status: 'PENDING', attempts: 1 });
     expect(v.jobs[0]!.runAfter.getTime()).toBeGreaterThan(Date.now() + 20_000);
+  });
+
+  it('an MP4 swapped for a symlink after RENDER is not uploaded', async () => {
+    // A file the API can read but that lives outside the videos folder.
+    const outside = await mkdtemp(join(tmpdir(), 'triade-outside-'));
+    await writeFile(join(outside, 'secret.txt'), 'not a video');
+    await rm(join(TEST_VIDEOS_DIR, 'task-1', 'final-1.mp4'));
+    await symlink(join(outside, 'secret.txt'), join(TEST_VIDEOS_DIR, 'task-1', 'final-1.mp4'));
+    onTestFinished(() => rm(outside, { recursive: true, force: true }));
+    const id = await renderedVideo();
+    await worker.runOnce();
+    expect(await videoOf(id)).toMatchObject({ state: 'FAILED', failureReason: 'render_invalid' });
+    expect(yt.sessions).toHaveLength(0);
   });
 
   it('a missing MP4 fails the video with render_invalid', async () => {
