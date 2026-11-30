@@ -39,6 +39,8 @@ export enum ErrorCode {
   SLUG_TAKEN = 'slug_taken',
   /** 409: the niche still has channels or videos. */
   NICHE_IN_USE = 'niche_in_use',
+  /** 409: the niche already has an active channel in this language. */
+  CHANNEL_EXISTS = 'channel_exists',
   INTERNAL = 'internal',
 }
 

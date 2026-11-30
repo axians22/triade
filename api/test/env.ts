@@ -17,6 +17,7 @@ export function validTestEnv(): Record<string, string> {
     APP_ORIGINS: 'http://127.0.0.1:5180,http://localhost:5180',
     DATABASE_URL: TEST_DATABASE_URL,
     GOOGLE_CLIENT_ID: 'test-client-id.apps.googleusercontent.com',
+    GOOGLE_CLIENT_SECRET: 'test-client-secret',
     SESSION_SECRET: TEST_SESSION_SECRET,
     TOKEN_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
   };

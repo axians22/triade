@@ -76,6 +76,11 @@ const envObject = z.object({
   GOOGLE_CLIENT_ID: z.string().trim().min(8, 'must be a Google OAuth client id').max(300).optional(),
   /** Needed for the YouTube channel OAuth (plan step 10); optional until then. Never log it. */
   GOOGLE_CLIENT_SECRET: z.string().trim().min(8, 'must be a Google OAuth client secret').max(300).optional(),
+  /**
+   * Public base URL of the panel (scheme://host[:port]): the YouTube OAuth redirect is
+   * PUBLIC_URL/api/channels/oauth/callback. Required in production; defaults to the first APP_ORIGINS entry.
+   */
+  PUBLIC_URL: z.string().trim().refine(isExactOrigin, 'must be an exact origin (scheme://host[:port], no path or trailing slash)').optional(),
   /** HMAC secret (signed OAuth state, rate-limit keys). Never log it. */
   SESSION_SECRET: z.string().min(32, 'must have at least 32 characters (openssl rand -base64 48)'),
   /** AES-256-GCM key for OAuth tokens and API keys stored in the database. Never log it. */
@@ -89,11 +94,17 @@ export const envSchema = envObject
     if (env.NODE_ENV === 'production' && env.APP_ORIGINS === undefined) {
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'is required' });
     }
+    if (env.NODE_ENV === 'production' && env.PUBLIC_URL === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'is required' });
+    }
     if (env.GOOGLE_CLIENT_SECRET !== undefined && env.GOOGLE_CLIENT_ID === undefined) {
       ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_ID'], message: 'is required when GOOGLE_CLIENT_SECRET is set' });
     }
   })
-  .transform((env) => ({ ...env, APP_ORIGINS: env.APP_ORIGINS ?? [...DEFAULT_DEV_ORIGINS] }));
+  .transform((env) => {
+    const origins = env.APP_ORIGINS ?? [...DEFAULT_DEV_ORIGINS];
+    return { ...env, APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]! };
+  });
 
 export type Env = z.output<typeof envSchema>;
 

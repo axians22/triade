@@ -83,6 +83,14 @@ describe('parseEnv', () => {
     expect(err.issues.map((i) => i.variable)).toContain('APP_ORIGINS');
   });
 
+  it('PUBLIC_URL defaults to the first origin, must be an exact origin and is required in production', () => {
+    expect(parseEnv(validTestEnv()).PUBLIC_URL).toBe('http://127.0.0.1:5180');
+    expect(parseEnv(envWith({ PUBLIC_URL: 'https://triade.example.com' })).PUBLIC_URL).toBe('https://triade.example.com');
+    expect(errorOf(envWith({ PUBLIC_URL: 'https://triade.example.com/' })).issues[0]!.variable).toBe('PUBLIC_URL');
+    const err = errorOf(envWith({ NODE_ENV: 'production', PUBLIC_URL: undefined }));
+    expect(err.issues.map((i) => i.variable)).toContain('PUBLIC_URL');
+  });
+
   it('requires GOOGLE_CLIENT_SECRET with GOOGLE_CLIENT_ID only when the secret is set alone', () => {
     const err = errorOf(envWith({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: 'some-google-client-secret' }));
     expect(err.issues.map((i) => i.variable)).toContain('GOOGLE_CLIENT_ID');

@@ -35,6 +35,11 @@ export class AppConfig {
     return this.get('APP_ORIGINS');
   }
 
+  /** Public base URL of the panel (no trailing slash). */
+  get publicUrl(): string {
+    return this.get('PUBLIC_URL');
+  }
+
   get databaseUrl(): string {
     return this.get('DATABASE_URL');
   }

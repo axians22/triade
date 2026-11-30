@@ -1,0 +1,295 @@
+import { randomUUID } from 'node:crypto';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import type { Credentials } from 'google-auth-library';
+import { DecryptionError, decryptSecret, encryptSecret } from '../common/crypto/aes-gcm.js';
+import { AppException, ErrorCode } from '../common/errors/error-codes.js';
+import { AppConfig } from '../config/app-config.service.js';
+import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
+import { GoogleOAuth } from './google-oauth.js';
+import { signOAuthState, verifyOAuthState } from './oauth-state.js';
+
+export interface ChannelView {
+  id: string;
+  youtubeChannelId: string;
+  title: string;
+  nicheId: string;
+  nicheName: string;
+  language: string;
+  connectedAt: string;
+  expiresAt: string;
+  tokenState: ChannelTokenState;
+  lastError: string | null;
+  dailyUploadCap: number | null;
+  active: boolean;
+}
+
+/** Why a connection failed, shown by the panel (?result=error&reason=...). */
+export type ConnectFailure =
+  | 'invalid_state'
+  | 'denied'
+  | 'google_error'
+  | 'no_refresh_token'
+  | 'no_channel'
+  | 'channel_exists'
+  | 'channel_taken'
+  | 'channel_mismatch'
+  | 'not_found';
+
+export interface ChannelTokens {
+  accessToken: string | null;
+  accessExpiresAt: Date | null;
+  refreshToken: string;
+}
+
+const aad = (id: string, kind: 'access' | 'refresh') => `channel:${id}:${kind}`;
+
+class ConnectError extends Error {
+  constructor(readonly reason: ConnectFailure) {
+    super(reason);
+  }
+}
+
+/** YouTube channels: OAuth connection (ADR 0007), encrypted tokens and their state. */
+@Injectable()
+export class ChannelsService {
+  private readonly logger = new Logger(ChannelsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: AppConfig,
+    private readonly google: GoogleOAuth,
+  ) {}
+
+  async list(now = new Date()): Promise<ChannelView[]> {
+    const rows = await this.prisma.youtubeChannel.findMany({
+      include: { niche: { select: { name: true } } },
+      orderBy: [{ active: 'desc' }, { niche: { name: 'asc' } }, { language: 'asc' }],
+    });
+    return rows.map((r) => toChannelView(r, r.niche.name, now));
+  }
+
+  async get(id: string, now = new Date()): Promise<ChannelView> {
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } } } });
+    if (!row) throw channelNotFound();
+    return toChannelView(row, row.niche.name, now);
+  }
+
+  /** The Google consent URL for a new channel of this niche and language. */
+  async connectUrl(userId: string, input: { nicheId: string; language: string }): Promise<{ url: string }> {
+    const client = this.google.client();
+    if ((await this.prisma.niche.count({ where: { id: input.nicheId } })) === 0) throw AppException.notFound('Niche not found');
+    const existing = await this.prisma.youtubeChannel.findUnique({ where: { nicheId_language: { nicheId: input.nicheId, language: input.language } } });
+    if (existing?.active) throw channelExists();
+    return { url: this.consentUrl(client, signOAuthState({ ...input, userId }, this.config.sessionSecret)) };
+  }
+
+  /** The Google consent URL to renew the tokens of a connected channel (weekly while the app is in Testing mode). */
+  async reconnectUrl(userId: string, id: string): Promise<{ url: string }> {
+    const client = this.google.client();
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id } });
+    if (!row) throw channelNotFound();
+    const state = signOAuthState({ nicheId: row.nicheId, language: row.language, userId, channelId: row.id }, this.config.sessionSecret);
+    return { url: this.consentUrl(client, state) };
+  }
+
+  /**
+   * Finishes the OAuth flow (the callback): checks the state, exchanges the code, reads the channel and stores the
+   * tokens encrypted. Returns the panel URL to redirect to; never throws for a user-facing failure.
+   */
+  async completeConnection(query: { code?: string; state?: string; error?: string }): Promise<string> {
+    const back = (result: 'connected' | 'error', reason?: ConnectFailure) =>
+      `${this.config.publicUrl}/channels?result=${result}${reason ? `&reason=${reason}` : ''}`;
+    const state = query.state ? verifyOAuthState(query.state, this.config.sessionSecret) : null;
+    if (!state) return back('error', 'invalid_state');
+    if (query.error || !query.code) return back('error', 'denied');
+    try {
+      const client = this.google.client();
+      let credentials: Credentials;
+      try {
+        credentials = (await client.getToken(query.code)).tokens;
+      } catch (err) {
+        this.logger.warn(`Google refused the OAuth code: ${describe(err)}`);
+        throw new ConnectError('google_error');
+      }
+      if (!credentials.refresh_token) throw new ConnectError('no_refresh_token');
+      client.setCredentials(credentials);
+      let channel: { id: string; title: string };
+      try {
+        const res = await this.google.youtube(client).channels.list({ part: ['snippet'], mine: true });
+        const item = res.data.items?.[0];
+        if (!item?.id) throw new ConnectError('no_channel');
+        channel = { id: item.id, title: (item.snippet?.title ?? item.id).slice(0, 200) };
+      } catch (err) {
+        if (err instanceof ConnectError) throw err;
+        this.logger.warn(`YouTube channels.list failed: ${describe(err)}`);
+        throw new ConnectError('google_error');
+      }
+      const tokens = { accessToken: credentials.access_token ?? null, accessExpiresAt: credentials.expiry_date ? new Date(credentials.expiry_date) : null, refreshToken: credentials.refresh_token };
+      const id = await this.saveConnection(state, channel, tokens);
+      this.logger.log(`YouTube channel ${id} (${state.language}) connected by ${state.userId}`);
+      return back('connected');
+    } catch (err) {
+      if (err instanceof ConnectError) return back('error', err.reason);
+      this.logger.error(`Channel connection failed: ${describe(err)}`);
+      return back('error', 'google_error');
+    }
+  }
+
+  async update(id: string, patch: { dailyUploadCap: number | null }): Promise<ChannelView> {
+    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: patch });
+    if (n.count === 0) throw channelNotFound();
+    return this.get(id);
+  }
+
+  /** Wipes the tokens and deactivates the channel; the row stays for the videos that used it. */
+  async disconnect(id: string): Promise<void> {
+    const n = await this.prisma.youtubeChannel.updateMany({
+      where: { id },
+      data: { active: false, ...emptyTokens, tokenState: 'expired', lastError: null },
+    });
+    if (n.count === 0) throw channelNotFound();
+    this.logger.log(`YouTube channel ${id} disconnected`);
+  }
+
+  /** Stores the token state computed now for every active channel (hourly job). Returns how many changed. */
+  async refreshTokenStates(now = new Date()): Promise<number> {
+    const rows = await this.prisma.youtubeChannel.findMany({ where: { active: true }, select: { id: true, expiresAt: true, tokenState: true } });
+    let changed = 0;
+    for (const row of rows) {
+      const next = computeTokenState(row, now);
+      if (next === row.tokenState) continue;
+      await this.prisma.youtubeChannel.update({ where: { id: row.id }, data: { tokenState: next } });
+      changed++;
+    }
+    return changed;
+  }
+
+  /** The decrypted tokens of an active channel. Null when it has none or they cannot be decrypted. */
+  async tokens(id: string): Promise<ChannelTokens | null> {
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id } });
+    if (!row?.active || !row.refreshCiphertext || !row.refreshIv || !row.refreshAuthTag) return null;
+    const key = this.config.encryptionKey;
+    try {
+      const refreshToken = decryptSecret({ ciphertext: Buffer.from(row.refreshCiphertext), iv: Buffer.from(row.refreshIv), authTag: Buffer.from(row.refreshAuthTag) }, key, aad(id, 'refresh'));
+      const accessToken =
+        row.accessCiphertext && row.accessIv && row.accessAuthTag
+          ? decryptSecret({ ciphertext: Buffer.from(row.accessCiphertext), iv: Buffer.from(row.accessIv), authTag: Buffer.from(row.accessAuthTag) }, key, aad(id, 'access'))
+          : null;
+      return { accessToken, accessExpiresAt: row.accessExpiresAt, refreshToken };
+    } catch (err) {
+      if (!(err instanceof DecryptionError)) throw err;
+      this.logger.warn(`Tokens of channel ${id} are unreadable (TOKEN_ENCRYPTION_KEY changed?); reconnect it`);
+      return null;
+    }
+  }
+
+  /** Stores refreshed tokens (Google may rotate the refresh token too); keeps the stored one when none is given. */
+  async storeTokens(id: string, tokens: { accessToken?: string | null; accessExpiresAt?: Date | null; refreshToken?: string | null }): Promise<void> {
+    await this.prisma.youtubeChannel.update({ where: { id }, data: this.encryptTokens(id, tokens) });
+  }
+
+  /** Marks the channel's token refused by Google: "expired" (invalid_grant) or "error". */
+  async markTokenFailure(id: string, state: 'expired' | 'error', message: string): Promise<void> {
+    await this.prisma.youtubeChannel.update({ where: { id }, data: { tokenState: state, lastError: message.slice(0, 500) } });
+  }
+
+  private consentUrl(client: ReturnType<GoogleOAuth['client']>, state: string): string {
+    // offline + consent: Google returns a refresh token every time, also on a reconnect.
+    return client.generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: [...YOUTUBE_SCOPES], state, include_granted_scopes: false });
+  }
+
+  private async saveConnection(
+    state: { nicheId: string; language: string; userId: string; channelId?: string },
+    channel: { id: string; title: string },
+    tokens: ChannelTokens,
+  ): Promise<string> {
+    const connectedAt = new Date();
+    const fresh = { title: channel.title, connectedAt, expiresAt: channelExpiresAt(connectedAt), tokenState: 'connected' as const, lastError: null, active: true };
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        if (state.channelId) {
+          const row = await tx.youtubeChannel.findUnique({ where: { id: state.channelId } });
+          if (!row) throw new ConnectError('not_found');
+          if (row.youtubeChannelId !== channel.id) throw new ConnectError('channel_mismatch');
+          await tx.youtubeChannel.update({ where: { id: row.id }, data: { ...fresh, ...this.encryptTokens(row.id, tokens) } });
+          return row.id;
+        }
+        if ((await tx.niche.count({ where: { id: state.nicheId } })) === 0) throw new ConnectError('not_found');
+        const existing = await tx.youtubeChannel.findUnique({ where: { nicheId_language: { nicheId: state.nicheId, language: state.language } } });
+        if (existing?.active) throw new ConnectError('channel_exists');
+        const sameYoutube = await tx.youtubeChannel.findUnique({ where: { youtubeChannelId: channel.id } });
+        if (sameYoutube && sameYoutube.id !== existing?.id) throw new ConnectError('channel_taken');
+        const id = existing?.id ?? randomUUID();
+        const data = { ...fresh, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
+        if (existing) await tx.youtubeChannel.update({ where: { id }, data });
+        else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId, language: state.language } });
+        return id;
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw new ConnectError('channel_exists');
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') throw new ConnectError('not_found');
+      throw err;
+    }
+  }
+
+  private encryptTokens(id: string, tokens: { accessToken?: string | null; accessExpiresAt?: Date | null; refreshToken?: string | null }) {
+    const key = this.config.encryptionKey;
+    const data: Prisma.YoutubeChannelUncheckedUpdateInput = {};
+    if (tokens.accessToken !== undefined) {
+      const a = tokens.accessToken ? encryptSecret(tokens.accessToken, key, aad(id, 'access')) : null;
+      Object.assign(data, { accessCiphertext: bytes(a?.ciphertext), accessIv: bytes(a?.iv), accessAuthTag: bytes(a?.authTag), accessExpiresAt: tokens.accessExpiresAt ?? null });
+    }
+    if (tokens.refreshToken) {
+      const r = encryptSecret(tokens.refreshToken, key, aad(id, 'refresh'));
+      Object.assign(data, { refreshCiphertext: bytes(r.ciphertext), refreshIv: bytes(r.iv), refreshAuthTag: bytes(r.authTag), keyVersion: r.keyVersion });
+    }
+    return data as Record<string, never>;
+  }
+}
+
+const emptyTokens = {
+  accessCiphertext: null,
+  accessIv: null,
+  accessAuthTag: null,
+  accessExpiresAt: null,
+  refreshCiphertext: null,
+  refreshIv: null,
+  refreshAuthTag: null,
+};
+
+function bytes(b: Buffer | undefined): Uint8Array<ArrayBuffer> | null {
+  return b ? new Uint8Array(b) : null;
+}
+
+function channelNotFound(): AppException {
+  return AppException.notFound('Channel not found');
+}
+
+function channelExists(): AppException {
+  return new AppException(ErrorCode.CHANNEL_EXISTS, 'This niche already has a channel in this language', HttpStatus.CONFLICT);
+}
+
+/** An error description for the log: message only, never request bodies or tokens. */
+export function describe(err: unknown): string {
+  if (err instanceof Error) return `${err.name}: ${err.message}`.slice(0, 300);
+  return 'unknown error';
+}
+
+export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date): ChannelView {
+  return {
+    id: r.id,
+    youtubeChannelId: r.youtubeChannelId,
+    title: r.title,
+    nicheId: r.nicheId,
+    nicheName,
+    language: r.language,
+    connectedAt: r.connectedAt.toISOString(),
+    expiresAt: r.expiresAt.toISOString(),
+    tokenState: r.active ? computeTokenState(r, now) : 'expired',
+    lastError: r.lastError,
+    dailyUploadCap: r.dailyUploadCap,
+    active: r.active,
+  };
+}

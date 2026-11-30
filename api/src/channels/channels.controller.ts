@@ -1,0 +1,63 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { z } from 'zod';
+import type { AuthUser } from '../auth/auth.types.js';
+import { AdminOnly, CurrentUser, Public, StaffOnly } from '../auth/decorators.js';
+import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { languageSchema } from './channels.domain.js';
+import { ChannelsService } from './channels.service.js';
+
+const idParam = new ZodValidationPipe(z.uuid());
+const connectBody = z.strictObject({ nicheId: z.uuid(), language: languageSchema });
+const patchBody = z.strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable() });
+// Anything Google sends back; every value is checked before use (the state by its HMAC).
+const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z.string().max(2048).optional(), error: z.string().max(200).optional() });
+
+/** YouTube channels: staff list them; admins connect, reconnect, change and disconnect (docs/08-aplicacao.md section 4). */
+@StaffOnly()
+@Controller('channels')
+export class ChannelsController {
+  constructor(private readonly channels: ChannelsService) {}
+
+  /** Never returns tokens. */
+  @Get()
+  list() {
+    return this.channels.list();
+  }
+
+  /** Google's redirect after the consent screen. Public, but nothing happens without a valid signed state. */
+  @Public()
+  @Get('oauth/callback')
+  async callback(@Query() query: Record<string, unknown>, @Res() res: Response): Promise<void> {
+    const parsed = callbackQuery.safeParse(query);
+    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {});
+    res.redirect(302, target);
+  }
+
+  @AdminOnly()
+  @Post('connect')
+  @HttpCode(200)
+  connect(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
+    return this.channels.connectUrl(actor.id, body);
+  }
+
+  @AdminOnly()
+  @Post(':id/reconnect')
+  @HttpCode(200)
+  reconnect(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string) {
+    return this.channels.reconnectUrl(actor.id, id);
+  }
+
+  @AdminOnly()
+  @Patch(':id')
+  update(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(patchBody)) body: z.output<typeof patchBody>) {
+    return this.channels.update(id, body);
+  }
+
+  @AdminOnly()
+  @Delete(':id')
+  @HttpCode(204)
+  async disconnect(@Param('id', idParam) id: string): Promise<void> {
+    await this.channels.disconnect(id);
+  }
+}

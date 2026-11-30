@@ -44,7 +44,7 @@ describe('AppConfigModule', () => {
   });
 
   it('uses a Secure cookie in production', async () => {
-    setEnv({ NODE_ENV: 'production', APP_ORIGINS: 'https://triade.example.com' });
+    setEnv({ NODE_ENV: 'production', APP_ORIGINS: 'https://triade.example.com', PUBLIC_URL: 'https://triade.example.com' });
     expect((await boot()).cookieSecure).toBe(true);
   });
 
@@ -61,7 +61,7 @@ describe('AppConfigModule', () => {
   });
 
   it('does not read .env files while testing', async () => {
-    setEnv({ GOOGLE_CLIENT_ID: undefined });
+    setEnv({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined });
     expect((await boot()).googleClientId).toBeUndefined();
   });
 });

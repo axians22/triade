@@ -34,6 +34,7 @@ model User {
 
   sessions Session[]
   norths   NicheNorth[]
+  channels YoutubeChannel[]
 
   @@map("users")
 }
@@ -146,7 +147,8 @@ model Niche {
   slug      String   @unique @db.VarChar(60)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  norths NicheNorth[]
+  norths   NicheNorth[]
+  channels YoutubeChannel[]
 
   @@map("niches")
 }
@@ -178,4 +180,53 @@ model NicheNorth {
 
   @@unique([nicheId, version])
   @@map("niche_norths")
+}
+
+/// The state of a channel's OAuth tokens (src/channels/channels.domain.ts computeTokenState).
+enum ChannelTokenState {
+  connected
+  expiring
+  expired
+  error
+
+  @@map("channel_token_state")
+}
+
+/// A YouTube channel connected by an admin (ADR 0007): one per niche and language. Tokens are AES-256-GCM
+/// encrypted with TOKEN_ENCRYPTION_KEY, bound to the row id; they never leave the server.
+model YoutubeChannel {
+  id                String            @id @db.Uuid
+  youtubeChannelId  String            @unique @map("youtube_channel_id") @db.VarChar(64)
+  title             String            @db.VarChar(200)
+  nicheId           String            @map("niche_id") @db.Uuid
+  /// BCP-47 tag (en, pt, pt-BR): the scripts are written in this language.
+  language          String            @db.VarChar(16)
+  accessCiphertext  Bytes?            @map("access_ciphertext")
+  accessIv          Bytes?            @map("access_iv")
+  accessAuthTag     Bytes?            @map("access_auth_tag")
+  /// When the access token stops working (about an hour after it was issued).
+  accessExpiresAt   DateTime?         @map("access_expires_at") @db.Timestamptz(3)
+  refreshCiphertext Bytes?            @map("refresh_ciphertext")
+  refreshIv         Bytes?            @map("refresh_iv")
+  refreshAuthTag    Bytes?            @map("refresh_auth_tag")
+  keyVersion        Int               @default(1) @map("key_version")
+  connectedAt       DateTime          @map("connected_at") @db.Timestamptz(3)
+  /// connectedAt + 7 days: refresh tokens of an OAuth app in Testing mode stop working then.
+  expiresAt         DateTime          @map("expires_at") @db.Timestamptz(3)
+  /// Refreshed hourly and whenever Google refuses the token; the API recomputes it on every read.
+  tokenState        ChannelTokenState @default(connected) @map("token_state")
+  lastError         String?           @map("last_error") @db.VarChar(500)
+  /// Overrides Settings.dailyUploadCap for this channel when set.
+  dailyUploadCap    Int?              @map("daily_upload_cap")
+  /// False after a disconnect: the tokens are wiped and the row stays for the videos that used it.
+  active            Boolean           @default(true)
+  connectedById     String?           @map("connected_by_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  niche       Niche @relation(fields: [nicheId], references: [id], onDelete: Restrict)
+  connectedBy User? @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@unique([nicheId, language])
+  @@map("youtube_channels")
 }
