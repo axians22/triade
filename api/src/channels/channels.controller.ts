@@ -1,8 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
+import { parseCookies, sessionCookieName } from '../auth/cookies.js';
 import { AdminOnly, CurrentUser, Public, StaffOnly } from '../auth/decorators.js';
+import { SessionService } from '../auth/session.service.js';
+import { AppConfig } from '../config/app-config.service.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { languageSchema } from './channels.domain.js';
 import { ChannelsService } from './channels.service.js';
@@ -17,7 +20,11 @@ const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z
 @StaffOnly()
 @Controller('channels')
 export class ChannelsController {
-  constructor(private readonly channels: ChannelsService) {}
+  constructor(
+    private readonly channels: ChannelsService,
+    private readonly sessions: SessionService,
+    private readonly config: AppConfig,
+  ) {}
 
   /** Never returns tokens. */
   @Get()
@@ -25,12 +32,18 @@ export class ChannelsController {
     return this.channels.list();
   }
 
-  /** Google's redirect after the consent screen. Public, but nothing happens without a valid signed state. */
+  /**
+   * Google's redirect after the consent screen. Public so that a failure still lands on the panel with a reason, but
+   * nothing happens without a valid signed state and the session of the admin who started the flow (the session
+   * cookie is SameSite=Lax, so this top-level redirect carries it).
+   */
   @Public()
   @Get('oauth/callback')
-  async callback(@Query() query: Record<string, unknown>, @Res() res: Response): Promise<void> {
+  async callback(@Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
     const parsed = callbackQuery.safeParse(query);
-    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {});
+    const token = parseCookies(req.headers.cookie)[sessionCookieName(this.config.cookieSecure)];
+    const session = token ? await this.sessions.validate(token) : null;
+    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {}, session?.userId ?? null);
     res.redirect(302, target);
   }
 

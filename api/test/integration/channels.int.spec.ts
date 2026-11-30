@@ -48,8 +48,11 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     return new URL(res.body.url).searchParams.get('state')!;
   }
 
-  /** Google's redirect back to the callback (a top-level GET from the browser, no Origin). */
-  const callback = (params: Record<string, string>) => api().get('/api/channels/oauth/callback').query(params);
+  /** Google's redirect back to the callback (a top-level GET from the admin's browser: session cookie, no Origin). */
+  const callback = (params: Record<string, string>, cookie: string | null = admin) => {
+    const req = api().get('/api/channels/oauth/callback').query(params);
+    return cookie ? req.set('Cookie', cookie) : req;
+  };
   const loc = async (params: Record<string, string>) => (await callback(params)).headers.location;
 
   function grant(code: string, channel: { id: string; title: string } | null, refreshToken: string | undefined = `refresh-${code}`) {
@@ -133,6 +136,21 @@ describe('YouTube channel connection (real database, faked Google)', () => {
       expect(res.status).toBe(302);
       expect(res.headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=invalid_state');
     }
+    expect(google.tokenRequests).toHaveLength(0);
+    expect(await prisma.youtubeChannel.count()).toBe(0);
+  });
+
+  it('only the admin who started the connection can finish it, in their own signed-in browser', async () => {
+    grant('code-1', { id: 'UC_a', title: 'A' });
+    const state = await startConnect({ nicheId, language: 'en' });
+    const other = await loginAs(app, 'other-admin@example.com', 'admin');
+    for (const cookie of [null, mod, other]) {
+      expect((await callback({ code: 'code-1', state }, cookie)).headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=session_mismatch');
+    }
+    // Demoted after starting: the state no longer works.
+    const owner = await prisma.user.findFirstOrThrow({ where: { email: 'owner@example.com' } });
+    await prisma.user.update({ where: { id: owner.id }, data: { role: 'moderator' } });
+    expect((await callback({ code: 'code-1', state })).headers.location).toMatch(/reason=session_mismatch$/);
     expect(google.tokenRequests).toHaveLength(0);
     expect(await prisma.youtubeChannel.count()).toBe(0);
   });

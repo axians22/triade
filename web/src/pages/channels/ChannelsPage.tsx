@@ -11,6 +11,7 @@ const DAY_MS = 86_400_000;
 /** Why Google's round trip failed (?result=error&reason=..., api ChannelsService.completeConnection). */
 export const CONNECT_FAILURES: Record<string, string> = {
   invalid_state: 'The connection link expired or was changed. Start again with “Connect channel”.',
+  session_mismatch: 'Finish the connection in the same browser, signed in as the admin who started it. Start again with “Connect channel”.',
   denied: 'The Google consent was cancelled or denied.',
   google_error: 'Google refused the connection. Try again in a moment.',
   no_refresh_token: 'Google did not send a refresh token. Remove Tríade’s access in your Google account permissions, then connect again.',

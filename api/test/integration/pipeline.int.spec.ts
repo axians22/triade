@@ -91,7 +91,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     const connect = await send('post', '/api/channels/connect', { nicheId: niche.body.id, language: 'en' });
     expect(connect.status).toBe(200);
     const state = new URL(connect.body.url).searchParams.get('state')!;
-    const back = await api().get('/api/channels/oauth/callback').query({ code: 'code-1', state });
+    const back = await api().get('/api/channels/oauth/callback').query({ code: 'code-1', state }).set('Cookie', admin);
     expect(back.headers.location).toMatch(/\/channels\?result=connected$/);
     server.resetHandlers();
     const channels = await get('/api/channels', mod);

@@ -28,6 +28,7 @@ export interface ChannelView {
 /** Why a connection failed, shown by the panel (?result=error&reason=...). */
 export type ConnectFailure =
   | 'invalid_state'
+  | 'session_mismatch'
   | 'denied'
   | 'google_error'
   | 'no_refresh_token'
@@ -96,13 +97,18 @@ export class ChannelsService {
 
   /**
    * Finishes the OAuth flow (the callback): checks the state, exchanges the code, reads the channel and stores the
-   * tokens encrypted. Returns the panel URL to redirect to; never throws for a user-facing failure.
+   * tokens encrypted. The state is bound to the admin who started the flow: the callback must come from that admin's
+   * signed-in browser (`sessionUserId`), and they must still be an admin. A leaked consent URL is therefore useless to
+   * anyone else. Returns the panel URL to redirect to; never throws for a user-facing failure.
    */
-  async completeConnection(query: { code?: string; state?: string; error?: string }): Promise<string> {
+  async completeConnection(query: { code?: string; state?: string; error?: string }, sessionUserId: string | null): Promise<string> {
     const back = (result: 'connected' | 'error', reason?: ConnectFailure) =>
       `${this.config.publicUrl}/channels?result=${result}${reason ? `&reason=${reason}` : ''}`;
     const state = query.state ? verifyOAuthState(query.state, this.config.sessionSecret) : null;
     if (!state) return back('error', 'invalid_state');
+    if (sessionUserId !== state.userId) return back('error', 'session_mismatch');
+    const starter = await this.prisma.user.findUnique({ where: { id: state.userId }, select: { role: true } });
+    if (starter?.role !== 'admin') return back('error', 'session_mismatch');
     if (query.error || !query.code) return back('error', 'denied');
     try {
       const client = this.google.client();
