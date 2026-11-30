@@ -25,8 +25,21 @@ export class YoutubeUploadError extends Error {
   }
 }
 
-/** Reasons that mean "no more uploads today": wait for the quota reset. */
+/** Reasons that mean "no more uploads today": wait for the quota reset (uploadLimitExceeded comes as a 400). */
 const QUOTA_REASONS = new Set(['quotaExceeded', 'uploadLimitExceeded', 'dailyLimitExceeded']);
+/** Short-term rate limits (sent as 403): retry later. */
+const RATE_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded']);
+
+/** The kind of a failed YouTube answer, by its reason first and its status second. */
+export function classifyUploadError(status: number, reason: string): UploadErrorKind {
+  const clientError = status >= 400 && status < 500;
+  if (clientError && QUOTA_REASONS.has(reason)) return 'quota';
+  if (clientError && RATE_REASONS.has(reason)) return 'unavailable';
+  if (status === 401) return 'unauthorized';
+  if (status === 403) return 'forbidden';
+  if (clientError && status !== 408 && status !== 429) return 'rejected';
+  return 'unavailable';
+}
 
 async function errorOf(res: Response): Promise<YoutubeUploadError> {
   let reason = '';
@@ -38,11 +51,7 @@ async function errorOf(res: Response): Promise<YoutubeUploadError> {
   } catch {
     // Not JSON: keep the status.
   }
-  if (res.status === 403 && QUOTA_REASONS.has(reason)) return new YoutubeUploadError('quota', message);
-  if (res.status === 401) return new YoutubeUploadError('unauthorized', message);
-  if (res.status === 403) return new YoutubeUploadError('forbidden', message);
-  if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) return new YoutubeUploadError('rejected', message);
-  return new YoutubeUploadError('unavailable', message);
+  return new YoutubeUploadError(classifyUploadError(res.status, reason), message);
 }
 
 const transient = (status: number) => status >= 500 || status === 408 || status === 429;

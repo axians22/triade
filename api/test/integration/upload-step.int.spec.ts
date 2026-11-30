@@ -128,6 +128,18 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
     expect(v.jobs[0]!.runAfter.getTime()).toBe(nextPacificMidnight(before).getTime());
   });
 
+  it("the channel's own upload limit (400 uploadLimitExceeded) also waits for midnight Pacific", async () => {
+    yt.openReply = () =>
+      new Response(JSON.stringify({ error: { code: 400, message: 'The user has exceeded the number of videos they may upload.', errors: [{ reason: 'uploadLimitExceeded' }] } }), { status: 400 });
+    const id = await renderedVideo();
+    const before = new Date();
+    await worker.runOnce();
+    const v = await videoOf(id);
+    expect(v.state).toBe('UPLOADING');
+    expect(v.jobs[0]).toMatchObject({ status: 'PENDING', attempts: 0 });
+    expect(v.jobs[0]!.runAfter.getTime()).toBe(nextPacificMidnight(before).getTime());
+  });
+
   it('respects the daily upload cap of Settings, and the channel override', async () => {
     await app.get(SettingsService).update({ dailyUploadCap: 1 });
     await renderedVideo({ state: 'UPLOADED', uploadedAt: new Date(), youtubeVideoId: 'old' });
