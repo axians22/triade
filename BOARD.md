@@ -8,8 +8,7 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Parcial (bloqueado)
 
-- [ ] 4.13 · factory: MoneyPrinterTurbo 1.3.11 — código pronto; imagem nunca construída: a rede desta máquina corta o TLS com files.pythonhosted.org (também fora do Docker); construir no servidor do Coolify
-- [ ] 4.20 · Fumaça local e vídeo real — fumaça sem a factory feita (30/11); vídeo real depende da imagem e das credenciais do dono
+- [ ] 4.20 · Fumaça local e vídeo real — fumaça sem a factory feita (30/11); vídeo real depende só das credenciais do Google e das chaves (IA + Pexels)
 
 ## Feito
 
@@ -22,6 +21,7 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 - [x] 4.17 · Web: Channels e Niches (29/11)
 - [x] 4.16 · Web: Settings e Users (29/11)
 - [x] 4.15 · Web: login e código de instalação (29/11)
+- [x] 4.13 · factory: MoneyPrinterTurbo 1.3.11 — imagem construída, API com chave, voz Edge TTS gerada no container (30/11)
 - [x] 4.14 · Etapa upload privado (29/11)
 - [x] 4.12 · Etapa roteiro (IA + norte) (29/11)
 - [x] 4.11 · Vídeos + fila no Postgres (29/11)

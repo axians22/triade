@@ -113,6 +113,17 @@ accounts wait as "user" until promoted to moderator or admin.
    itself) until "Uploaded (private)", with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it.
 
+### Factory build fails at `pip install` with `SSLEOFError`
+
+Some home routers and ISPs answer `files.pythonhosted.org` (where PyPI serves its packages) with a filter address
+instead of PyPI's real servers, so every package download breaks during the TLS handshake. Check it with
+`getent ahostsv4 files.pythonhosted.org`: PyPI's addresses start with `151.101.`. If yours differs, change the DNS
+server of the machine or router (for example 1.1.1.1), or pin the name to a real address for this build only:
+
+```sh
+docker build --add-host files.pythonhosted.org:151.101.0.223 -t triade-factory:dev factory
+```
+
 ## Test
 
 ```sh
