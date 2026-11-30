@@ -108,6 +108,12 @@ describe('parseEnv', () => {
     expect(errorOf(envWith({ FACTORY_API_KEY: 'short' })).issues[0]!.variable).toBe('FACTORY_API_KEY');
   });
 
+  it('boots without the factory when compose leaves FACTORY_URL and FACTORY_API_KEY blank', () => {
+    const env = parseEnv(envWith({ FACTORY_URL: '', FACTORY_API_KEY: '', VIDEOS_DIR: '/data/videos', FACTORY_KEYS_FILE: '/data/factory/keys.json' }));
+    expect(env.FACTORY_URL).toBeUndefined();
+    expect(env.FACTORY_API_KEY).toBeUndefined();
+  });
+
   it('requires GOOGLE_CLIENT_SECRET with GOOGLE_CLIENT_ID only when the secret is set alone', () => {
     const err = errorOf(envWith({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: 'some-google-client-secret' }));
     expect(err.issues.map((i) => i.variable)).toContain('GOOGLE_CLIENT_ID');

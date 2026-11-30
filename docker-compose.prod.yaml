@@ -64,7 +64,8 @@ services:
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       WORKER_ENABLED: 'true'
       WORKER_POLL_MS: ${WORKER_POLL_MS:-5000}
-      FACTORY_URL: http://factory:8080
+      # Only with a key: a blank FACTORY_API_KEY leaves the factory unconfigured instead of stopping the API at boot.
+      FACTORY_URL: ${FACTORY_API_KEY:+http://factory:8080}
       FACTORY_API_KEY: ${FACTORY_API_KEY:-}
       VIDEOS_DIR: /data/videos
       FACTORY_KEYS_FILE: /data/factory/keys.json
