@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { z } from 'zod';
-import type { AuthUser } from '../auth/auth.types.js';
+import type { AuthenticatedRequest, AuthUser } from '../auth/auth.types.js';
 import { parseCookies, sessionCookieName } from '../auth/cookies.js';
 import { AdminOnly, CurrentUser, Public, StaffOnly } from '../auth/decorators.js';
 import { SessionService } from '../auth/session.service.js';
@@ -35,16 +35,23 @@ export class ChannelsController {
   /**
    * Google's redirect after the consent screen. Public so that a failure still lands on the panel with a reason, but
    * nothing happens without a valid signed state and the session of the admin who started the flow (the session
-   * cookie is SameSite=Lax, so this top-level redirect carries it).
+   * cookie is SameSite=Lax, so this top-level redirect carries it). In local mode the guard has set the local admin,
+   * who is the one who started the flow.
    */
   @Public()
   @Get('oauth/callback')
-  async callback(@Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
+  async callback(@Query() query: Record<string, unknown>, @Req() req: AuthenticatedRequest, @Res() res: Response): Promise<void> {
     const parsed = callbackQuery.safeParse(query);
+    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {}, await this.callerId(req));
+    res.redirect(302, target);
+  }
+
+  /** Who finishes the flow: the local admin in local mode, else the signed-in session's user (or nobody). */
+  private async callerId(req: AuthenticatedRequest): Promise<string | null> {
+    if (this.config.localMode) return req.user?.id ?? null;
     const token = parseCookies(req.headers.cookie)[sessionCookieName(this.config.cookieSecure)];
     const session = token ? await this.sessions.validate(token) : null;
-    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {}, session?.userId ?? null);
-    res.redirect(302, target);
+    return session?.userId ?? null;
   }
 
   @AdminOnly()

@@ -68,17 +68,29 @@ const outcome = (p: Promise<unknown>) => p.then(() => 'passed', (e: { code?: str
 
 describe('AuthGuard', () => {
   type Role = 'user' | 'moderator' | 'admin';
-  function guardFor(role: Role | null, meta: { isPublic?: boolean; adminOnly?: boolean; staffOnly?: boolean }, req: { method?: string; origin?: string } = {}) {
+  const LOCAL_ADMIN = { id: 'local', email: 'local@triade.local', name: 'Local admin', avatarUrl: null, role: 'admin' as const };
+
+  function guardFor(
+    role: Role | null,
+    meta: { isPublic?: boolean; adminOnly?: boolean; staffOnly?: boolean },
+    req: { method?: string; origin?: string } = {},
+    localMode = false,
+    seen: { user?: unknown } = {},
+  ) {
     const values: Record<string, boolean | undefined> = { [IS_PUBLIC]: meta.isPublic, [ADMIN_ONLY]: meta.adminOnly, [STAFF_ONLY]: meta.staffOnly };
     const reflector = { getAllAndOverride: (key: string) => values[key] };
-    const config = { appOrigins: ['http://localhost:5180'], cookieSecure: false };
+    const config = { appOrigins: ['http://localhost:5180'], cookieSecure: false, localMode };
     const user = role ? { id: 'u', email: 'a@example.com', name: null, avatarUrl: null, role } : null;
     const sessions = { validate: async () => (user ? { userId: user.id, renewedUntil: null } : null) };
     const users = { findById: async () => user };
-    const guard = new AuthGuard(reflector as never, config as never, sessions as never, users as never);
-    const request = { method: req.method ?? 'GET', headers: { cookie: user ? 'triade_session=t' : undefined, origin: req.origin } };
+    const localUser = { get: async () => LOCAL_ADMIN };
+    const guard = new AuthGuard(reflector as never, config as never, sessions as never, users as never, localUser as never);
+    const request: { method: string; headers: object; user?: unknown } = { method: req.method ?? 'GET', headers: { cookie: user ? 'triade_session=t' : undefined, origin: req.origin } };
     const ctx = { getType: () => 'http', getHandler: () => null, getClass: () => null, switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({}) }) };
-    return guard.canActivate(ctx as never);
+    return guard.canActivate(ctx as never).then((ok) => {
+      seen.user = request.user;
+      return ok;
+    });
   }
 
   it('no session is 401 on a protected route, and passes on a public one', async () => {
@@ -102,5 +114,21 @@ describe('AuthGuard', () => {
     expect(await outcome(guardFor(null, { isPublic: true }, { method: 'POST' }))).toBe('403 origin_not_allowed');
     expect(await outcome(guardFor(null, { isPublic: true }, { method: 'POST', origin: 'https://evil.example' }))).toBe('403 origin_not_allowed');
     expect(await outcome(guardFor(null, { isPublic: true }, { method: 'POST', origin: 'http://localhost:5180' }))).toBe('passed');
+  });
+
+  describe('local mode', () => {
+    it('needs no cookie: every request is the local admin, so every role decorator passes', async () => {
+      const seen: { user?: unknown } = {};
+      expect(await outcome(guardFor(null, { adminOnly: true }, {}, true, seen))).toBe('passed');
+      expect(seen.user).toMatchObject({ id: 'local', role: 'admin', isAdmin: true, isStaff: true });
+      expect(await outcome(guardFor(null, { staffOnly: true }, {}, true))).toBe('passed');
+      expect(await outcome(guardFor(null, {}, {}, true))).toBe('passed');
+    });
+
+    it('still refuses a mutating request without an allowed Origin', async () => {
+      expect(await outcome(guardFor(null, { adminOnly: true }, { method: 'POST' }, true))).toBe('403 origin_not_allowed');
+      expect(await outcome(guardFor(null, {}, { method: 'DELETE', origin: 'https://evil.example' }, true))).toBe('403 origin_not_allowed');
+      expect(await outcome(guardFor(null, { adminOnly: true }, { method: 'POST', origin: 'http://localhost:5180' }, true))).toBe('passed');
+    });
   });
 });

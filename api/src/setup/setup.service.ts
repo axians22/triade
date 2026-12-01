@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
+import { AppConfig } from '../config/app-config.service.js';
 import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { generateSetupCode, hashSetupCode, setupCodeMatches } from './setup-code.domain.js';
@@ -12,9 +13,14 @@ import { generateSetupCode, hashSetupCode, setupCodeMatches } from './setup-code
 export class SetupService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SetupService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: AppConfig,
+  ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    // Local mode has a built-in admin and no sign-in: no setup code at all (ADR 0014).
+    if (this.config.localMode) return;
     try {
       const code = await this.issueIfNoAdmin();
       if (code) {

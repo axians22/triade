@@ -7,6 +7,7 @@ import { UsersService } from '../users/users.service.js';
 import { type AuthenticatedRequest, toAuthUser } from './auth.types.js';
 import { parseCookies, sessionCookieName } from './cookies.js';
 import { ADMIN_ONLY, IS_PUBLIC, STAFF_ONLY } from './decorators.js';
+import { LocalUserService } from './local-user.service.js';
 import { SessionService } from './session.service.js';
 import { setSessionCookie } from './session-cookie.js';
 
@@ -17,7 +18,9 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * - state-changing methods must come from an origin in APP_ORIGINS (CSRF), public routes included;
  * - every route needs a valid session unless marked @Public();
  * - @AdminOnly() routes need an admin and @StaffOnly() an admin or a moderator, re-read from the database on
- *   every request, so a role change counts on the next request.
+ *   every request, so a role change counts on the next request;
+ * - in local mode (LOCAL_MODE, ADR 0014) no session is needed: every request is the built-in local admin, public
+ *   routes included. The Origin check above still applies.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -26,6 +29,7 @@ export class AuthGuard implements CanActivate {
     private readonly config: AppConfig,
     private readonly sessions: SessionService,
     private readonly users: UsersService,
+    private readonly localUser: LocalUserService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -35,6 +39,12 @@ export class AuthGuard implements CanActivate {
 
     if (UNSAFE_METHODS.has(req.method) && !this.originAllowed(req.headers.origin)) {
       throw AppException.forbidden(ErrorCode.ORIGIN_NOT_ALLOWED, 'Origin not allowed');
+    }
+
+    if (this.config.localMode) {
+      // An admin: every role decorator passes.
+      req.user = toAuthUser(await this.localUser.get());
+      return true;
     }
 
     const targets = [ctx.getHandler(), ctx.getClass()];

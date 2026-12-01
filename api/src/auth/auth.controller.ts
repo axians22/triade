@@ -32,7 +32,10 @@ export class AuthController {
     return { googleConfigured: clientId !== null, googleClientId: clientId, localMode: this.config.localMode };
   }
 
-  /** Any verified Google account may sign in; it starts as "user" (waiting for access) until an admin promotes it. */
+  /**
+   * Any verified Google account may sign in; it starts as "user" (waiting for access) until an admin promotes it.
+   * An e-mail listed in ADMIN_EMAILS is made admin on every sign-in (ADR 0014).
+   */
   @Public()
   @Post('google')
   @HttpCode(200)
@@ -41,17 +44,19 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const identity = await this.verifier.verify(body.credential);
-    const user = await this.users.upsertOnLogin(identity.email, identity.name, identity.avatarUrl ?? null);
+    const listedAdmin = this.config.adminEmails.includes(identity.email);
+    const user = await this.users.upsertOnLogin(identity.email, identity.name, identity.avatarUrl ?? null, listedAdmin);
     const { token, expiresAt } = await this.sessions.create(user.id);
     setSessionCookie(res, this.config.cookieSecure, token, expiresAt);
     return { user: toAuthUser(user) };
   }
 
-  /** Public so an expired session can still clear its cookie; the Origin check still applies. */
+  /** Public so an expired session can still clear its cookie; the Origin check still applies. A no-op in local mode. */
   @Public()
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response): Promise<void> {
+    if (this.config.localMode) return;
     const token = parseCookies(req.headers.cookie)[sessionCookieName(this.config.cookieSecure)];
     if (token) await this.sessions.revoke(token);
     clearSessionCookie(res, this.config.cookieSecure);

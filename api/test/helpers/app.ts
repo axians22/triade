@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DiscoveryModule } from '@nestjs/core';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
@@ -6,6 +7,7 @@ import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 import { GoogleTokenVerifier, type GoogleIdentity } from '../../src/auth/google-verifier.js';
 import { AppException, ErrorCode } from '../../src/common/errors/error-codes.js';
+import { AppConfig } from '../../src/config/app-config.service.js';
 import type { UserRole } from '../../src/generated/prisma/client.js';
 import { GoogleClientService } from '../../src/google/google-client.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
@@ -63,4 +65,21 @@ export async function loginAs(app: INestApplication, email: string, role: UserRo
  */
 export async function setGoogleClient(app: INestApplication): Promise<void> {
   await app.get(GoogleClientService).set(TEST_GOOGLE_CLIENT);
+}
+
+/**
+ * Boots with LOCAL_MODE and/or ADMIN_EMAILS changed (the environment is read once, when AppModule is imported).
+ * Pass the result as `customize` to createTestApp.
+ */
+export function withConfig(overrides: { localMode?: boolean; adminEmails?: string[] }) {
+  class TestConfig extends AppConfig {
+    override get localMode(): boolean {
+      return overrides.localMode ?? super.localMode;
+    }
+    override get adminEmails(): readonly string[] {
+      return overrides.adminEmails ?? super.adminEmails;
+    }
+  }
+  return (b: TestingModuleBuilder) =>
+    b.overrideProvider(AppConfig).useFactory({ factory: (cs: ConfigService) => new TestConfig(cs as never), inject: [ConfigService] });
 }

@@ -7,6 +7,7 @@ import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { AttemptLimiter } from '../common/rate-limit/attempt-limiter.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { GoogleClientService, googleClientInput } from '../google/google-client.service.js';
+import { AppConfig } from '../config/app-config.service.js';
 import { SetupService } from './setup.service.js';
 
 export const CLAIM_ATTEMPTS_PER_MINUTE = 5;
@@ -23,6 +24,7 @@ export class SetupController {
   constructor(
     private readonly setup: SetupService,
     private readonly googleClient: GoogleClientService,
+    private readonly config: AppConfig,
   ) {}
 
   /**
@@ -32,7 +34,7 @@ export class SetupController {
   @Public()
   @Get('status')
   async status() {
-    const setupRequired = !(await this.setup.adminExists());
+    const setupRequired = !this.config.localMode && !(await this.setup.adminExists());
     const googleConfigured = (await this.googleClient.clientId()) !== null;
     if (!setupRequired) return { setupRequired, googleConfigured };
     const { javascriptOrigins, redirectUri } = await this.googleClient.status();
