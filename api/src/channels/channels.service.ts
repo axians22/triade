@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import type { Credentials } from 'google-auth-library';
+import type { Credentials, OAuth2Client } from 'google-auth-library';
 import { DecryptionError, decryptSecret, encryptSecret } from '../common/crypto/aes-gcm.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { AppConfig } from '../config/app-config.service.js';
@@ -79,7 +79,7 @@ export class ChannelsService {
 
   /** The Google consent URL for a new channel of this niche and language. */
   async connectUrl(userId: string, input: { nicheId: string; language: string }): Promise<{ url: string }> {
-    const client = this.google.client();
+    const client = await this.google.client();
     if ((await this.prisma.niche.count({ where: { id: input.nicheId } })) === 0) throw AppException.notFound('Niche not found');
     const existing = await this.prisma.youtubeChannel.findUnique({ where: { nicheId_language: { nicheId: input.nicheId, language: input.language } } });
     if (existing?.active) throw channelExists();
@@ -88,7 +88,7 @@ export class ChannelsService {
 
   /** The Google consent URL to renew the tokens of a connected channel (weekly while the app is in Testing mode). */
   async reconnectUrl(userId: string, id: string): Promise<{ url: string }> {
-    const client = this.google.client();
+    const client = await this.google.client();
     const row = await this.prisma.youtubeChannel.findUnique({ where: { id } });
     if (!row) throw channelNotFound();
     const state = signOAuthState({ nicheId: row.nicheId, language: row.language, userId, channelId: row.id }, this.config.sessionSecret);
@@ -111,7 +111,7 @@ export class ChannelsService {
     if (starter?.role !== 'admin') return back('error', 'session_mismatch');
     if (query.error || !query.code) return back('error', 'denied');
     try {
-      const client = this.google.client();
+      const client = await this.google.client();
       let credentials: Credentials;
       try {
         credentials = (await client.getToken(query.code)).tokens;
@@ -201,7 +201,7 @@ export class ChannelsService {
     await this.prisma.youtubeChannel.update({ where: { id }, data: { tokenState: state, lastError: message.slice(0, 500) } });
   }
 
-  private consentUrl(client: ReturnType<GoogleOAuth['client']>, state: string): string {
+  private consentUrl(client: OAuth2Client, state: string): string {
     // offline + consent: Google returns a refresh token every time, also on a reconnect.
     return client.generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: [...YOUTUBE_SCOPES], state, include_granted_scopes: false });
   }

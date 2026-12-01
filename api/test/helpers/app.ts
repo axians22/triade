@@ -7,7 +7,9 @@ import { configureApp } from '../../src/app.setup.js';
 import { GoogleTokenVerifier, type GoogleIdentity } from '../../src/auth/google-verifier.js';
 import { AppException, ErrorCode } from '../../src/common/errors/error-codes.js';
 import type { UserRole } from '../../src/generated/prisma/client.js';
+import { GoogleClientService } from '../../src/google/google-client.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import { TEST_GOOGLE_CLIENT } from '../env.js';
 
 export const ORIGIN = 'http://localhost:5180';
 
@@ -53,4 +55,12 @@ export async function loginAs(app: INestApplication, email: string, role: UserRo
   const cookie = await loginCookie(app, email);
   await app.get(PrismaService).user.update({ where: { email }, data: { role } });
   return cookie;
+}
+
+/**
+ * Saves the test Google OAuth client, as an admin does in Settings. Call it after resetDatabase (which wipes the row
+ * behind the service's back): it also refreshes the service's cache.
+ */
+export async function setGoogleClient(app: INestApplication): Promise<void> {
+  await app.get(GoogleClientService).set(TEST_GOOGLE_CLIENT);
 }

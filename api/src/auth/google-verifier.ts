@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { gaxios, OAuth2Client } from 'google-auth-library';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
-import { AppConfig } from '../config/app-config.service.js';
+import { GoogleClientService } from '../google/google-client.service.js';
 
 export interface GoogleIdentity {
   email: string;
@@ -54,16 +54,16 @@ export function classifyGoogleError(err: unknown): string {
   return 'invalid';
 }
 
-/** Verifies Google ID tokens (audience, issuer, expiry, signature, email_verified). Overridden in tests. */
+/** Verifies Google ID tokens against the client saved in Settings (ADR 0014) (audience, issuer, expiry, signature, email_verified). Overridden in tests. */
 @Injectable()
 export class GoogleTokenVerifier {
   private readonly logger = new Logger(GoogleTokenVerifier.name);
   private readonly client = new OAuth2Client({ transporterOptions: { timeout: GOOGLE_TIMEOUT_MS } });
 
-  constructor(private readonly config: AppConfig) {}
+  constructor(private readonly googleClient: GoogleClientService) {}
 
   async verify(idToken: string): Promise<GoogleIdentity> {
-    const audience = this.config.googleClientId;
+    const audience = await this.googleClient.clientId();
     if (!audience) {
       throw new AppException(ErrorCode.GOOGLE_NOT_CONFIGURED, 'Google login is not configured', HttpStatus.SERVICE_UNAVAILABLE);
     }

@@ -6,7 +6,7 @@ import { ChannelsService } from '../../src/channels/channels.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { fakeGoogleState, googleHandlers, type FakeGoogleState } from '../fakes/google.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, loginAs, ORIGIN, setGoogleClient } from '../helpers/app.js';
 
 const server = setupServer();
 const DAY = 86_400_000;
@@ -26,6 +26,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   });
   beforeEach(async () => {
     await resetDatabase(prisma);
+    await setGoogleClient(app);
     google = fakeGoogleState();
     server.use(...googleHandlers(google));
     admin = await loginAs(app, 'owner@example.com', 'admin');

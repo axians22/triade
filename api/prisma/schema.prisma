@@ -82,6 +82,22 @@ model ApiKey {
   @@map("api_keys")
 }
 
+/// The Google OAuth client (ADR 0014): one row (id = 1), entered by the admin in the panel (or on the setup screen
+/// with the setup code). Used for Google Sign-In (ID token audience) and the YouTube channel OAuth. The secret is
+/// AES-256-GCM encrypted with TOKEN_ENCRYPTION_KEY; only its last 4 characters are ever shown.
+model GoogleClient {
+  id               Int      @id @default(1)
+  clientId         String   @map("client_id") @db.VarChar(300)
+  secretCiphertext Bytes    @map("secret_ciphertext")
+  secretIv         Bytes    @map("secret_iv")
+  secretAuthTag    Bytes    @map("secret_auth_tag")
+  keyVersion       Int      @map("key_version")
+  secretLast4      String   @map("secret_last4") @db.VarChar(4)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("google_client")
+}
+
 /// D3: how much a person approves before a video goes out.
 enum AutomationMode {
   auto

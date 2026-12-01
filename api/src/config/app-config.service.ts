@@ -61,13 +61,14 @@ export class AppConfig {
     return this.get('DATABASE_URL');
   }
 
-  get googleClientId(): string | undefined {
-    return this.get('GOOGLE_CLIENT_ID');
+  /** Local mode (ADR 0014): no sign-in; every request is the built-in local admin. Loopback only, never production. */
+  get localMode(): boolean {
+    return this.get('LOCAL_MODE');
   }
 
-  /** Never log it. */
-  get googleClientSecret(): string | undefined {
-    return this.get('GOOGLE_CLIENT_SECRET');
+  /** Lowercase e-mails that become admin when they sign in with Google (ADMIN_EMAILS); may be empty. */
+  get adminEmails(): readonly string[] {
+    return this.get('ADMIN_EMAILS');
   }
 
   /** The session cookie is Secure (and __Host- prefixed) in production, which always runs behind HTTPS. */

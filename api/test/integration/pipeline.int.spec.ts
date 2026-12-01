@@ -10,12 +10,13 @@ import { SettingsService } from '../../src/settings/settings.service.js';
 import { RenderStep } from '../../src/steps/render.step.js';
 import { type ResumableYoutubePublisher, YOUTUBE_PUBLISHER } from '../../src/youtube/youtube-publisher.js';
 import { resetDatabase } from '../db/reset.js';
-import { TEST_KEYS_FILE, TEST_VIDEOS_DIR } from '../env.js';
+import { TEST_GOOGLE_CLIENT, TEST_KEYS_FILE, TEST_VIDEOS_DIR } from '../env.js';
 import { factoryHandlers, fakeFactory, renderedFile } from '../fakes/factory.js';
 import { fakeGoogleState, googleHandlers } from '../fakes/google.js';
 import { fakeYoutube, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
 import { validNorth } from '../fixtures/north.js';
 import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { GoogleClientService } from '../../src/google/google-client.service.js';
 
 const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS = 'https://api.groq.com/openai/v1/models';
@@ -57,6 +58,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
   });
   beforeEach(async () => {
     await resetDatabase(prisma);
+    app.get(GoogleClientService).invalidate();
     app.get(SettingsService).invalidate();
     await rm(TEST_VIDEOS_DIR, { recursive: true, force: true });
     await rm(TEST_KEYS_FILE, { force: true });
@@ -75,7 +77,8 @@ describe('pipeline end to end (real database, every outside service faked)', () 
   const get = (path: string, cookie = admin) => api().get(path).set('Cookie', cookie);
 
   it('takes a typed theme to a private YouTube upload', async () => {
-    // Admin: keys (encrypted in the database), settings, niche + north.
+    // Admin: the Google OAuth client, keys (all encrypted in the database), settings, niche + north.
+    expect((await send('put', '/api/admin/google-client', TEST_GOOGLE_CLIENT)).status).toBe(200);
     expect((await send('put', '/api/admin/keys/groq', { key: 'gsk_test-groq-key-1234' })).status).toBe(200);
     expect((await send('put', '/api/admin/keys/pexels', { key: 'pexels-secret-key-1111' })).status).toBe(200);
     expect((await send('put', '/api/admin/settings', { aiProviderOrder: ['groq'], videoFormat: 'long', voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' })).status).toBe(200);

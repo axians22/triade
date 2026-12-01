@@ -54,6 +54,17 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+
+/** An origin or URL whose host is the loopback interface. */
+export function isLoopbackOrigin(value: string): boolean {
+  try {
+    return LOOPBACK_HOSTS.has(new URL(value).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Comma-separated list: trims, drops empty entries and duplicates. */
 function splitList(value: string): string[] {
   return [...new Set(value.split(',').map((item) => item.trim()).filter((item) => item !== ''))];
@@ -82,10 +93,17 @@ const envObject = z.object({
   /** Origins of the web panel; mutating requests from any other origin are refused (CSRF). */
   APP_ORIGINS: originList.optional(),
   DATABASE_URL: z.string().refine((v) => /^postgres(?:ql)?:\/\/.+/.test(v), 'must be a postgres:// or postgresql:// URL'),
-  /** Google Sign-In. Without it the login answers 503 google_not_configured. */
-  GOOGLE_CLIENT_ID: z.string().trim().min(8, 'must be a Google OAuth client id').max(300).optional(),
-  /** Needed for the YouTube channel OAuth (plan step 10); optional until then. Never log it. */
-  GOOGLE_CLIENT_SECRET: z.string().trim().min(8, 'must be a Google OAuth client secret').max(300).optional(),
+  /**
+   * Local mode (ADR 0014): no sign-in, every request is the built-in local admin. Only on loopback and never in
+   * production. The Google OAuth client is not configured here: the admin enters it in the panel (ADR 0014).
+   */
+  LOCAL_MODE: z.enum(['true', 'false'], 'must be true or false').transform((v) => v === 'true').default(false),
+  /** Google accounts (comma-separated e-mails) that become admin when they sign in. Optional. */
+  ADMIN_EMAILS: z
+    .string()
+    .transform((v) => splitList(v.toLowerCase()))
+    .refine((list) => list.every((email) => z.email().safeParse(email).success), 'must be a comma-separated list of e-mail addresses')
+    .optional(),
   /**
    * Public base URL of the panel (scheme://host[:port]): the YouTube OAuth redirect is
    * PUBLIC_URL/api/channels/oauth/callback. Required in production; defaults to the first APP_ORIGINS entry.
@@ -122,13 +140,21 @@ export const envSchema = envObject
     if ((env.FACTORY_URL === undefined) !== (env.FACTORY_API_KEY === undefined)) {
       ctx.addIssue({ code: 'custom', path: [env.FACTORY_URL === undefined ? 'FACTORY_URL' : 'FACTORY_API_KEY'], message: 'is required when FACTORY_URL or FACTORY_API_KEY is set' });
     }
-    if (env.GOOGLE_CLIENT_SECRET !== undefined && env.GOOGLE_CLIENT_ID === undefined) {
-      ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_ID'], message: 'is required when GOOGLE_CLIENT_SECRET is set' });
+    if (env.LOCAL_MODE) {
+      if (env.NODE_ENV === 'production') {
+        ctx.addIssue({ code: 'custom', path: ['LOCAL_MODE'], message: 'must not be true in production (NODE_ENV=production)' });
+      }
+      if (!(env.APP_ORIGINS ?? DEFAULT_DEV_ORIGINS).every(isLoopbackOrigin)) {
+        ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'must list only loopback origins (127.0.0.1, localhost, ::1) when LOCAL_MODE is true' });
+      }
+      if (env.PUBLIC_URL !== undefined && !isLoopbackOrigin(env.PUBLIC_URL)) {
+        ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'must be a loopback URL (127.0.0.1, localhost, ::1) when LOCAL_MODE is true' });
+      }
     }
   })
   .transform((env) => {
     const origins = env.APP_ORIGINS ?? [...DEFAULT_DEV_ORIGINS];
-    return { ...env, APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]!, WORKER_ENABLED: env.WORKER_ENABLED ?? env.NODE_ENV !== 'test' };
+    return { ...env, ADMIN_EMAILS: env.ADMIN_EMAILS ?? [], APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]!, WORKER_ENABLED: env.WORKER_ENABLED ?? env.NODE_ENV !== 'test' };
   });
 
 export type Env = z.output<typeof envSchema>;

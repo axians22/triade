@@ -15,7 +15,7 @@ import { resetDatabase } from '../db/reset.js';
 import { TEST_VIDEOS_DIR } from '../env.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
 import { fakeYoutube, type FakeYoutube, quotaExceeded, SESSION, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
-import { createTestApp } from '../helpers/app.js';
+import { createTestApp, setGoogleClient } from '../helpers/app.js';
 
 const server = setupServer();
 const KIB = 1024;
@@ -37,6 +37,7 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
   });
   beforeEach(async () => {
     await resetDatabase(prisma);
+    await setGoogleClient(app);
     app.get(SettingsService).invalidate();
     await rm(TEST_VIDEOS_DIR, { recursive: true, force: true });
     await mkdir(join(TEST_VIDEOS_DIR, 'task-1'), { recursive: true });

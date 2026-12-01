@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { AppConfig } from '../config/app-config.service.js';
+import { GoogleClientService } from '../google/google-client.service.js';
 import { UsersService } from '../users/users.service.js';
 import { type AuthenticatedRequest, type AuthUser, toAuthUser } from './auth.types.js';
 import { parseCookies, sessionCookieName } from './cookies.js';
@@ -20,13 +21,15 @@ export class AuthController {
     private readonly verifier: GoogleTokenVerifier,
     private readonly users: UsersService,
     private readonly sessions: SessionService,
+    private readonly googleClient: GoogleClientService,
   ) {}
 
-  /** Tells the login page whether Google Sign-In is configured (and its client id). */
+  /** Tells the panel whether Google Sign-In is configured (and its client id), and whether it runs in local mode. */
   @Public()
   @Get('config')
-  authConfig() {
-    return { googleConfigured: Boolean(this.config.googleClientId), googleClientId: this.config.googleClientId ?? null };
+  async authConfig() {
+    const clientId = await this.googleClient.clientId();
+    return { googleConfigured: clientId !== null, googleClientId: clientId, localMode: this.config.localMode };
   }
 
   /** Any verified Google account may sign in; it starts as "user" (waiting for access) until an admin promotes it. */

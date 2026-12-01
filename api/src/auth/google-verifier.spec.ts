@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { classifyGoogleError, GOOGLE_TIMEOUT_MS, GoogleTokenVerifier } from './google-verifier.js';
 
 const verifier = (fail: unknown) => {
-  const v = new GoogleTokenVerifier({ googleClientId: 'cid.apps.googleusercontent.com' } as never);
+  const v = new GoogleTokenVerifier({ clientId: async () => 'cid.apps.googleusercontent.com' } as never);
   (v as unknown as { client: { verifyIdToken: () => Promise<never> } }).client.verifyIdToken = () => Promise.reject(fail);
   return v;
 };
@@ -30,14 +30,14 @@ describe('GoogleTokenVerifier failures', () => {
   });
 
   it('the certificate request has a timeout (no hanging sign-in)', () => {
-    const v = new GoogleTokenVerifier({ googleClientId: 'cid' } as never);
+    const v = new GoogleTokenVerifier({ clientId: async () => 'cid' } as never);
     const transporter = (v as unknown as { client: { transporter: { defaults: { timeout?: number } } } }).client.transporter;
     expect(transporter.defaults.timeout).toBe(GOOGLE_TIMEOUT_MS);
   });
 });
 
 const withPayload = (payload: unknown) => {
-  const v = new GoogleTokenVerifier({ googleClientId: 'cid.apps.googleusercontent.com' } as never);
+  const v = new GoogleTokenVerifier({ clientId: async () => 'cid.apps.googleusercontent.com' } as never);
   (v as unknown as { client: { verifyIdToken: () => Promise<unknown> } }).client.verifyIdToken = async () => ({ getPayload: () => payload });
   return v;
 };
@@ -52,8 +52,19 @@ describe('GoogleTokenVerifier payload checks', () => {
     await expect(withPayload({ email: 'ana@example.com', email_verified: false }).verify('t')).rejects.toMatchObject({ code: 'invalid_google_token' });
   });
 
-  it('answers 503 google_not_configured without GOOGLE_CLIENT_ID', async () => {
-    const v = new GoogleTokenVerifier({ googleClientId: undefined } as never);
+  it('checks the audience against the client id saved in the database', async () => {
+    const v = new GoogleTokenVerifier({ clientId: async () => 'db-client.apps.googleusercontent.com' } as never);
+    let audience: unknown;
+    (v as unknown as { client: { verifyIdToken: (o: { audience: unknown }) => Promise<unknown> } }).client.verifyIdToken = async (o) => {
+      audience = o.audience;
+      return { getPayload: () => ({ email: 'ana@example.com', email_verified: true }) };
+    };
+    await v.verify('t');
+    expect(audience).toBe('db-client.apps.googleusercontent.com');
+  });
+
+  it('answers 503 google_not_configured without a Google client', async () => {
+    const v = new GoogleTokenVerifier({ clientId: async () => null } as never);
     await expect(v.verify('t')).rejects.toMatchObject({ code: 'google_not_configured', status: 503 });
   });
 });

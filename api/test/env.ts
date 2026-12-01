@@ -5,6 +5,9 @@ import { join } from 'node:path';
 export const TEST_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 export const TEST_SESSION_SECRET = 'test-session-secret-0123456789abcdef0123456789';
 
+/** The Google OAuth client the integration tests save in the database (the panel's job in real life). */
+export const TEST_GOOGLE_CLIENT = { clientId: 'test-client-id.apps.googleusercontent.com', clientSecret: 'test-client-secret' } as const;
+
 /** The fake factory (msw) and a throwaway videos volume for the RENDER tests. */
 export const TEST_FACTORY_URL = 'http://factory.test:8080';
 export const TEST_FACTORY_API_KEY = 'test-factory-api-key-0123456789abcdef';
@@ -25,8 +28,6 @@ export function validTestEnv(): Record<string, string> {
     LOG_LEVEL: 'error',
     APP_ORIGINS: 'http://127.0.0.1:5180,http://localhost:5180',
     DATABASE_URL: TEST_DATABASE_URL,
-    GOOGLE_CLIENT_ID: 'test-client-id.apps.googleusercontent.com',
-    GOOGLE_CLIENT_SECRET: 'test-client-secret',
     SESSION_SECRET: TEST_SESSION_SECRET,
     TOKEN_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
     FACTORY_URL: TEST_FACTORY_URL,

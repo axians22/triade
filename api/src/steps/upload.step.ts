@@ -171,7 +171,7 @@ export class UploadStep implements StepHandler, OnModuleInit {
       await this.channels.markTokenFailure(channelId, 'expired', 'The channel has no usable token; reconnect it');
       throw new PermanentStepError('token_expired', 'The channel has no usable token');
     }
-    const client = this.google.client();
+    const client = await this.google.client();
     client.setCredentials({ refresh_token: tokens.refreshToken, access_token: tokens.accessToken, expiry_date: tokens.accessExpiresAt?.getTime() ?? 1 });
     const saves: Promise<void>[] = [];
     client.on('tokens', (t: Credentials) => {

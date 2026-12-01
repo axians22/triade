@@ -61,15 +61,33 @@ describe('AppConfigModule', () => {
   });
 
   it('does not read .env files while testing', async () => {
-    setEnv({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined });
-    expect((await boot()).googleClientId).toBeUndefined();
+    setEnv({ LOCAL_MODE: undefined, ADMIN_EMAILS: undefined });
+    const config = await boot();
+    expect(config.localMode).toBe(false);
+    expect(config.adminEmails).toEqual([]);
   });
 
-  it('treats blank optional variables as unset (compose passes GOOGLE_CLIENT_ID= when .env leaves it empty)', async () => {
-    setEnv({ GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '  ', FACTORY_URL: '', FACTORY_API_KEY: '' });
+  it('treats blank optional variables as unset (compose passes FACTORY_API_KEY= when .env leaves it empty)', async () => {
+    setEnv({ LOCAL_MODE: '', ADMIN_EMAILS: '  ', FACTORY_URL: '', FACTORY_API_KEY: '' });
     const config = await boot();
-    expect(config.googleClientId).toBeUndefined();
-    expect(config.googleClientSecret).toBeUndefined();
+    expect(config.localMode).toBe(false);
     expect(config.factory).toBeNull();
+  });
+
+  it('boots with a leftover GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (ignored)', async () => {
+    setEnv({ GOOGLE_CLIENT_ID: 'old.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'old-secret' });
+    expect((await boot()).localMode).toBe(false);
+  });
+
+  it('exposes LOCAL_MODE and ADMIN_EMAILS', async () => {
+    setEnv({ NODE_ENV: 'development', LOCAL_MODE: 'true', ADMIN_EMAILS: 'Owner@Example.com' });
+    const config = await boot();
+    expect(config.localMode).toBe(true);
+    expect(config.adminEmails).toEqual(['owner@example.com']);
+  });
+
+  it('refuses to boot in local mode in production', async () => {
+    setEnv({ NODE_ENV: 'production', LOCAL_MODE: 'true', PUBLIC_URL: 'http://127.0.0.1:8180' });
+    await expect(boot()).rejects.toThrow(/LOCAL_MODE: must not be true in production/);
   });
 });

@@ -4,10 +4,11 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AdminOnly, IS_PUBLIC, StaffOnly } from '../../src/auth/decorators.js';
 import { hashToken } from '../../src/auth/session.service.js';
+import { GoogleClientService } from '../../src/google/google-client.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { SettingsService } from '../../src/settings/settings.service.js';
 import { resetDatabase } from '../db/reset.js';
-import { createTestApp, loginAs, loginCookie, ORIGIN } from '../helpers/app.js';
+import { createTestApp, loginAs, loginCookie, ORIGIN, setGoogleClient } from '../helpers/app.js';
 
 /** Test-only routes to check the role decorators through the real guard. */
 @Controller('probe')
@@ -36,6 +37,7 @@ describe('auth (real database)', () => {
 
   beforeEach(async () => {
     await resetDatabase(prisma);
+    await setGoogleClient(app);
     app.get(SettingsService).invalidate();
   });
 
@@ -48,7 +50,12 @@ describe('auth (real database)', () => {
   it('GET /api/auth/config is public', async () => {
     const res = await http().get('/api/auth/config');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ googleConfigured: true, googleClientId: 'test-client-id.apps.googleusercontent.com' });
+    expect(res.body).toEqual({ googleConfigured: true, googleClientId: 'test-client-id.apps.googleusercontent.com', localMode: false });
+  });
+
+  it('GET /api/auth/config reads the Google client from the database: not configured without one', async () => {
+    await app.get(GoogleClientService).remove();
+    expect((await http().get('/api/auth/config')).body).toEqual({ googleConfigured: false, googleClientId: null, localMode: false });
   });
 
   it('logs in any verified Google account as "user", sets a Lax httpOnly cookie and stores only the hash', async () => {
