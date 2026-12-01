@@ -3,6 +3,7 @@ import { AuthGate } from './auth/AuthGate.tsx';
 import { AuthProvider } from './auth/AuthContext.tsx';
 import { Layout } from './components/Layout.tsx';
 import { ChannelsPage } from './pages/channels/ChannelsPage.tsx';
+import { DiscoveryPage } from './pages/discovery/DiscoveryPage.tsx';
 import { NicheDetailPage } from './pages/niches/NicheDetailPage.tsx';
 import { NichesPage } from './pages/niches/NichesPage.tsx';
 import { NewVideoPage } from './pages/videos/NewVideoPage.tsx';
@@ -18,6 +19,7 @@ export function AppRoutes() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Navigate to="/videos" replace />} />
+          <Route path="discovery" element={<DiscoveryPage />} />
           <Route path="videos" element={<VideosPage />} />
           <Route path="videos/new" element={<NewVideoPage />} />
           <Route path="videos/:id" element={<VideoDetailPage />} />

@@ -12,6 +12,7 @@ export interface NavItem {
 
 /** The panel's sections, in menu order. */
 export const NAV: readonly NavItem[] = [
+  { to: '/discovery', label: 'Discovery' },
   { to: '/videos', label: 'Videos' },
   { to: '/videos/new', label: 'New video' },
   { to: '/channels', label: 'Channels' },
