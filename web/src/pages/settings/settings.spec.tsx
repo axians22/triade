@@ -38,6 +38,7 @@ describe('Settings page', () => {
 
     await userEvent.clear(min);
     await userEvent.type(min, '10');
+    await userEvent.click(screen.getByRole('tab', { name: 'AI' }));
     await userEvent.click(screen.getByRole('button', { name: 'Move Groq up' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
@@ -59,9 +60,25 @@ describe('Settings page', () => {
     expect(screen.getByText(/Some values are not valid/)).toBeInTheDocument();
   });
 
+  it('splits the settings into tabs and opens the tab of an invalid field', async () => {
+    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
+    renderApp('/settings?tab=discovery');
+    expect(await screen.findByRole('tab', { name: 'Discovery' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'Automation', 'AI', 'Discovery', 'Radar', 'API keys', 'Google']);
+    expect(screen.queryByRole('heading', { name: 'Video' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Video' }));
+    const min = screen.getByLabelText('Long video: minimum minutes');
+    await userEvent.clear(min);
+    await userEvent.type(min, '40');
+    await userEvent.click(screen.getByRole('tab', { name: 'Radar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Must not be more than the maximum.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Video/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('refuses a fallback-only provider first', async () => {
     mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: { ...SETTINGS, aiProviderOrder: ['gemini', 'nvidia'] } }, 'GET /admin/keys': { body: KEYS } });
-    renderApp('/settings');
+    renderApp('/settings?tab=ai');
     await userEvent.click(await screen.findByRole('button', { name: 'Remove Google Gemini' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText(/NVIDIA can only be a fallback/)).toBeInTheDocument();
@@ -95,7 +112,7 @@ describe('API keys', () => {
       'DELETE /admin/keys/:slot': { status: 204 },
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp('/settings');
+    renderApp('/settings?tab=keys');
     expect(await screen.findByText('Saved ••••1234')).toBeInTheDocument();
 
     const pexels = screen.getByRole('heading', { name: 'Pexels' }).closest('li')!;
@@ -122,7 +139,7 @@ describe('API keys', () => {
 
   it('disables Test key for a slot without a key and checks the Cloudflare form', async () => {
     mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
-    renderApp('/settings');
+    renderApp('/settings?tab=keys');
     const cf = (await screen.findByRole('heading', { name: 'Cloudflare Workers AI' })).closest('li')!;
     expect(within(cf).getByRole('button', { name: 'Test key' })).toBeDisabled();
     await userEvent.type(within(cf).getByLabelText('Cloudflare Workers AI key'), 'not-the-right-form');

@@ -21,7 +21,7 @@ describe('Settings › Google sign-in & YouTube', () => {
       'GET /admin/google-client': { body: NOT_SET },
       'PUT /admin/google-client': (req) => ({ body: { ...SAVED, clientId: (req.body as { clientId: string }).clientId } }),
     });
-    renderApp('/settings');
+    renderApp('/settings?tab=google');
     const box = await section();
     expect(await within(box).findByText('Not set')).toBeInTheDocument();
     const origins = within(box).getByRole('list', { name: 'Authorized JavaScript origins' });
@@ -55,7 +55,7 @@ describe('Settings › Google sign-in & YouTube', () => {
       'GET /admin/google-client': { body: SAVED },
       'DELETE /admin/google-client': { status: 204 },
     });
-    renderApp('/settings');
+    renderApp('/settings?tab=google');
     const box = await section();
     expect(await within(box).findByText('Saved: secret ••••9876')).toBeInTheDocument();
     expect(within(box).getByLabelText('Client ID')).toHaveValue('42-x.apps.googleusercontent.com');

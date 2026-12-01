@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
@@ -26,6 +27,28 @@ const FORMAT_LABELS: Record<string, string> = { long: 'Long', short: 'Short', lo
 const VOICE_LABELS: Record<string, string> = { kokoro: 'Kokoro (needs a Kokoro server)', edge: 'Edge TTS' };
 const MODE_LABELS: Record<string, string> = { auto: 'Automatic', suggest: 'Suggest (staff approves)', direct: 'Direct (staff types the theme)' };
 
+export const SETTINGS_TABS = [
+  { id: 'video', label: 'Video' },
+  { id: 'automation', label: 'Automation' },
+  { id: 'ai', label: 'AI' },
+  { id: 'discovery', label: 'Discovery' },
+  { id: 'radar', label: 'Radar' },
+  { id: 'keys', label: 'API keys' },
+  { id: 'google', label: 'Google' },
+] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
+
+/** The tab that holds a form field, so a validation error can point at it. */
+export function tabOfField(key: string): SettingsTab {
+  if (key.startsWith('discovery')) return 'discovery';
+  if (RADAR_NUMBER_FIELDS.some((f) => f.key === key)) return 'radar';
+  if (key === 'automationMode' || CADENCE_NUMBER_FIELDS.some((f) => f.key === key)) return 'automation';
+  if (key === 'aiProviderOrder' || AI_NUMBER_FIELDS.some((f) => f.key === key) || Object.values(MODEL_FIELDS).includes(key as keyof Settings)) return 'ai';
+  return 'video';
+}
+
+const FORM_TABS: ReadonlySet<SettingsTab> = new Set(['video', 'automation', 'ai', 'discovery', 'radar']);
+
 /**
  * Settings. Admins edit everything plus the API keys; moderators see and change only format, durations and voice
  * (PUT /api/settings/video).
@@ -40,6 +63,11 @@ export function SettingsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('tab');
+  const tab: SettingsTab = admin && SETTINGS_TABS.some((t) => t.id === requested) ? (requested as SettingsTab) : 'video';
+  const selectTab = (id: SettingsTab) => setParams(id === 'video' ? {} : { tab: id }, { replace: true });
+  const tabsWithErrors = new Set(Object.keys(errors).map(tabOfField));
 
   useEffect(() => {
     let cancelled = false;
@@ -68,8 +96,10 @@ export function SettingsPage() {
     setFormError(null);
     const found = validateDraft(draft, admin);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    const firstBad = Object.keys(found)[0];
+    if (firstBad !== undefined) {
       setFormError('Some values are not valid. Check the highlighted fields.');
+      if (!Object.keys(found).some((k) => tabOfField(k) === tab)) selectTab(tabOfField(firstBad));
       return;
     }
     setSaving(true);
@@ -80,6 +110,8 @@ export function SettingsPage() {
     } catch (err) {
       const fields = fieldErrors(err);
       setErrors(fields);
+      const badField = Object.keys(fields)[0];
+      if (badField !== undefined && !Object.keys(fields).some((k) => tabOfField(k) === tab)) selectTab(tabOfField(badField));
       setFormError(errorMessage(err));
     } finally {
       setSaving(false);
@@ -109,7 +141,27 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" description={admin ? 'Every setting of the factory. Changes apply to the next video.' : 'Moderators can change the video format, durations and voice.'} />
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      {admin && (
+        <div role="tablist" aria-label="Settings sections" className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+          {SETTINGS_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`settings-tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`settings-panel-${t.id}`}
+              onClick={() => selectTab(t.id)}
+              className={`relative min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-medium ${tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+            >
+              {t.label}
+              {tabsWithErrors.has(t.id) && <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle" aria-label="has errors" />}
+            </button>
+          ))}
+        </div>
+      )}
+      <form onSubmit={submit} noValidate className="flex flex-col gap-6" hidden={!FORM_TABS.has(tab)}>
+        <Panel id="video" active={tab}>
         <Card>
           <h2 className="text-lg font-semibold">Video</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -140,9 +192,11 @@ export function SettingsPage() {
             />
           </div>
         </Card>
+        </Panel>
 
         {admin && (
           <>
+            <Panel id="automation" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">Automation and cadence</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -157,7 +211,9 @@ export function SettingsPage() {
                 {CADENCE_NUMBER_FIELDS.map(num)}
               </div>
             </Card>
+            </Panel>
 
+            <Panel id="ai" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">AI for scripts</h2>
               <div className="mt-4 flex flex-col gap-6">
@@ -183,13 +239,17 @@ export function SettingsPage() {
                 </div>
               </div>
             </Card>
+            </Panel>
 
+            <Panel id="radar" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">Radar</h2>
               <p className="mt-1 text-sm text-muted">Used by the daily Radar of reference channels, in a later phase.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">{RADAR_NUMBER_FIELDS.map(num)}</div>
             </Card>
+            </Panel>
 
+            <Panel id="discovery" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">Discovery</h2>
               <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a niche from them.</p>
@@ -234,6 +294,7 @@ export function SettingsPage() {
                 </label>
               </div>
             </Card>
+            </Panel>
           </>
         )}
 
@@ -248,8 +309,25 @@ export function SettingsPage() {
         </div>
       </form>
 
-      {admin && <GoogleClientSection />}
-      {admin && <ApiKeysSection />}
+      {admin && (
+        <Panel id="google" active={tab}>
+          <GoogleClientSection />
+        </Panel>
+      )}
+      {admin && (
+        <Panel id="keys" active={tab}>
+          <ApiKeysSection />
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+/** A tab panel. Every panel stays mounted (one form, one Save), only the active one is shown. */
+function Panel({ id, active, children }: { id: SettingsTab; active: SettingsTab; children: ReactNode }) {
+  return (
+    <div role="tabpanel" id={`settings-panel-${id}`} aria-labelledby={`settings-tab-${id}`} hidden={id !== active}>
+      {children}
     </div>
   );
 }
