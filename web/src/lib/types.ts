@@ -77,7 +77,81 @@ export interface Settings extends VideoSettings {
   radarRatio: number;
   radarMaxReferenceSubscribers: number;
   radarCandidateTtlDays: number;
+  discoverySeeds: string[];
+  discoveryLanguages: DiscoveryLanguage[];
+  discoveryOutlierRatio: number;
+  discoveryWindowDays: number;
+  discoveryQuotaUnits: number;
+  discoveryWeekly: boolean;
   updatedAt: string;
+}
+
+export const DISCOVERY_LANGUAGES = ['en', 'pt', 'es'] as const;
+export type DiscoveryLanguage = (typeof DISCOVERY_LANGUAGES)[number];
+
+/** GET /api/discovery/runs. */
+export interface DiscoveryRun {
+  id: string;
+  status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
+  trigger: string;
+  startedAt: string;
+  finishedAt: string | null;
+  unitsUsed: number;
+  unitsBudget: number;
+  pairsPlanned: number;
+  pairsDone: number;
+  error: string | null;
+  note: string | null;
+  candidates: number;
+}
+
+export interface DiscoveryRuns {
+  latest: DiscoveryRun | null;
+  recent: DiscoveryRun[];
+}
+
+export interface OutlierVideo {
+  videoId: string;
+  title: string;
+  url: string;
+  views: number;
+  ratio: number;
+  channelId: string;
+  channelTitle: string;
+  channelUrl: string;
+  publishedAt: string;
+  durationSeconds: number;
+  thumbnail: string | null;
+}
+
+export interface NicheDraft {
+  nicheName: string;
+  summary: string;
+  format: 'long' | 'short';
+  north: { narrator: string; theme: string; promise: string; structure: string; tone: string; audience: string; forbidden: string[] };
+}
+
+export type CandidateStatus = 'NEW' | 'CREATED' | 'DISMISSED';
+
+/** GET /api/discovery/candidates. */
+export interface NicheCandidate {
+  id: string;
+  runId: string;
+  runStartedAt: string;
+  seed: string;
+  language: string;
+  score: number;
+  outlierCount: number;
+  outlierChannels: number;
+  medianRatio: number;
+  medianOutlierViews: number;
+  samples: OutlierVideo[];
+  draftStatus: string;
+  draftError: string | null;
+  draft: NicheDraft | null;
+  status: CandidateStatus;
+  createdNicheId: string | null;
+  createdAt: string;
 }
 
 export type KeySlot = AiProvider | 'pexels' | 'pixabay' | 'youtube';

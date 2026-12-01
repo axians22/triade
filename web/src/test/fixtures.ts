@@ -23,6 +23,12 @@ export const SETTINGS: Settings = {
   radarRatio: 3,
   radarMaxReferenceSubscribers: 100000,
   radarCandidateTtlDays: 14,
+  discoverySeeds: ['history', 'space'],
+  discoveryLanguages: ['en', 'pt', 'es'],
+  discoveryOutlierRatio: 3,
+  discoveryWindowDays: 30,
+  discoveryQuotaUnits: 3000,
+  discoveryWeekly: true,
   updatedAt: '2026-11-29T12:00:00.000Z',
 };
 

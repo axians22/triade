@@ -1,14 +1,16 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
+import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { AI_PROVIDERS, AUTOMATION_MODES, type Settings, VIDEO_FORMATS, type VideoSettings, VOICE_PROVIDERS } from '../../lib/types.ts';
+import { AI_PROVIDERS, AUTOMATION_MODES, DISCOVERY_LANGUAGES, type Settings, VIDEO_FORMATS, type VideoSettings, VOICE_PROVIDERS } from '../../lib/types.ts';
 import { ApiKeysSection } from './ApiKeysSection.tsx';
 import { GoogleClientSection } from './GoogleClientSection.tsx';
 import { ProviderOrderEditor } from './ProviderOrderEditor.tsx';
 import {
   AI_NUMBER_FIELDS,
   CADENCE_NUMBER_FIELDS,
+  DISCOVERY_LANGUAGE_LABELS,
+  DISCOVERY_NUMBER_FIELDS,
   type Draft,
   MODEL_FIELDS,
   type NumberField,
@@ -184,8 +186,53 @@ export function SettingsPage() {
 
             <Card>
               <h2 className="text-lg font-semibold">Radar</h2>
-              <p className="mt-1 text-sm text-muted">Used by outlier discovery in a later phase.</p>
+              <p className="mt-1 text-sm text-muted">Used by the daily Radar of reference channels, in a later phase.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">{RADAR_NUMBER_FIELDS.map(num)}</div>
+            </Card>
+
+            <Card>
+              <h2 className="text-lg font-semibold">Discovery</h2>
+              <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a niche from them.</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <TextArea
+                    label="Seed topics"
+                    name="discoverySeeds"
+                    rows={8}
+                    value={((draft.discoverySeeds as string[] | undefined) ?? []).join('\n')}
+                    onChange={(e) => set('discoverySeeds', e.target.value.split('\n'))}
+                    hint="One per line. Broad topics a faceless channel can cover."
+                    error={errors.discoverySeeds}
+                  />
+                </div>
+                <fieldset className="flex flex-col gap-2 sm:col-span-2">
+                  <legend className="text-sm font-medium">Languages</legend>
+                  <div className="flex flex-wrap gap-4">
+                    {DISCOVERY_LANGUAGES.map((l) => {
+                      const langs = (draft.discoveryLanguages as string[] | undefined) ?? [];
+                      return (
+                        <label key={l} className="flex min-h-10 items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            name="discoveryLanguages"
+                            value={l}
+                            checked={langs.includes(l)}
+                            onChange={(e) => set('discoveryLanguages', e.target.checked ? [...langs, l] : langs.filter((x) => x !== l))}
+                            className="size-4"
+                          />
+                          {DISCOVERY_LANGUAGE_LABELS[l]}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {errors.discoveryLanguages && <p className="text-xs font-medium text-danger">{errors.discoveryLanguages}</p>}
+                </fieldset>
+                {DISCOVERY_NUMBER_FIELDS.map(num)}
+                <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-2">
+                  <input type="checkbox" name="discoveryWeekly" checked={draft.discoveryWeekly === 'true'} onChange={(e) => set('discoveryWeekly', String(e.target.checked))} className="size-4" />
+                  Run Discovery every week (Mondays 06:00 UTC)
+                </label>
+              </div>
             </Card>
           </>
         )}

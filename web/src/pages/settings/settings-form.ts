@@ -1,4 +1,4 @@
-import { AI_PROVIDERS, type AiProvider, FALLBACK_ONLY_PROVIDERS, type Settings, type VideoSettings } from '../../lib/types.ts';
+import { AI_PROVIDERS, type AiProvider, DISCOVERY_LANGUAGES, FALLBACK_ONLY_PROVIDERS, type Settings, type VideoSettings } from '../../lib/types.ts';
 
 /** A number setting and its bounds (the same as api/src/settings/settings.schema.ts). */
 export interface NumberField {
@@ -33,6 +33,20 @@ export const RADAR_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'radarCandidateTtlDays', label: 'Candidate valid for (days)', min: 1, max: 365 },
 ];
 
+export const DISCOVERY_NUMBER_FIELDS: readonly NumberField[] = [
+  { key: 'discoveryOutlierRatio', label: 'Outlier ratio (views ÷ channel median)', min: 1.5, max: 100, decimal: true },
+  { key: 'discoveryWindowDays', label: 'Videos published in the last (days)', min: 1, max: 365 },
+  {
+    key: 'discoveryQuotaUnits',
+    label: 'YouTube quota units per run',
+    min: 200,
+    max: 9000,
+    hint: 'Each seed × language costs about 100 to 200 units. The project has 10,000 a day, shared with uploads (about 1,600 each).',
+  },
+];
+
+export const DISCOVERY_LANGUAGE_LABELS: Readonly<Record<string, string>> = { en: 'English (US)', pt: 'Portuguese (Brazil)', es: 'Spanish (Mexico)' };
+
 export const MODEL_FIELDS: Readonly<Record<AiProvider, keyof Settings>> = {
   gemini: 'geminiModel',
   groq: 'groqModel',
@@ -57,7 +71,7 @@ export const PROVIDER_LABELS: Readonly<Record<string, string>> = {
 };
 
 const VIDEO_KEYS = ['videoFormat', 'longMinMinutes', 'longMaxMinutes', 'voiceProvider', 'voiceName'] as const;
-const ADMIN_NUMBER_FIELDS = [...VIDEO_NUMBER_FIELDS, ...CADENCE_NUMBER_FIELDS, ...AI_NUMBER_FIELDS, ...RADAR_NUMBER_FIELDS];
+const ADMIN_NUMBER_FIELDS = [...VIDEO_NUMBER_FIELDS, ...CADENCE_NUMBER_FIELDS, ...AI_NUMBER_FIELDS, ...RADAR_NUMBER_FIELDS, ...DISCOVERY_NUMBER_FIELDS];
 const MODEL_ID = /^@?[A-Za-z0-9._:-]+(\/[A-Za-z0-9._:-]+)*$/;
 const VOICE_ID = /^[A-Za-z0-9._:-]+$/;
 
@@ -109,19 +123,39 @@ export function validateDraft(d: Draft, admin: boolean): Record<string, string> 
     const order = (d.aiProviderOrder as string[] | undefined) ?? [];
     if (order.length === 0) errors.aiProviderOrder = 'Keep at least one provider.';
     else if (FALLBACK_ONLY_PROVIDERS.includes(order[0] as AiProvider)) errors.aiProviderOrder = `${PROVIDER_LABELS[order[0]!]} can only be a fallback: put another provider first.`;
+    if (d.discoverySeeds !== undefined) {
+      const seeds = seedList(d.discoverySeeds);
+      const lower = seeds.map((s) => s.toLowerCase());
+      if (seeds.length === 0) errors.discoverySeeds = 'Keep at least one seed topic.';
+      else if (seeds.length > 50) errors.discoverySeeds = 'At most 50 seeds.';
+      else if (seeds.some((s) => s.length < 2 || s.length > 60 || /[<>{}]/.test(s))) errors.discoverySeeds = 'Each seed is a plain topic of 2 to 60 characters.';
+      else if (new Set(lower).size !== lower.length) errors.discoverySeeds = 'A seed is repeated.';
+    }
+    if (d.discoveryLanguages !== undefined && (d.discoveryLanguages as string[]).length === 0) errors.discoveryLanguages = 'Pick at least one language.';
   }
   return errors;
 }
 
+/** Seeds as typed in the text box (one per line), trimmed, empty lines dropped. */
+export function seedList(v: string | string[] | undefined): string[] {
+  const lines = Array.isArray(v) ? v : (v ?? '').split('\n');
+  return lines.map((s) => s.trim()).filter(Boolean);
+}
+
 /** The PUT body: every editable setting with numbers parsed (admin), or only the video settings. */
 export function toPayload(d: Draft, admin: boolean): Partial<Settings> | VideoSettings {
-  const keys = admin ? [...VIDEO_KEYS, 'automationMode', ...ADMIN_NUMBER_FIELDS.map((f) => f.key), ...Object.values(MODEL_FIELDS), 'aiProviderOrder'] : VIDEO_KEYS;
+  const keys = admin
+    ? [...VIDEO_KEYS, 'automationMode', ...ADMIN_NUMBER_FIELDS.map((f) => f.key), ...Object.values(MODEL_FIELDS), 'aiProviderOrder', 'discoverySeeds', 'discoveryLanguages', 'discoveryWeekly']
+    : VIDEO_KEYS;
   const numeric = new Set<string>(ADMIN_NUMBER_FIELDS.map((f) => f.key));
   const out: Record<string, unknown> = {};
   for (const k of new Set<string>(keys)) {
     const v = d[k];
     if (v === undefined) continue;
-    out[k] = Array.isArray(v) ? v : numeric.has(k) ? Number(v) : v.trim();
+    if (k === 'discoverySeeds') out[k] = seedList(v);
+    else if (k === 'discoveryLanguages') out[k] = DISCOVERY_LANGUAGES.filter((l) => (v as string[]).includes(l));
+    else if (k === 'discoveryWeekly') out[k] = v === 'true';
+    else out[k] = Array.isArray(v) ? v : numeric.has(k) ? Number(v) : v.trim();
   }
   return out as Partial<Settings>;
 }
