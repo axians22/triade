@@ -53,6 +53,7 @@ export const PROVIDER_LABELS: Readonly<Record<string, string>> = {
   cloudflare: 'Cloudflare Workers AI',
   pexels: 'Pexels',
   pixabay: 'Pixabay',
+  youtube: 'YouTube Data API',
 };
 
 const VIDEO_KEYS = ['videoFormat', 'longMinMinutes', 'longMaxMinutes', 'voiceProvider', 'voiceName'] as const;

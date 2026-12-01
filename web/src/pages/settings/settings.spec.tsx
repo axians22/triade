@@ -14,6 +14,7 @@ const KEYS = [
   { slot: 'cloudflare', kind: 'ai', configured: false, masked: null },
   { slot: 'pexels', kind: 'stock', configured: false, masked: null },
   { slot: 'pixabay', kind: 'stock', configured: false, masked: null },
+  { slot: 'youtube', kind: 'data', configured: false, masked: null },
 ];
 
 describe('Settings page', () => {
@@ -127,5 +128,7 @@ describe('API keys', () => {
     await userEvent.type(within(cf).getByLabelText('Cloudflare Workers AI key'), 'not-the-right-form');
     await userEvent.click(within(cf).getByRole('button', { name: 'Save' }));
     expect(within(cf).getByText(/account id/)).toBeInTheDocument();
+    const yt = screen.getByRole('heading', { name: 'YouTube Data API' }).closest('li')!;
+    expect(within(yt).getByLabelText('YouTube Data API key')).toBeInTheDocument();
   });
 });

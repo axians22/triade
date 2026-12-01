@@ -14,6 +14,7 @@ const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
 const GEMINI_CHAT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const PEXELS_SEARCH = 'https://api.pexels.com/v1/search';
 const PIXABAY_SEARCH = 'https://pixabay.com/api/';
+const YOUTUBE_VIDEOS = 'https://www.googleapis.com/youtube/v3/videos';
 
 const completion = (content: string) => ({
   id: 'c1', object: 'chat.completion', created: 1, model: 'm',
@@ -70,10 +71,11 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
     await putKey('pexels', 'pexels-secret-key-1111');
     const list = await api().get('/api/admin/keys').set('Cookie', admin);
     expect(list.status).toBe(200);
-    expect(list.body.map((k: { slot: string }) => k.slot)).toEqual(['gemini', 'groq', 'cerebras', 'openrouter', 'zai', 'nvidia', 'cloudflare', 'pexels', 'pixabay']);
+    expect(list.body.map((k: { slot: string }) => k.slot)).toEqual(['gemini', 'groq', 'cerebras', 'openrouter', 'zai', 'nvidia', 'cloudflare', 'pexels', 'pixabay', 'youtube']);
     expect(list.body).toContainEqual({ slot: 'groq', kind: 'ai', configured: true, masked: '••••9876' });
     expect(list.body).toContainEqual({ slot: 'pexels', kind: 'stock', configured: true, masked: '••••1111' });
     expect(list.body).toContainEqual({ slot: 'pixabay', kind: 'stock', configured: false, masked: null });
+    expect(list.body).toContainEqual({ slot: 'youtube', kind: 'data', configured: false, masked: null });
     expect(JSON.stringify(list.body)).not.toMatch(/secret/);
   });
 
@@ -147,6 +149,25 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
     expect((await testKey('pixabay')).body).toMatchObject({ ok: true });
     await putKey('pixabay', 'pixabay-other-key-4444');
     expect((await testKey('pixabay')).body).toMatchObject({ ok: false, code: 'key_invalid' });
+  });
+
+  it('tests the YouTube Data API key with one 1-unit videos.list: ok, rejected, out of quota', async () => {
+    expect((await testKey('youtube')).body).toMatchObject({ slot: 'youtube', ok: false, code: 'key_missing' });
+    await putKey('youtube', 'AIza-youtube-key-5555');
+    let reason = 'keyInvalid';
+    server.use(http.get(YOUTUBE_VIDEOS, ({ request: r }) => {
+      const q = new URL(r.url).searchParams;
+      if (q.get('chart') !== 'mostPopular' || q.get('maxResults') !== '1') return HttpResponse.json({}, { status: 500 });
+      if (q.get('key') === 'AIza-youtube-key-5555') return HttpResponse.json({ items: [{ id: 'v1' }] });
+      return HttpResponse.json({ error: { code: 403, errors: [{ reason }] } }, { status: reason === 'keyInvalid' ? 400 : 403 });
+    }));
+    expect((await testKey('youtube')).body).toMatchObject({ ok: true });
+    await putKey('youtube', 'AIza-other-key-6666');
+    expect((await testKey('youtube')).body).toMatchObject({ ok: false, code: 'key_invalid' });
+    reason = 'quotaExceeded';
+    expect((await testKey('youtube')).body).toMatchObject({ ok: false, code: 'rate_limited' });
+    reason = 'accessNotConfigured';
+    expect((await testKey('youtube')).body).toMatchObject({ ok: false, code: 'key_invalid' });
   });
 
   it('lists a provider models with the saved key', async () => {

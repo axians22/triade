@@ -135,12 +135,12 @@ export function ApiKeysSection() {
   const replace = (slot: KeySlot, next: KeyStatus | null) =>
     setKeys((list) => list?.map((k) => (k.slot === slot ? (next ?? { slot, kind: k.kind, configured: false, masked: null }) : k)) ?? list);
 
-  const group = (kind: 'ai' | 'stock') => keys?.filter((k) => k.kind === kind) ?? [];
+  const group = (kind: KeyStatus['kind']) => keys?.filter((k) => k.kind === kind) ?? [];
 
   return (
     <Card>
       <h2 className="text-lg font-semibold">API keys</h2>
-      <p className="mt-1 text-sm text-muted">Keys are stored encrypted and never shown again; only the last 4 characters are. Pexels is needed to render videos; Pixabay is optional.</p>
+      <p className="mt-1 text-sm text-muted">Keys are stored encrypted and never shown again; only the last 4 characters are. Pexels is needed to render videos; Pixabay is optional. The YouTube Data API key is used by Discovery.</p>
       {error && (
         <div className="mt-4">
           <Notice tone="danger">{error}</Notice>
@@ -156,6 +156,16 @@ export function ApiKeysSection() {
           <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-muted">Stock footage</h3>
           <ul>
             {group('stock').map((k) => (
+              <KeyRow key={k.slot} status={k} onChanged={(s) => replace(k.slot, s)} />
+            ))}
+          </ul>
+          <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-muted">YouTube data (Discovery)</h3>
+          <p className="mt-1 text-xs text-muted">
+            An API key from your Google Cloud project (APIs &amp; Services › Credentials › Create credentials › API key), restricted to YouTube Data API v3. Testing it spends 1 of the
+            10,000 daily quota units.
+          </p>
+          <ul>
+            {group('data').map((k) => (
               <KeyRow key={k.slot} status={k} onChanged={(s) => replace(k.slot, s)} />
             ))}
           </ul>

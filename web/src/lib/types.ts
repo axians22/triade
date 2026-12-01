@@ -80,11 +80,11 @@ export interface Settings extends VideoSettings {
   updatedAt: string;
 }
 
-export type KeySlot = AiProvider | 'pexels' | 'pixabay';
+export type KeySlot = AiProvider | 'pexels' | 'pixabay' | 'youtube';
 
 export interface KeyStatus {
   slot: KeySlot;
-  kind: 'ai' | 'stock';
+  kind: 'ai' | 'stock' | 'data';
   configured: boolean;
   masked: string | null;
   unreadable?: boolean;

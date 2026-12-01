@@ -2,11 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DecryptionError, decryptSecret, encryptSecret, last4, maskSecret } from '../common/crypto/aes-gcm.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { isAiSlot, KEY_SLOTS, type KeySlot } from './key-slots.js';
+import { KEY_SLOTS, type KeyKind, type KeySlot, kindOf } from './key-slots.js';
 
 export interface KeyStatus {
   slot: KeySlot;
-  kind: 'ai' | 'stock';
+  kind: KeyKind;
   configured: boolean;
   /** "••••1234", or null when there is no key. The key itself never leaves the server. */
   masked: string | null;
@@ -17,7 +17,7 @@ export interface KeyStatus {
 /** The associated data binding a ciphertext to its slot: a row copied to another slot fails to decrypt. */
 const aadOf = (slot: KeySlot) => `api-key:${slot}`;
 
-/** Third-party API keys, encrypted at rest (AES-256-GCM) and entered only in the admin page. Never logged. */
+/** Third-party API keys (AI providers, stock footage, YouTube Data API), encrypted at rest (AES-256-GCM) and entered only in the admin page. Never logged. */
 @Injectable()
 export class ApiKeysService {
   private readonly logger = new Logger(ApiKeysService.name);
@@ -74,8 +74,4 @@ export class ApiKeysService {
       }),
     );
   }
-}
-
-function kindOf(slot: KeySlot): 'ai' | 'stock' {
-  return isAiSlot(slot) ? 'ai' : 'stock';
 }
