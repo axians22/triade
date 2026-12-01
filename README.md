@@ -35,7 +35,8 @@ Roles: **user** (signed in, waiting for access), **moderator** (videos; format, 
 
 - Docker with Compose v2
 - Node.js 24.15 or newer (only to run the API, the web panel or the tests on the host)
-- A Google Cloud project with an OAuth client ("Web application") and the **YouTube Data API v3** enabled
+- A Google Cloud project with an OAuth client ("Web application") and the **YouTube Data API v3** enabled (needed to
+  connect YouTube channels, and for Google sign-in in production; entered in the panel, not in `.env`)
 - Free keys entered later in the panel: at least one AI provider (Gemini, Groq, Cerebras, OpenRouter...) and Pexels
 
 ## Install
@@ -46,14 +47,22 @@ cp .env.example .env
 openssl rand -base64 48   # SESSION_SECRET
 openssl rand -base64 32   # TOKEN_ENCRYPTION_KEY
 openssl rand -hex 32      # FACTORY_API_KEY
-# and GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET from Google Cloud.
+# Keep LOCAL_MODE=true for local use (no sign-in); ADMIN_EMAILS is optional.
 mkdir -p data/videos data/factory   # shared folders, owned by your user (uid 1000 in the containers)
 ```
 
-In Google Cloud > APIs & Services > Credentials, on the OAuth client:
+**Local mode** (`LOCAL_MODE=true`, the default of `docker-compose.yaml`): there is no sign-in. Open
+http://127.0.0.1:8180 and you are the built-in local admin (its e-mail is the first `ADMIN_EMAILS` entry, or
+`local@triade.local`). The API refuses to start in local mode under `NODE_ENV=production` or with any `APP_ORIGINS` /
+`PUBLIC_URL` host that is not loopback (127.0.0.1, localhost, ::1). Writes still need the panel's Origin.
 
-- **Authorized JavaScript origins:** the panel origin(s): `http://127.0.0.1:8180` (compose), `http://127.0.0.1:5180`
-  (Vite dev server), and `https://<your domain>` in production.
+**The Google OAuth client** is not in `.env`: an admin enters the client id and secret in **Settings > Google
+sign-in & YouTube** (stored encrypted with `TOKEN_ENCRYPTION_KEY`). It is needed to connect YouTube channels (also in
+local mode) and for Google sign-in. That section shows what to register in Google Cloud > APIs & Services >
+Credentials, on the OAuth client:
+
+- **Authorized JavaScript origins:** the panel origin(s) (`APP_ORIGINS`): `http://127.0.0.1:8180` (compose),
+  `http://127.0.0.1:5180` (Vite dev server), and `https://<your domain>` in production.
 - **Authorized redirect URIs:** `PUBLIC_URL/api/channels/oauth/callback`, e.g.
   `http://127.0.0.1:8180/api/channels/oauth/callback`.
 - OAuth consent screen: while the app is in **Testing** mode, add the Google accounts that will sign in and own the
@@ -86,30 +95,38 @@ Do not run the API on the host and the `api` container at the same time: both us
 
 Local ports (loopback only): web 8180, Vite dev server 5180, api 3340, Postgres 5440, factory 8191.
 
-## First admin (setup code)
+## First admin
 
-There is no admin email in the configuration. While no admin exists, the API prints a one-time code in its log when it
-starts:
+**Local mode:** nothing to do; you are the local admin as soon as you open http://127.0.0.1:8180.
+
+**With sign-in (production, or `LOCAL_MODE=false`):** a Google account listed in `ADMIN_EMAILS` becomes admin when it
+signs in. Without it, while no admin exists, the API prints a one-time code in its log when it starts:
 
 ```sh
 docker compose logs api | grep "First-admin setup code"
 ```
 
-Open the panel, sign in with Google, and enter the code on the "Become the first admin" screen. The code works once
-(5 attempts a minute). Lost it? Restart the API to get a new one. After that, admins give roles in **Users**: new
-accounts wait as "user" until promoted to moderator or admin.
+1. Open the panel. With no Google client yet, the setup screen asks for the setup code, the Google client id and
+   secret, and shows the origins and redirect URI to register in Google Cloud. Saving checks the code without using it
+   up.
+2. The "Sign in with Google" button appears: sign in, then enter the same code on the "Become the first admin" screen.
+
+The code is used up when it is claimed (5 attempts a minute per IP). Lost it? Restart the API to get a new one. After
+that, admins give roles in **Users**: new accounts wait as "user" until promoted to moderator or admin.
 
 ## Make the first video
 
-1. **Settings > API keys** (admin): add a key for at least one AI provider and for **Pexels**, and press "Test key".
+1. **Settings > Google sign-in & YouTube** (admin): enter the Google OAuth client id and secret, and register the
+   origins and redirect URI it shows in Google Cloud (see Install).
+2. **Settings > API keys** (admin): add a key for at least one AI provider and for **Pexels**, and press "Test key".
    Settings > AI for scripts sets the provider order and models.
-2. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
+3. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
-3. **Niches:** create a niche and write its north. Every edit is saved as a new version; a video keeps the version
+4. **Niches:** create a niche and write its north. Every edit is saved as a new version; a video keeps the version
    current when it was created.
-4. **Channels > Connect a channel** (admin): pick the niche and the language, sign in to Google with the account that
+5. **Channels > Connect a channel** (admin): pick the niche and the language, sign in to Google with the account that
    owns the YouTube channel and allow access. Back in the panel the channel shows "Connected" and its expiry.
-5. **New video:** pick the channel, type the theme and how it should be. **Videos** follows it (the list refreshes by
+6. **New video:** pick the channel, type the theme and how it should be. **Videos** follows it (the list refreshes by
    itself) until "Uploaded (private)", with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it.
 
@@ -146,14 +163,17 @@ All variables are documented in [`.env.example`](.env.example). In short:
 |---|---|
 | `DATABASE_URL` | Postgres connection |
 | `APP_ORIGINS`, `PUBLIC_URL` | Panel origin(s) allowed to call the API; public URL used for the OAuth redirect |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in and the YouTube channel connection |
+| `LOCAL_MODE` | No sign-in, every request is the local admin (loopback only, never production; default `true` in `docker-compose.yaml`) |
+| `ADMIN_EMAILS` | Optional: Google accounts that become admin when they sign in (the first one is also the local admin) |
 | `SESSION_SECRET` | HMAC secret (OAuth state, rate limits) |
 | `TOKEN_ENCRYPTION_KEY` | AES-256-GCM key for the YouTube tokens and the API keys stored in the database |
 | `FACTORY_URL`, `FACTORY_API_KEY` | The video factory and its shared secret |
 | `VIDEOS_DIR`, `FACTORY_KEYS_FILE` | The shared videos folder and the stock-footage keys file |
 | `WORKER_ENABLED`, `WORKER_POLL_MS` | The in-process video queue worker |
 
-Third-party keys (AI providers, Pexels, Pixabay) are never in the environment: an admin enters them in the panel.
+Third-party keys (AI providers, Pexels, Pixabay) and the Google OAuth client are never in the environment: an admin
+enters them in the panel (Settings), stored encrypted. A leftover `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in the
+environment is ignored.
 
 ## Deploy on Coolify
 
@@ -161,13 +181,14 @@ Third-party keys (AI providers, Pexels, Pixabay) are never in the environment: a
    `docker-compose.prod.yaml`.
 2. Give a domain only to the **web** service, port 8080 (e.g. `https://triade.<ip>.sslip.io`). The api, the
    database and the factory have no public port.
-3. Set the variables (runtime only; do not set `NODE_ENV`): `POSTGRES_PASSWORD`, `APP_ORIGINS` and `PUBLIC_URL`
-   (both `https://<your domain>`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`,
-   `TOKEN_ENCRYPTION_KEY` and `FACTORY_API_KEY`.
+3. Set the variables (runtime only; do not set `NODE_ENV`, never set `LOCAL_MODE`): `POSTGRES_PASSWORD`,
+   `APP_ORIGINS` and `PUBLIC_URL` (both `https://<your domain>`), `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`,
+   `FACTORY_API_KEY` and, optionally, `ADMIN_EMAILS`.
 4. In Google Cloud add `https://<your domain>` as an authorized JavaScript origin and
    `https://<your domain>/api/channels/oauth/callback` as an authorized redirect URI.
 5. Deploy. The `migrate` service applies the migrations and the seed before the API starts. Read the setup code in
-   the api logs and claim it as above.
+   the api logs, open the panel and save the Google client with it on the setup screen, then sign in with Google and
+   claim the code (or sign in with an `ADMIN_EMAILS` account), as in "First admin".
 
 The API refuses to start with a missing or invalid variable and names it in the log (never the value).
 

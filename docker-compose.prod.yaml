@@ -10,8 +10,10 @@
 #   FACTORY_API_KEY.
 # - Don't set NODE_ENV in Coolify: it is fixed below for the api and must not reach the build.
 # - Named volumes instead of the ./data bind mounts.
-# Set in Coolify: POSTGRES_PASSWORD, APP_ORIGINS and PUBLIC_URL (both https://<your domain>), GOOGLE_CLIENT_ID,
-# GOOGLE_CLIENT_SECRET, SESSION_SECRET, TOKEN_ENCRYPTION_KEY, FACTORY_API_KEY. See README.md, "Deploy on Coolify".
+# - LOCAL_MODE (no sign-in) is never passed to the api here; the API also refuses it under NODE_ENV=production.
+# Set in Coolify: POSTGRES_PASSWORD, APP_ORIGINS and PUBLIC_URL (both https://<your domain>), SESSION_SECRET,
+# TOKEN_ENCRYPTION_KEY, FACTORY_API_KEY and optionally ADMIN_EMAILS. The Google OAuth client is not an environment
+# variable: it is entered on the setup screen (with the setup code) or in Settings. See README.md, "Deploy on Coolify".
 
 x-database-url: &database-url postgresql://${POSTGRES_USER:-triade}:${POSTGRES_PASSWORD:-}@db:5432/${POSTGRES_DB:-triade}
 
@@ -58,8 +60,8 @@ services:
       # PUBLIC_URL/api/channels/oauth/callback.
       APP_ORIGINS: ${APP_ORIGINS:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Optional: Google accounts that become admin when they sign in (comma-separated). LOCAL_MODE is never set here.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       WORKER_ENABLED: 'true'

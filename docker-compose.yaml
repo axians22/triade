@@ -5,6 +5,7 @@
 #                                             (npm run start:dev in api/, npm run dev in web/)
 # Every port is published on loopback only: web 8180, api 3340, db 5440, factory 8191.
 # Secrets come from .env (copy .env.example): this file interpolates them, and nothing secret has a default here.
+# The Google OAuth client is not in the environment: it is set in the panel (Settings > Google sign-in & YouTube).
 # The Postgres password below is a DEV-ONLY default so a fresh clone starts; never reuse it elsewhere.
 name: triade
 
@@ -62,8 +63,11 @@ services:
       APP_ORIGINS: http://127.0.0.1:8180,http://localhost:8180,http://127.0.0.1:5180,http://localhost:5180
       # The YouTube OAuth redirect URI to register in Google Cloud: http://127.0.0.1:8180/api/channels/oauth/callback
       PUBLIC_URL: http://127.0.0.1:8180
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Local mode (ADR 0014): no sign-in, every request is the built-in local admin. On by default here, where every
+      # port is on loopback; set LOCAL_MODE=false in .env to test Google sign-in and the setup code.
+      LOCAL_MODE: ${LOCAL_MODE:-true}
+      # Google accounts that become admin when they sign in (comma-separated); the first one is also the local admin.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       WORKER_ENABLED: 'true'
