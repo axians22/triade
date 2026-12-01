@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
+import { languageSchema } from '../channels/channels.domain.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { nicheNameSchema, northSchema, type NorthInput, slugSchema } from './niches.domain.js';
 import { NichesService } from './niches.service.js';
@@ -12,6 +13,7 @@ const createBody = z.strictObject({ name: nicheNameSchema, slug: slugSchema.opti
 const patchBody = z
   .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional() })
   .refine((b) => b.name !== undefined || b.slug !== undefined, 'give a name or a slug');
+const channelNamesBody = z.strictObject({ language: languageSchema });
 
 /** Niches and their north: staff read, admins write (docs/08-aplicacao.md section 3). */
 @StaffOnly()
@@ -57,6 +59,14 @@ export class NichesController {
   @Put(':id/north')
   saveNorth(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Body(new ZodValidationPipe(northSchema)) north: NorthInput) {
     return this.niches.saveNorth(actor.id, id, north);
+  }
+
+  /** Asks the AI for channel names in one language and keeps them on the niche (ADR 0016). */
+  @AdminOnly()
+  @Post(':id/channel-names')
+  @HttpCode(200)
+  suggestChannelNames(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Body(new ZodValidationPipe(channelNamesBody)) body: z.output<typeof channelNamesBody>) {
+    return this.niches.suggestChannelNames(actor.id, id, body.language);
   }
 
   @AdminOnly()

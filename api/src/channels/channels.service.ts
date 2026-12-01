@@ -3,9 +3,11 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { Credentials, OAuth2Client } from 'google-auth-library';
 import { DecryptionError, decryptSecret, encryptSecret } from '../common/crypto/aes-gcm.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
+import { AiService } from '../ai/ai.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { type ChannelIdentity, identityInput, identityInstructions, identitySchema, type IdentityInput, parseIdentity } from './channel-identity.js';
 import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
@@ -22,6 +24,12 @@ export interface ChannelView {
   tokenState: ChannelTokenState;
   lastError: string | null;
   dailyUploadCap: number | null;
+  /** Tagline, about, sign-off and colours (ADR 0018); null until an admin creates it. */
+  identity: ChannelIdentity | null;
+  /** The Edge TTS voice of this channel; null uses the one in Settings. */
+  voiceName: string | null;
+  /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
+  publicSlug: string | null;
   active: boolean;
 }
 
@@ -61,6 +69,7 @@ export class ChannelsService {
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
     private readonly google: GoogleOAuth,
+    private readonly ai: AiService,
   ) {}
 
   async list(now = new Date()): Promise<ChannelView[]> {
@@ -143,8 +152,36 @@ export class ChannelsService {
     }
   }
 
-  async update(id: string, patch: { dailyUploadCap: number | null }): Promise<ChannelView> {
-    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: patch });
+  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null }): Promise<ChannelView> {
+    try {
+      const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: patch });
+      if (n.count === 0) throw channelNotFound();
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new AppException(ErrorCode.CONFLICT, 'Another channel already uses this address', HttpStatus.CONFLICT);
+      }
+      throw err;
+    }
+    return this.get(id);
+  }
+
+  /**
+   * Asks the free AI for the channel identity from its name and its niche's current north, and stores it in place of
+   * the previous one. An AI failure leaves what was stored.
+   */
+  async createIdentity(actorId: string, id: string): Promise<ChannelView> {
+    const channel = await this.prisma.youtubeChannel.findUnique({ where: { id } });
+    if (!channel) throw channelNotFound();
+    const north = await this.prisma.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
+    const res = await this.ai.generateJson(identitySchema, { instructions: identityInstructions(channel.language), input: identityInput(channel, north), name: 'channel_identity', maxOutputTokens: 1500 });
+    this.logger.log(`Identity of channel ${id} written via ${res.provider} for ${actorId}`);
+    return this.saveIdentity(id, res.output);
+  }
+
+  /** Stores the identity an admin edited. */
+  async saveIdentity(id: string, identity: IdentityInput): Promise<ChannelView> {
+    const stored: ChannelIdentity = { ...identity, createdAt: new Date().toISOString() };
+    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { identity: stored as unknown as Prisma.InputJsonValue } });
     if (n.count === 0) throw channelNotFound();
     return this.get(id);
   }
@@ -296,6 +333,9 @@ export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date): 
     tokenState: r.active ? computeTokenState(r, now) : 'expired',
     lastError: r.lastError,
     dailyUploadCap: r.dailyUploadCap,
+    identity: parseIdentity(r.identity),
+    voiceName: r.voiceName,
+    publicSlug: r.publicSlug,
     active: r.active,
   };
 }

@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
+import { parseIdentity, withSignOff, withTagline } from '../channels/channel-identity.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { PermanentStepError, RetryableStepError } from '../queue/job-outcome.js';
 import type { VideoStepResult } from '../queue/job-queue.service.js';
@@ -32,12 +33,14 @@ export class ScriptStep implements StepHandler, OnModuleInit {
 
   async run({ video }: StepContext): Promise<VideoStepResult> {
     const length = scriptLength(video.north, await this.settings.get());
+    // The channel identity (ADR 0018): its sign-off closes every script and its tagline every description.
+    const identity = parseIdentity(video.channel.identity);
     let output;
     try {
       const res = await this.ai.generateJson(scriptOutputSchema(length), {
         name: 'script',
         instructions: scriptInstructions(video.channel.language, length),
-        input: scriptInput(video.north, video),
+        input: scriptInput(video.north, video, identity?.signOff),
         maxOutputTokens: scriptMaxTokens(length),
       });
       output = res.output;
@@ -52,8 +55,8 @@ export class ScriptStep implements StepHandler, OnModuleInit {
     }
     return {
       title: output.title,
-      description: output.description,
-      script: cleanNarration(output.script),
+      description: withTagline(output.description, identity?.tagline),
+      script: withSignOff(cleanNarration(output.script), identity?.signOff),
       searchTerms: output.searchTerms,
       tags: output.tags,
     };

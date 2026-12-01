@@ -1,0 +1,127 @@
+import { Injectable } from '@nestjs/common';
+import { type ChannelIdentity, parseIdentity } from '../channels/channel-identity.js';
+import { AppException } from '../common/errors/error-codes.js';
+import type { Video, YoutubeChannel } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { excerpt } from './blog.domain.js';
+
+type PublicIdentity = Pick<ChannelIdentity, 'tagline' | 'about' | 'colors'>;
+
+export interface BlogChannelCard {
+  slug: string;
+  title: string;
+  language: string;
+  identity: PublicIdentity | null;
+  posts: number;
+}
+
+export interface BlogPostCard {
+  id: string;
+  title: string;
+  excerpt: string;
+  publishedAt: string;
+  aspect: '9:16' | '16:9';
+}
+
+export interface BlogChannel extends BlogChannelCard {
+  youtubeChannelId: string;
+  items: BlogPostCard[];
+}
+
+export interface BlogPost extends BlogPostCard {
+  description: string;
+  /** The narration, as the article of the post. */
+  text: string;
+  tags: string[];
+  channel: BlogChannelCard & { youtubeChannelId: string };
+  /** Other posts of the channel, newest first. */
+  more: BlogPostCard[];
+}
+
+export interface BlogIndex {
+  niches: { name: string; slug: string; channels: BlogChannelCard[] }[];
+}
+
+const PUBLIC_VIDEO = { state: 'UPLOADED', youtubePrivacy: 'public', youtubeVideoId: { not: null } } as const;
+const NEWEST = [{ uploadedAt: 'desc' }, { id: 'desc' }] as const;
+type PostRow = Pick<Video, 'youtubeVideoId' | 'title' | 'theme' | 'description' | 'uploadedAt' | 'createdAt' | 'aspect'>;
+const POST_FIELDS = { youtubeVideoId: true, title: true, theme: true, description: true, uploadedAt: true, createdAt: true, aspect: true } as const;
+
+/**
+ * What the public channel pages show (ADR 0019): only channels an admin made public, and only their videos that are
+ * public on YouTube. Nothing internal leaves here: no tokens, north, theme briefing, outlier or job data.
+ */
+@Injectable()
+export class BlogService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async index(): Promise<BlogIndex> {
+    const rows = await this.prisma.youtubeChannel.findMany({
+      where: { publicSlug: { not: null } },
+      include: { niche: { select: { name: true, slug: true } }, _count: { select: { videos: { where: PUBLIC_VIDEO } } } },
+      orderBy: [{ niche: { name: 'asc' } }, { title: 'asc' }],
+    });
+    const niches = new Map<string, BlogIndex['niches'][number]>();
+    for (const r of rows) {
+      const n = niches.get(r.niche.slug) ?? { name: r.niche.name, slug: r.niche.slug, channels: [] };
+      n.channels.push(toCard(r, r._count.videos));
+      niches.set(r.niche.slug, n);
+    }
+    return { niches: [...niches.values()] };
+  }
+
+  async channel(slug: string): Promise<BlogChannel> {
+    const row = await this.find(slug);
+    const videos = await this.prisma.video.findMany({ where: { channelId: row.id, ...PUBLIC_VIDEO }, select: POST_FIELDS, orderBy: [...NEWEST], take: 200 });
+    return { ...toCard(row, videos.length), youtubeChannelId: row.youtubeChannelId, items: videos.map(toPostCard) };
+  }
+
+  async post(slug: string, youtubeVideoId: string): Promise<BlogPost> {
+    const row = await this.find(slug);
+    const video = await this.prisma.video.findFirst({ where: { channelId: row.id, youtubeVideoId, state: 'UPLOADED', youtubePrivacy: 'public' } });
+    if (!video) throw AppException.notFound('Post not found');
+    const others = await this.prisma.video.findMany({ where: { channelId: row.id, ...PUBLIC_VIDEO, NOT: { id: video.id } }, select: POST_FIELDS, orderBy: [...NEWEST], take: 6 });
+    const total = await this.prisma.video.count({ where: { channelId: row.id, ...PUBLIC_VIDEO } });
+    return {
+      ...toPostCard(video),
+      description: video.description ?? '',
+      text: video.script ?? '',
+      tags: video.tags,
+      channel: { ...toCard(row, total), youtubeChannelId: row.youtubeChannelId },
+      more: others.map(toPostCard),
+    };
+  }
+
+  /** Every public address, for the sitemap. */
+  async paths(): Promise<{ path: string; updatedAt: string }[]> {
+    const rows = await this.prisma.youtubeChannel.findMany({
+      where: { publicSlug: { not: null } },
+      select: { publicSlug: true, updatedAt: true, videos: { where: PUBLIC_VIDEO, select: { youtubeVideoId: true, uploadedAt: true, updatedAt: true }, orderBy: [...NEWEST], take: 1000 } },
+    });
+    return rows.flatMap((c) => [
+      { path: `/blog/${c.publicSlug}`, updatedAt: (c.videos[0]?.uploadedAt ?? c.updatedAt).toISOString() },
+      ...c.videos.map((v) => ({ path: `/blog/${c.publicSlug}/${v.youtubeVideoId}`, updatedAt: (v.uploadedAt ?? v.updatedAt).toISOString() })),
+    ]);
+  }
+
+  private async find(slug: string): Promise<YoutubeChannel> {
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { publicSlug: slug } });
+    if (!row) throw AppException.notFound('Channel not found');
+    return row;
+  }
+}
+
+function toCard(r: YoutubeChannel, posts: number): BlogChannelCard {
+  const i = parseIdentity(r.identity);
+  return { slug: r.publicSlug!, title: r.title, language: r.language, identity: i ? { tagline: i.tagline, about: i.about, colors: i.colors } : null, posts };
+}
+
+function toPostCard(v: PostRow): BlogPostCard {
+  return {
+    id: v.youtubeVideoId!,
+    title: v.title ?? v.theme,
+    excerpt: excerpt(v.description ?? ''),
+    publishedAt: (v.uploadedAt ?? v.createdAt).toISOString(),
+    aspect: v.aspect === '9:16' ? '9:16' : '16:9',
+  };
+}

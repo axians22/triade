@@ -1,7 +1,9 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AiService } from '../ai/ai.service.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas } from './channel-names.js';
 import { nextNorthVersion, type NorthInput, type NorthVariations, parseVariations, slugify } from './niches.domain.js';
 
 export interface NorthView extends Omit<NorthInput, 'variations'> {
@@ -20,6 +22,8 @@ export interface NicheView {
   createdAt: string;
   /** The current (latest) north, or null while none was written. */
   north: NorthView | null;
+  /** AI ideas for a channel name, one entry per language, newest first. */
+  channelNameIdeas: ChannelNameIdeas[];
 }
 
 export interface NicheSummary {
@@ -38,7 +42,10 @@ const latestNorth = { orderBy: { version: 'desc' }, take: 1 } as const;
 export class NichesService {
   private readonly logger = new Logger(NichesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ai: AiService,
+  ) {}
 
   async list(): Promise<NicheSummary[]> {
     const rows = await this.prisma.niche.findMany({
@@ -103,6 +110,33 @@ export class NichesService {
     return toNorthView(row);
   }
 
+  /**
+   * Asks the free AI for channel names in one language, from the niche's name and current north, and keeps them on the
+   * niche in place of that language's previous ideas. An AI failure leaves what was stored.
+   */
+  async suggestChannelNames(actorId: string, id: string, language: string): Promise<NicheView> {
+    const niche = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth, channels: { select: { title: true } } } });
+    if (!niche) throw nicheNotFound();
+    const res = await this.ai.generateJson(channelNamesSchema, {
+      instructions: channelNamesInstructions(),
+      input: channelNamesInput(niche, language, niche.norths[0] ?? null, niche.channels.map((c) => c.title)),
+      name: 'channel_names',
+      maxOutputTokens: 1500,
+    });
+    const names = pickChannelNames(res.output.names);
+    if (!names) throw new AppException(ErrorCode.AI_BAD_OUTPUT, 'The AI answered something unusable.', HttpStatus.BAD_GATEWAY);
+    const entry: ChannelNameIdeas = { language, names, createdAt: new Date().toISOString() };
+    await this.prisma.$transaction(async (tx) => {
+      // Locks the niche row so two requests at once do not drop each other's language.
+      const locked = await tx.$queryRaw<{ channel_name_ideas: unknown }[]>`SELECT channel_name_ideas FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
+      if (locked.length === 0) throw nicheNotFound();
+      const ideas = withChannelNameIdeas(parseChannelNameIdeas(locked[0]!.channel_name_ideas), entry);
+      await tx.niche.update({ where: { id }, data: { channelNameIdeas: ideas as unknown as Prisma.InputJsonValue } });
+    });
+    this.logger.log(`Channel names (${language}) of niche ${id} suggested via ${res.provider} for ${actorId}`);
+    return this.get(id);
+  }
+
   /** Deletes a niche and its north versions; 409 while a channel or a video still uses it. */
   async remove(id: string): Promise<void> {
     await this.ensureExists(id);
@@ -162,5 +196,5 @@ export function toNorthView(r: NicheNorth): NorthView {
 }
 
 function toNicheView(n: Niche, north: NicheNorth | null): NicheView {
-  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null };
+  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null, channelNameIdeas: parseChannelNameIdeas(n.channelNameIdeas) };
 }

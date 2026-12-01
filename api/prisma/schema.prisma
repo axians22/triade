@@ -172,6 +172,9 @@ model Niche {
   /// URL-friendly id: lowercase letters, digits and hyphens.
   slug      String   @unique @db.VarChar(60)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// AI ideas for the name of a channel of this niche: [{ language, names: [{ name, why }], createdAt }], one entry
+  /// per language (ADR 0016). Read through parseChannelNameIdeas.
+  channelNameIdeas Json @default("[]") @map("channel_name_ideas")
 
   norths     NicheNorth[]
   channels   YoutubeChannel[]
@@ -246,6 +249,13 @@ model YoutubeChannel {
   lastError         String?           @map("last_error") @db.VarChar(500)
   /// Overrides Settings.dailyUploadCap for this channel when set.
   dailyUploadCap    Int?              @map("daily_upload_cap")
+  /// What makes the channel recognisable (ADR 0018): { tagline, about, signOff, colors, createdAt }. Null until an
+  /// admin creates it. Read through parseIdentity.
+  identity          Json?
+  /// The Edge TTS voice of this channel's videos; null uses Settings.voiceName.
+  voiceName         String?           @map("voice_name") @db.VarChar(100)
+  /// The address of the channel's public page (/blog/<slug>, ADR 0019); null keeps the channel out of the blog.
+  publicSlug        String?           @unique @map("public_slug") @db.VarChar(60)
   /// False after a disconnect: the tokens are wiped and the row stays for the videos that used it.
   active            Boolean           @default(true)
   connectedById     String?           @map("connected_by_id") @db.Uuid
@@ -253,6 +263,7 @@ model YoutubeChannel {
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   niche       Niche   @relation(fields: [nicheId], references: [id], onDelete: Restrict)
+  ideas       VideoIdea[]
   connectedBy User?   @relation(fields: [connectedById], references: [id], onDelete: SetNull)
   videos      Video[]
 
@@ -321,12 +332,19 @@ model Video {
   /// Stored as soon as YouTube finishes the upload (before the job completes), so the upload never runs twice.
   youtubeVideoId      String?    @map("youtube_video_id") @db.VarChar(64)
   uploadedAt          DateTime?  @map("uploaded_at") @db.Timestamptz(3)
+  /// The video's visibility on YouTube as last read (public, unlisted, private or removed); the blog shows only
+  /// public ones (ADR 0019). Null until the first check.
+  youtubePrivacy      String?    @map("youtube_privacy") @db.VarChar(16)
+  youtubeCheckedAt    DateTime?  @map("youtube_checked_at") @db.Timestamptz(3)
+  /// 9:16 or 16:9, as it was rendered.
+  aspect              String?    @db.VarChar(8)
   /// Null once the author's account is deleted.
   createdById         String?    @map("created_by_id") @db.Uuid
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   channel   YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  idea      VideoIdea?
   north     NicheNorth     @relation(fields: [nicheNorthVersionId], references: [id], onDelete: Restrict)
   createdBy User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   jobs      VideoJob[]
@@ -443,4 +461,37 @@ model ChannelStatsCache {
   fetchedAt   DateTime @map("fetched_at") @db.Timestamptz(3)
 
   @@map("channel_stats_cache")
+}
+
+/// SUGGESTED waits for staff (Suggest mode); ACCEPTED became a video; DISMISSED was refused (ADR 0017).
+enum VideoIdeaStatus {
+  SUGGESTED
+  ACCEPTED
+  DISMISSED
+
+  @@map("video_idea_status")
+}
+
+/// A video theme the AI wrote for a channel from one outlier video of its niche (ADR 0017). An outlier is used
+/// at most once per channel.
+model VideoIdea {
+  id            String          @id @default(uuid()) @db.Uuid
+  channelId     String          @map("channel_id") @db.Uuid
+  /// YouTube id of the outlier the theme is modelled on.
+  sourceVideoId String          @map("source_video_id") @db.VarChar(32)
+  /// The outlier as Discovery stored it (src/discovery/discovery.domain.ts OutlierVideo). Read through parseSource.
+  source        Json
+  theme         String          @db.VarChar(200)
+  howItShouldBe String          @map("how_it_should_be") @db.VarChar(1000)
+  status        VideoIdeaStatus @default(SUGGESTED)
+  videoId       String?         @unique @map("video_id") @db.Uuid
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  decidedAt     DateTime?       @map("decided_at") @db.Timestamptz(3)
+
+  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  video   Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)
+
+  @@unique([channelId, sourceVideoId])
+  @@index([channelId, createdAt])
+  @@map("video_ideas")
 }

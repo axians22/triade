@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import type { AuthenticatedRequest, AuthUser } from '../auth/auth.types.js';
@@ -7,12 +7,17 @@ import { AdminOnly, CurrentUser, Public, StaffOnly } from '../auth/decorators.js
 import { SessionService } from '../auth/session.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { publicSlugSchema } from '../blog/blog.domain.js';
+import { channelVoiceSchema, identitySchema } from './channel-identity.js';
 import { languageSchema } from './channels.domain.js';
 import { ChannelsService } from './channels.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
 const connectBody = z.strictObject({ nicheId: z.uuid(), language: languageSchema });
-const patchBody = z.strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable() });
+const patchBody = z
+  .strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable().optional(), voiceName: channelVoiceSchema.nullable().optional(), publicSlug: publicSlugSchema.nullable().optional() })
+  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send dailyUploadCap, voiceName or publicSlug');
+const identityBody = z.strictObject(identitySchema.shape);
 // Anything Google sends back; every value is checked before use (the state by its HMAC).
 const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z.string().max(2048).optional(), error: z.string().max(200).optional() });
 
@@ -72,6 +77,20 @@ export class ChannelsController {
   @Patch(':id')
   update(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(patchBody)) body: z.output<typeof patchBody>) {
     return this.channels.update(id, body);
+  }
+
+  /** The AI writes the identity (tagline, about, sign-off, colours) from the channel name and the niche north. */
+  @AdminOnly()
+  @Post(':id/identity')
+  @HttpCode(200)
+  createIdentity(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string) {
+    return this.channels.createIdentity(actor.id, id);
+  }
+
+  @AdminOnly()
+  @Put(':id/identity')
+  saveIdentity(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(identityBody)) body: z.output<typeof identityBody>) {
+    return this.channels.saveIdentity(id, body);
   }
 
   @AdminOnly()

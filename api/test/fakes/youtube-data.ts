@@ -4,6 +4,8 @@ const API = 'https://www.googleapis.com/youtube/v3';
 
 export interface FakeVideo {
   title: string;
+  /** Sent as snippet.defaultAudioLanguage when set. */
+  language?: string;
   channelId: string;
   views: number;
   durationSeconds?: number;
@@ -27,10 +29,10 @@ export function fakeYoutubeData(key = 'AIza-test-youtube-key'): FakeYoutubeData 
 }
 
 /** Adds a channel whose uploads (newest first) have these views; ids are `<channel>-u<i>` unless given. */
-export function addChannel(state: FakeYoutubeData, id: string, uploads: (number | { id: string; views: number; title?: string })[], title = `Channel ${id}`): void {
+export function addChannel(state: FakeYoutubeData, id: string, uploads: (number | { id: string; views: number; title?: string; language?: string })[], title = `Channel ${id}`): void {
   const ids = uploads.map((u, i) => {
     const v = typeof u === 'number' ? { id: `${id}-u${i}`, views: u } : u;
-    state.videos.set(v.id, { title: (typeof u === 'object' && u.title) || `Upload ${v.id}`, channelId: id, views: v.views, durationSeconds: 900 });
+    state.videos.set(v.id, { title: (typeof u === 'object' && u.title) || `Upload ${v.id}`, ...(typeof u === 'object' && u.language ? { language: u.language } : {}), channelId: id, views: v.views, durationSeconds: 900 });
     return v.id;
   });
   state.channels.set(id, { title, subscribers: 12_000, uploads: ids });
@@ -51,7 +53,7 @@ export function youtubeDataHandlers(state: FakeYoutubeData) {
     statistics: { viewCount: String(v.views) },
     ...(parts.includes('snippet')
       ? {
-          snippet: { title: v.title, channelId: v.channelId, channelTitle: state.channels.get(v.channelId)?.title ?? v.channelId, publishedAt: '2026-11-20T10:00:00Z', thumbnails: { medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } } },
+          snippet: { title: v.title, ...(v.language ? { defaultAudioLanguage: v.language } : {}), channelId: v.channelId, channelTitle: state.channels.get(v.channelId)?.title ?? v.channelId, publishedAt: '2026-11-20T10:00:00Z', thumbnails: { medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } } },
           contentDetails: { duration: `PT${Math.floor((v.durationSeconds ?? 900) / 60)}M${(v.durationSeconds ?? 900) % 60}S` },
         }
       : {}),

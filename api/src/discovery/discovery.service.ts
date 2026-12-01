@@ -7,7 +7,7 @@ import { slugify } from '../niches/niches.domain.js';
 import { NichesService } from '../niches/niches.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { DISCOVERY_LANGUAGES, type DiscoveryLanguage } from './discovery-languages.js';
+import { DISCOVERY_LANGUAGES, type DiscoveryLanguage, videoInLanguage } from './discovery-languages.js';
 import { draftInput, draftInstructions, draftToNorth, type NicheDraft, nicheDraftSchema, parseDraft } from './discovery-draft.js';
 import {
   BudgetExhausted,
@@ -262,7 +262,8 @@ export class DiscoveryService implements OnModuleInit {
     const lang = DISCOVERY_LANGUAGES[pair.language as DiscoveryLanguage];
     const ids = await ctx.yt.searchVideos(pair.seed, { relevanceLanguage: lang.relevanceLanguage, regionCode: lang.regionCode, publishedAfter: ctx.after });
     if (ids.length === 0) return { outliers: [], budgetHit: false };
-    const videos = (await ctx.yt.videos(ids)).filter((v) => v.views >= MIN_VIEWS_TO_MEASURE);
+    // Only videos in the pair's language: the search language is a preference, not a filter.
+    const videos = (await ctx.yt.videos(ids)).filter((v) => v.views >= MIN_VIEWS_TO_MEASURE && videoInLanguage(v, pair.language as DiscoveryLanguage));
     let budgetHit = false;
     try {
       await this.measureChannels(ctx, [...new Set(videos.map((v) => v.channelId))]);

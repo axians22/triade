@@ -36,6 +36,8 @@ export interface FoundVideo {
   publishedAt: string;
   durationSeconds: number;
   thumbnail: string | null;
+  /** The language the video declares (defaultAudioLanguage, else defaultLanguage), e.g. "pt-BR"; null when none. */
+  language: string | null;
 }
 
 export interface ChannelInfo {
@@ -102,6 +104,7 @@ export class YoutubeDataClient {
           publishedAt: str(snippet.publishedAt),
           durationSeconds: parseIsoDuration(str(obj(it.contentDetails).duration)),
           thumbnail: str(thumb.url) || null,
+          language: str(snippet.defaultAudioLanguage) || str(snippet.defaultLanguage) || null,
         });
       }
     }

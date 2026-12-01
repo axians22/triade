@@ -12,7 +12,9 @@ import { type StepContext, type StepHandler, VideoWorker } from '../queue/video-
 import { SettingsService } from '../settings/settings.service.js';
 
 /** The voice id the factory expects: "kokoro:<voice>" for Kokoro, the Edge-TTS name as is. */
-export function factoryVoice(s: Pick<Settings, 'voiceProvider' | 'voiceName'>): string {
+export function factoryVoice(s: Pick<Settings, 'voiceProvider' | 'voiceName'>, channelVoice?: string | null): string {
+  // A channel's own voice is always an Edge TTS one (ADR 0018) and wins over Settings.
+  if (channelVoice) return channelVoice;
   return s.voiceProvider === 'kokoro' ? `kokoro:${s.voiceName}` : s.voiceName;
 }
 
@@ -61,19 +63,20 @@ export class RenderStep implements StepHandler, OnModuleInit {
     let taskId = video.factoryTaskId;
     if (!taskId) {
       const s = await this.settings.get();
+      const aspect = factoryAspect(s);
       taskId = await this.call(() =>
         this.factory!.createTask({
           subject: video.title!,
           script: video.script!,
           terms: video.searchTerms,
-          aspect: factoryAspect(s),
+          aspect,
           language: video.channel.language,
-          voiceName: factoryVoice(s),
+          voiceName: factoryVoice(s, video.channel.voiceName),
           stockSource: pexels ? 'pexels' : 'pixabay',
           requestId: video.id,
         }),
       );
-      await this.prisma.video.update({ where: { id: video.id }, data: { factoryTaskId: taskId } });
+      await this.prisma.video.update({ where: { id: video.id }, data: { factoryTaskId: taskId, aspect } });
       this.logger.log(`Video ${video.id}: factory task ${taskId} created`);
     } else {
       this.logger.log(`Video ${video.id}: resuming factory task ${taskId}`);
