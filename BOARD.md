@@ -12,6 +12,7 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Feito
 
+- [x] F2.1 · Descoberta automática de nichos por outliers (30/11)
 - [x] 4.21 · Modo local sem login e cliente Google no painel (30/11)
 - [x] 8 · Entrega: suíte verde (api 319 + 119, web 52, factory 5), push para o GitHub (30/11)
 - [x] 5 · QA: 3 bugs corrigidos ([qa-2026-11-29.md](docs/claude-stack/qa-2026-11-29.md)) (30/11)

@@ -130,6 +130,30 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    itself) until "Uploaded (private)", with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it.
 
+## Discovery: find niches automatically
+
+Discovery searches broad seed topics on YouTube, in English, Portuguese and Spanish, for recent videos that got far
+more views than their own channel usually gets (outliers: views ÷ the median of the channel's last 20 videos, 3× by
+default). Each seed × language becomes a ranked candidate with its best outlier videos and, when an AI key is set, a
+draft niche and north written by the free AI (it models the format, never copies content). See
+[ADR 0015](docs/claude-stack/adr/0015-descoberta-de-nichos-por-outliers.md).
+
+1. **Get a YouTube Data API key** in the same Google Cloud project as the OAuth client: APIs & Services > Library >
+   enable **YouTube Data API v3**; then APIs & Services > Credentials > Create credentials > **API key**. Edit the key
+   and, under API restrictions, restrict it to **YouTube Data API v3**.
+2. **Settings > API keys > YouTube Data API** (admin): paste the key and press "Test key" (spends 1 unit).
+3. **Discovery > Run now.** The page shows progress and refreshes by itself. Turn a candidate into a niche with
+   **Create niche** (the niche and its first north version are created from the draft, and stay editable in Niches),
+   or **Dismiss** it.
+
+Quota: a Google Cloud project has 10,000 YouTube units a day, shared with video uploads (about 1,600 each). A search
+costs 100 units; reading videos, channels and playlists costs 1 per call (videos and channels up to 50 per call).
+One seed × language costs about 100 to 200 units, so the default budget of 3,000 units per run covers about 15 of
+the 45 default pairs; the next run starts with the pairs searched least recently, and channels measured in the last
+7 days are reused for free. **Settings > Discovery** sets the seeds, languages, ratio, window, units per run (at most
+9,000) and the weekly run (Mondays 06:00 UTC, on by default, skipped while there is no key). When YouTube's daily quota
+runs out mid-run, the run ends with what it found; the quota resets at midnight Pacific time.
+
 ### Factory build fails at `pip install` with `SSLEOFError`
 
 Some home routers and ISPs answer `files.pythonhosted.org` (where PyPI serves its packages) with a filter address

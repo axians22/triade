@@ -19,6 +19,12 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | 7 | Revisão | ✅ 30/11 ([revisao-2026-11-29.md](revisao-2026-11-29.md)): 17 confirmados (todos os altos e médios corrigidos, `c104eb9`..`6ceaec1`), 1 rejeitado |
 | 8 | Entrega | ✅ 30/11: tudo em `main`, enviado ao GitHub (`60b2fc5`); pendentes 4.13 e 4.20 (imagem da factory e vídeo real) |
 
+## Fase 2 · iniciada em 30/11/2026
+
+| # | Entrega | Situação |
+|---|---|---|
+| F2.1 | Descoberta automática de nichos por outliers | ✅ 30/11 ([ADR 0015](adr/0015-descoberta-de-nichos-por-outliers.md)): slot de chave `youtube` (teste de 1 unidade), Settings de Descoberta (sementes, idiomas en/pt/es, corte 3×, janela 30 dias, 3000 unidades por execução, semanal), execução em segundo plano com orçamento de cota e cache de canais de 7 dias, score por semente × idioma, rascunho de norte pela IA gratuita, página Discovery (Run now, progresso, Create niche / Dismiss). Suíte verde: api 360 unit + 151 integração, web 65. Verificado em 127.0.0.1:8180: sem chave a execução termina `FAILED youtube_key_missing`. Falta o dono cadastrar a chave da YouTube Data API |
+
 ## Decisões já tomadas antes do /criar
 
 D1–D13 em [docs/05-plano.md](../05-plano.md): idioma do outlier, nicho por outliers, Settings para automação/formato/IA/voz/admins, TypeScript na web e Python na fábrica, Coolify, sslip.io, GitHub privado, token do YouTube reconectado a cada 7 dias.
@@ -44,6 +50,7 @@ Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com rot
 
 ## Pendências
 
+- F2.1: cadastrar a chave da YouTube Data API v3 (mesmo projeto do Google Cloud) em Settings › API keys › YouTube Data API e rodar Discovery › Run now.
 - Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
 - Texto do aviso do canal anterior (pode impedir canais novos).
 - Projeto no Google Cloud (cliente OAuth + YouTube Data API), cadastrado em Settings, e chaves gratuitas (Gemini/Groq, Pexels) em Settings › API keys: necessários para o vídeo de teste de ponta a ponta. Localmente o painel abre sem login (modo local, 30/11).
