@@ -18,6 +18,20 @@ const TEST_FAILURES: Record<string, string> = {
   unavailable: 'The provider did not answer.',
 };
 
+/** Where each key comes from: the page that creates it and a one-line how-to. All of them are free. */
+export const KEY_SOURCES: Readonly<Record<KeySlot, { url: string; how: string }>> = {
+  gemini: { url: 'https://aistudio.google.com/apikey', how: 'Sign in with Google and press "Create API key". Free tier, no card.' },
+  groq: { url: 'https://console.groq.com/keys', how: 'Create an account and press "Create API Key". Free tier.' },
+  cerebras: { url: 'https://cloud.cerebras.ai', how: 'Create an account, then API Keys in the menu. Free tier.' },
+  openrouter: { url: 'https://openrouter.ai/settings/keys', how: 'Create a key; only the ":free" models are used.' },
+  zai: { url: 'https://z.ai/manage-apikey/apikey-list', how: 'Create a key; GLM-4.7-Flash is free.' },
+  nvidia: { url: 'https://build.nvidia.com/settings/api-keys', how: 'Generate an API key. Fallback only.' },
+  cloudflare: { url: 'https://dash.cloudflare.com/profile/api-tokens', how: 'Create a token with Workers AI permission; paste it as shown in the field. Fallback only.' },
+  pexels: { url: 'https://www.pexels.com/api/', how: 'Sign up and press "Your API Key". Free. Needed to render videos.' },
+  pixabay: { url: 'https://pixabay.com/api/docs/', how: 'Sign in; the key is shown under "Parameters" on that page. Free, optional.' },
+  youtube: { url: 'https://console.cloud.google.com/apis/credentials', how: 'Enable YouTube Data API v3, then Create credentials › API key and restrict it to that API.' },
+};
+
 function testText(r: KeyTestResult): string {
   const model = r.model ? ` with ${r.model}` : '';
   return r.ok ? `Works${model} (${r.ms} ms).` : `Failed${model}: ${TEST_FAILURES[r.code] ?? r.code}`;
@@ -88,6 +102,14 @@ function KeyRow({ status, onChanged }: { status: KeyStatus; onChanged: (s: KeySt
         <h3 className="font-medium">{label}</h3>
         {status.configured ? <Badge tone="ok">Saved {status.masked}</Badge> : status.unreadable ? <Badge tone="danger">Unreadable: enter it again</Badge> : <Badge>Not set</Badge>}
       </div>
+      {KEY_SOURCES[status.slot] && (
+        <p className="text-sm text-muted">
+          <a href={KEY_SOURCES[status.slot].url} target="_blank" rel="noopener noreferrer" className="font-medium text-info underline underline-offset-2">
+            Get a {label} key ↗
+          </a>{' '}
+          {KEY_SOURCES[status.slot].how}
+        </p>
+      )}
       <form onSubmit={save} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <div className="flex-1">
           <TextField
@@ -161,8 +183,11 @@ export function ApiKeysSection() {
           </ul>
           <h3 className="mt-6 text-sm font-semibold uppercase tracking-wide text-muted">YouTube data (Discovery)</h3>
           <p className="mt-1 text-xs text-muted">
-            An API key from your Google Cloud project (APIs &amp; Services › Credentials › Create credentials › API key), restricted to YouTube Data API v3. Testing it spends 1 of the
-            10,000 daily quota units.
+            Use the same Google Cloud project as the Google client.{' '}
+            <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer" className="text-info underline underline-offset-2">
+              Enable YouTube Data API v3 ↗
+            </a>{' '}
+            first. Testing the key spends 1 of the 10,000 daily quota units.
           </p>
           <ul>
             {group('data').map((k) => (

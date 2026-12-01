@@ -142,7 +142,7 @@ export function SettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" description={admin ? 'Every setting of the factory. Changes apply to the next video.' : 'Moderators can change the video format, durations and voice.'} />
       {admin && (
-        <div role="tablist" aria-label="Settings sections" className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <div role="tablist" aria-label="Settings sections" className="flex flex-wrap gap-x-1 border-b border-line">
           {SETTINGS_TABS.map((t) => (
             <button
               key={t.id}
@@ -152,7 +152,7 @@ export function SettingsPage() {
               aria-selected={tab === t.id}
               aria-controls={`settings-panel-${t.id}`}
               onClick={() => selectTab(t.id)}
-              className={`relative min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-medium ${tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+              className={`relative min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-medium ${tab === t.id ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
             >
               {t.label}
               {tabsWithErrors.has(t.id) && <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle" aria-label="has errors" />}

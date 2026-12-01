@@ -116,6 +116,9 @@ describe('API keys', () => {
     expect(await screen.findByText('Saved ••••1234')).toBeInTheDocument();
 
     const pexels = screen.getByRole('heading', { name: 'Pexels' }).closest('li')!;
+    const source = within(pexels).getByRole('link', { name: /Get a Pexels key/ });
+    expect(source).toHaveAttribute('href', 'https://www.pexels.com/api/');
+    expect(source).toHaveAttribute('rel', 'noopener noreferrer');
     await userEvent.type(within(pexels).getByLabelText('Pexels key'), 'short');
     await userEvent.click(within(pexels).getByRole('button', { name: 'Save' }));
     expect(within(pexels).getByText(/at least 8 characters/)).toBeInTheDocument();
