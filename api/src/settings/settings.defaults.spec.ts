@@ -19,7 +19,14 @@ describe('DEFAULT_SETTINGS (docs/08-aplicacao.md section 7)', () => {
       radarRatio: 3,
       radarMaxReferenceSubscribers: 100_000,
       radarCandidateTtlDays: 14,
+      discoveryLanguages: ['en', 'pt', 'es'],
+      discoveryOutlierRatio: 3,
+      discoveryWindowDays: 30,
+      discoveryQuotaUnits: 3000,
+      discoveryWeekly: true,
     });
+    expect(DEFAULT_SETTINGS.discoverySeeds).toHaveLength(15);
+    expect(DEFAULT_SETTINGS.discoverySeeds).toContain('stoicism');
   });
 
   it('passes its own validation', () => {

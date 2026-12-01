@@ -151,6 +151,15 @@ model Settings {
   radarRatio                   Float          @default(3) @map("radar_ratio")
   radarMaxReferenceSubscribers Int            @default(100000) @map("radar_max_reference_subscribers")
   radarCandidateTtlDays        Int            @default(14) @map("radar_candidate_ttl_days")
+  /// Discovery (ADR 0015): seed topics searched on YouTube, each in every language of discoveryLanguages.
+  discoverySeeds               String[]       @default(["history", "unsolved mysteries", "personal finance", "stoicism", "spirituality", "true crime", "space", "ancient civilizations", "psychology facts", "horror stories", "motivation", "geography facts", "science explained", "biographies", "strange facts"]) @map("discovery_seeds")
+  /// en, pt, es (src/discovery/discovery.domain.ts maps each to relevanceLanguage and regionCode).
+  discoveryLanguages           String[]       @default(["en", "pt", "es"]) @map("discovery_languages")
+  discoveryOutlierRatio        Float          @default(3) @map("discovery_outlier_ratio")
+  discoveryWindowDays          Int            @default(30) @map("discovery_window_days")
+  /// YouTube Data API units one run may spend (the project has 10,000 a day, shared with uploads).
+  discoveryQuotaUnits          Int            @default(3000) @map("discovery_quota_units")
+  discoveryWeekly              Boolean        @default(true) @map("discovery_weekly")
   updatedAt                    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
@@ -164,8 +173,9 @@ model Niche {
   slug      String   @unique @db.VarChar(60)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  norths   NicheNorth[]
-  channels YoutubeChannel[]
+  norths     NicheNorth[]
+  channels   YoutubeChannel[]
+  candidates NicheCandidate[]
 
   @@map("niches")
 }
@@ -347,4 +357,90 @@ model VideoJob {
   @@unique([videoId, step])
   @@index([status, runAfter])
   @@map("video_jobs")
+}
+
+/// Discovery (ADR 0015): QUEUED -> RUNNING -> DONE or FAILED. At most one run is QUEUED or RUNNING (partial unique
+/// index discovery_runs_one_active, created in the migration).
+enum DiscoveryRunStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+
+  @@map("discovery_run_status")
+}
+
+/// One Discovery run: seeds x languages searched on YouTube for outlier videos.
+model DiscoveryRun {
+  id           String             @id @default(uuid()) @db.Uuid
+  status       DiscoveryRunStatus @default(QUEUED)
+  /// manual (Run now) or weekly (cron).
+  trigger      String             @db.VarChar(16)
+  startedAt    DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt   DateTime?          @map("finished_at") @db.Timestamptz(3)
+  /// YouTube Data API quota units spent so far.
+  unitsUsed    Int                @default(0) @map("units_used")
+  unitsBudget  Int                @default(0) @map("units_budget")
+  pairsPlanned Int                @default(0) @map("pairs_planned")
+  pairsDone    Int                @default(0) @map("pairs_done")
+  /// "seed|language" pairs searched by this run: the next runs start with the ones searched least recently.
+  scanned      String[]
+  /// A stable failure code (youtube_key_missing, youtube_key_invalid, youtube_unavailable, interrupted...).
+  error        String?            @db.VarChar(100)
+  /// Why a DONE run stopped early (youtube_quota_exceeded, budget_reached).
+  note         String?            @db.VarChar(100)
+
+  candidates NicheCandidate[]
+
+  @@index([startedAt])
+  @@map("discovery_runs")
+}
+
+enum NicheCandidateStatus {
+  NEW
+  CREATED
+  DISMISSED
+
+  @@map("niche_candidate_status")
+}
+
+/// A (seed, language) pair of a run with its outlier videos and the AI draft of a niche north.
+model NicheCandidate {
+  id                 String               @id @default(uuid()) @db.Uuid
+  runId              String               @map("run_id") @db.Uuid
+  seed               String               @db.VarChar(100)
+  language           String               @db.VarChar(8)
+  score              Float
+  outlierCount       Int                  @map("outlier_count")
+  outlierChannels    Int                  @map("outlier_channels")
+  medianRatio        Float                @map("median_ratio")
+  medianOutlierViews Float                @map("median_outlier_views")
+  /// Top 10 outlier videos (src/discovery/discovery.domain.ts OutlierVideo).
+  samples            Json
+  /// ok, failed (the AI did not answer) or missing (no AI key).
+  draftStatus        String               @map("draft_status") @db.VarChar(16)
+  draftError         String?              @map("draft_error") @db.VarChar(100)
+  /// The AI draft: nicheName, summary, format and north (src/discovery/discovery-draft.ts).
+  draft              Json?
+  status             NicheCandidateStatus @default(NEW)
+  createdNicheId     String?              @map("created_niche_id") @db.Uuid
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  run   DiscoveryRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  niche Niche?       @relation(fields: [createdNicheId], references: [id], onDelete: SetNull)
+
+  @@index([runId, score])
+  @@map("niche_candidates")
+}
+
+/// A channel's latest uploads and their views, reused by Discovery runs for 7 days to save quota.
+model ChannelStatsCache {
+  channelId   String   @id @map("channel_id") @db.VarChar(64)
+  title       String   @db.VarChar(200)
+  subscribers Int?
+  /// [{ id, views }] of the last 20 uploads, newest first.
+  recent      Json
+  fetchedAt   DateTime @map("fetched_at") @db.Timestamptz(3)
+
+  @@map("channel_stats_cache")
 }

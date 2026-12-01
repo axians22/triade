@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AI_PROVIDERS, FALLBACK_ONLY_PROVIDERS } from '../ai/provider-ids.js';
 import type { ValidationIssue } from '../common/validation/zod-validation.pipe.js';
+import { DISCOVERY_LANGUAGE_IDS, MAX_DISCOVERY_UNITS } from '../discovery/discovery-languages.js';
 import type { Settings } from '../generated/prisma/client.js';
 
 export const AUTOMATION_MODES = ['auto', 'suggest', 'direct'] as const;
@@ -17,6 +18,18 @@ const providerOrder = z
   .max(AI_PROVIDERS.length)
   .refine((list) => new Set(list).size === list.length, 'must not repeat a provider')
   .refine((list) => !FALLBACK_ONLY_PROVIDERS.includes(list[0]!), 'must not start with a fallback-only provider (nvidia, cloudflare)');
+
+const discoverySeeds = z
+  .array(z.string().trim().min(2).max(60).regex(/^[^<>{}]+$/, 'must be a plain topic'))
+  .min(1)
+  .max(50)
+  .refine((list) => new Set(list.map((s) => s.toLowerCase())).size === list.length, 'must not repeat a seed');
+
+const discoveryLanguages = z
+  .array(z.enum(DISCOVERY_LANGUAGE_IDS))
+  .min(1)
+  .max(DISCOVERY_LANGUAGE_IDS.length)
+  .refine((list) => new Set(list).size === list.length, 'must not repeat a language');
 
 /** Format, durations and voice: the part of Settings moderators may change too (docs/08-aplicacao.md section 3). */
 const videoFields = {
@@ -49,6 +62,13 @@ export const settingsUpdateSchema = z
     radarRatio: z.number().min(1).max(100),
     radarMaxReferenceSubscribers: int(1000, 100_000_000),
     radarCandidateTtlDays: int(1, 365),
+    discoverySeeds,
+    discoveryLanguages,
+    discoveryOutlierRatio: z.number().min(1.5).max(100),
+    discoveryWindowDays: int(1, 365),
+    // One seed x language pair needs about 100 (search) plus a few units per channel.
+    discoveryQuotaUnits: int(200, MAX_DISCOVERY_UNITS),
+    discoveryWeekly: z.boolean(),
   })
   .partial();
 

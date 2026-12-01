@@ -1,4 +1,5 @@
 import { DEFAULT_PROVIDER_ORDER } from '../ai/provider-ids.js';
+import { DEFAULT_DISCOVERY_SEEDS } from '../discovery/discovery-languages.js';
 
 /**
  * Default settings (docs/08-aplicacao.md section 7), written to the single `settings` row by the seed.
@@ -39,4 +40,12 @@ export const DEFAULT_SETTINGS = {
   radarRatio: 3,
   radarMaxReferenceSubscribers: 100_000,
   radarCandidateTtlDays: 14,
+  /** Discovery (ADR 0015): seeds x languages, outlier at 3x the channel median, videos of the last 30 days. */
+  discoverySeeds: [...DEFAULT_DISCOVERY_SEEDS],
+  discoveryLanguages: ['en', 'pt', 'es'],
+  discoveryOutlierRatio: 3,
+  discoveryWindowDays: 30,
+  /** About 15 seed x language searches; the project has 10,000 units a day, shared with uploads. */
+  discoveryQuotaUnits: 3000,
+  discoveryWeekly: true,
 } as const satisfies Record<string, unknown>;
