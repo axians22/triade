@@ -47,6 +47,8 @@ export enum ErrorCode {
   NORTH_MISSING = 'north_missing',
   /** 409: the video's state does not allow this action (retry, cancel). */
   INVALID_STATE = 'invalid_state',
+  /** 409: a Discovery run is already queued or running. */
+  DISCOVERY_RUNNING = 'discovery_running',
   INTERNAL = 'internal',
 }
 
