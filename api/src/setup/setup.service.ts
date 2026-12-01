@@ -45,14 +45,23 @@ export class SetupService implements OnApplicationBootstrap {
     return code;
   }
 
-  /** Makes `userId` admin when `code` is the current one; 409 once an admin exists, 403 for a wrong code. */
-  async claim(userId: string, code: string): Promise<User> {
+  /**
+   * Checks `code` against the current setup code WITHOUT using it up (the setup screen saves the Google client with
+   * it, then the claim after Google sign-in uses it). 409 once an admin exists, 403 for a wrong code.
+   */
+  async checkCode(code: string): Promise<{ id: string }> {
     if (await this.adminExists()) throw closed();
     const current = await this.prisma.setupCode.findFirst({ where: { usedAt: null }, orderBy: { createdAt: 'desc' } });
     if (!current || !setupCodeMatches(code, current.codeHash)) {
       this.logger.warn('Wrong first-admin setup code');
       throw new AppException(ErrorCode.SETUP_CODE_INVALID, 'The setup code is not valid', HttpStatus.FORBIDDEN);
     }
+    return { id: current.id };
+  }
+
+  /** Makes `userId` admin when `code` is the current one; 409 once an admin exists, 403 for a wrong code. */
+  async claim(userId: string, code: string): Promise<User> {
+    const current = await this.checkCode(code);
     return this.prisma.$transaction(async (tx) => {
       // Two correct claims at once: only the one that marks the code used goes on.
       const { count } = await tx.setupCode.updateMany({ where: { id: current.id, usedAt: null }, data: { usedAt: new Date() } });

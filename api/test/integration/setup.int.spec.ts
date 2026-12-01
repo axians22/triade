@@ -7,7 +7,8 @@ import { SetupController } from '../../src/setup/setup.controller.js';
 import { SetupService } from '../../src/setup/setup.service.js';
 import { AttemptLimiter } from '../../src/common/rate-limit/attempt-limiter.js';
 import { resetDatabase } from '../db/reset.js';
-import { createTestApp, loginAs, loginCookie, ORIGIN } from '../helpers/app.js';
+import { createTestApp, loginAs, loginCookie, ORIGIN, setGoogleClient } from '../helpers/app.js';
+import { GoogleClientService } from '../../src/google/google-client.service.js';
 
 describe('first-admin setup code (real database)', () => {
   let app: INestApplication;
@@ -22,6 +23,7 @@ describe('first-admin setup code (real database)', () => {
 
   beforeEach(async () => {
     await resetDatabase(prisma);
+    app.get(GoogleClientService).invalidate();
     // A fresh limiter per test: the counts are per minute and every test claims.
     (app.get(SetupController) as { limiter: AttemptLimiter }).limiter = new AttemptLimiter(5, 60_000);
   });
@@ -32,6 +34,7 @@ describe('first-admin setup code (real database)', () => {
   });
 
   const http = () => request(app.getHttpServer());
+  const saveGoogle = (body: object, origin = ORIGIN) => http().post('/api/setup/google').set('Origin', origin).send(body);
   const claim = (cookie: string, code: string) => http().post('/api/setup/claim').set('Origin', ORIGIN).set('Cookie', cookie).send({ code });
 
   it('on boot with no admin, stores only the hash and logs the plain code once, on one line', async () => {
@@ -67,10 +70,71 @@ describe('first-admin setup code (real database)', () => {
     expect((await claim(cookie, second)).status).toBe(200);
   });
 
-  it('GET /api/setup/status is public and says whether setup is still needed', async () => {
-    expect((await http().get('/api/setup/status')).body).toEqual({ setupRequired: true });
+  it('GET /api/setup/status is public and says whether setup is still needed and Google is set', async () => {
+    expect((await http().get('/api/setup/status')).body).toEqual({
+      setupRequired: true,
+      googleConfigured: false,
+      javascriptOrigins: ['http://127.0.0.1:5180', 'http://localhost:5180'],
+      redirectUri: 'http://127.0.0.1:5180/api/channels/oauth/callback',
+    });
+    await setGoogleClient(app);
+    expect((await http().get('/api/setup/status')).body).toMatchObject({ setupRequired: true, googleConfigured: true });
     await loginAs(app, 'admin@example.com', 'admin');
-    expect((await http().get('/api/setup/status')).body).toEqual({ setupRequired: false });
+    expect((await http().get('/api/setup/status')).body).toEqual({ setupRequired: false, googleConfigured: true });
+  });
+
+  describe('POST /api/setup/google (save the Google client with the setup code)', () => {
+    const CLIENT = { clientId: '77-setup.apps.googleusercontent.com', clientSecret: 'GOCSPX-setup-secret-5555' };
+
+    it('with the right code saves the client (no session needed) without using the code up; the claim still works', async () => {
+      const code = (await setup.issueIfNoAdmin())!;
+      const res = await saveGoogle({ code, ...CLIENT });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ configured: true, clientId: CLIENT.clientId, secretMasked: '••••5555' });
+      expect(JSON.stringify(res.body)).not.toContain(CLIENT.clientSecret);
+      expect((await prisma.setupCode.findFirstOrThrow()).usedAt).toBeNull();
+      expect((await http().get('/api/auth/config')).body).toMatchObject({ googleConfigured: true, googleClientId: CLIENT.clientId });
+
+      const ana = await loginCookie(app, 'ana@example.com');
+      expect((await claim(ana, code)).status).toBe(200);
+      expect((await prisma.setupCode.findFirstOrThrow()).usedAt).not.toBeNull();
+    });
+
+    it('a wrong code is 403 setup_code_invalid and saves nothing', async () => {
+      await setup.issueIfNoAdmin();
+      const res = await saveGoogle({ code: 'AAAA-BBBB-CCCC-DDDD', ...CLIENT });
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe('setup_code_invalid');
+      expect(await prisma.googleClient.count()).toBe(0);
+    });
+
+    it('is closed (409 setup_closed) once an admin exists, even with a code', async () => {
+      const code = (await setup.issueIfNoAdmin())!;
+      await loginAs(app, 'admin@example.com', 'admin');
+      const res = await saveGoogle({ code, ...CLIENT });
+      expect(res.status).toBe(409);
+      expect(res.body.error).toBe('setup_closed');
+      expect(await prisma.googleClient.count()).toBe(0);
+    });
+
+    it('validates the body and needs an allowed Origin', async () => {
+      const code = (await setup.issueIfNoAdmin())!;
+      expect((await saveGoogle({ code, clientId: CLIENT.clientId })).status).toBe(400);
+      expect((await saveGoogle({ code, ...CLIENT, clientSecret: 'a b c d e f' })).status).toBe(400);
+      const evil = await saveGoogle({ code, ...CLIENT }, 'https://evil.example');
+      expect(evil.status).toBe(403);
+      expect(evil.body.error).toBe('origin_not_allowed');
+      expect(await prisma.googleClient.count()).toBe(0);
+    });
+
+    it('allows 5 attempts a minute per IP, then 429 even with the right code', async () => {
+      const code = (await setup.issueIfNoAdmin())!;
+      for (let i = 0; i < 5; i++) expect((await saveGoogle({ code: 'AAAA-BBBB-CCCC-DDDD', ...CLIENT })).status).toBe(403);
+      const limited = await saveGoogle({ code, ...CLIENT });
+      expect(limited.status).toBe(429);
+      expect(limited.body.error).toBe('rate_limited');
+      expect(await prisma.googleClient.count()).toBe(0);
+    });
   });
 
   it('a signed-in user with the right code becomes admin, and the code stops working', async () => {
