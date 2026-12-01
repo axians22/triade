@@ -1,13 +1,13 @@
 # Arquitetura · Tríade Fase 1
 
-Decisões: [ADRs 0001–0013](adr/). Visão de produto: [docs/04-arquitetura.md](../04-arquitetura.md) e [docs/08-aplicacao.md](../08-aplicacao.md).
+Decisões: [ADRs 0001–0014](adr/). Visão de produto: [docs/04-arquitetura.md](../04-arquitetura.md) e [docs/08-aplicacao.md](../08-aplicacao.md).
 
 ```
                          Internet
   ┌────────────┐   HTTPS   │   (local: 127.0.0.1 · Coolify: domínio sslip.io)
   │ Navegador  │───────────┼──────────────────────────────────────────────────┐
   │ admin/mod  │           │                                                  │
-  └────────────┘           │   ═══ fronteira de confiança: só login Google ═══ │
+  └────────────┘           │   ═══ fronteira de confiança: Google ou local ═══ │
                            │                                                  ▼
   ┌────────────────────────┼───────────────────────── docker compose ─────────────────────┐
   │                        │                                                               │
@@ -30,7 +30,7 @@ Decisões: [ADRs 0001–0013](adr/). Visão de produto: [docs/04-arquitetura.md]
   │                         │                          ▼ ./data/videos (MP4)    │           │
   └─────────────────────────┼──────────────────────────┼──────────┼─────────────┼───────────┘
                             │                          │          │             │
-        ═══ saída para serviços externos (só HTTPS, chaves no .env ou cifradas no banco) ═══
+        ═══ saída para serviços externos (só HTTPS, chaves e cliente Google cifrados no banco) ═══
                             ▼                          ▼          ▼             ▼
                  Google Sign-In + OAuth        Pexels/Pixabay  Edge-TTS   IA gratuita (Gemini,
                  YouTube Data API (upload)     (imagens)       (voz)      Groq, Cerebras, OpenRouter)
@@ -49,7 +49,8 @@ Decisões: [ADRs 0001–0013](adr/). Visão de produto: [docs/04-arquitetura.md]
 | Fronteira | Proteção |
 |---|---|
 | Navegador → API | Sessão em cookie `HttpOnly`/`Secure`/`SameSite`, checagem de origem, papéis por rota (`@AdminOnly`, `@StaffOnly`) |
-| Primeiro acesso | Código de instalação de uso único, guardado só como hash |
-| API → banco | Tokens OAuth e chaves de IA cifrados com AES-GCM; chave de cifra só no ambiente |
+| Modo local (`LOCAL_MODE`) | Sem login: toda requisição é o admin local embutido; só sobe com origens e `PUBLIC_URL` em loopback e nunca com `NODE_ENV=production`; checagem de origem mantida ([ADR 0014](adr/0014-modo-local-e-cliente-google-no-painel.md)) |
+| Primeiro acesso | `ADMIN_EMAILS` (conta listada vira admin ao entrar) ou código de instalação de uso único, guardado só como hash; com o código, a tela de setup grava o cliente Google sem gastá-lo |
+| API → banco | Tokens OAuth, chaves de IA e o secret do cliente OAuth do Google cifrados com AES-GCM; chave de cifra só no ambiente |
 | API → factory | Rede interna do compose; factory sem porta pública |
 | API → serviços externos | Só HTTPS; respostas da IA validadas antes de usar; nada de segredo em log |

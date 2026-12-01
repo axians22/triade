@@ -8,10 +8,11 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Parcial (bloqueado)
 
-- [ ] 4.20 · Fumaça local e vídeo real — fumaça sem a factory feita (30/11); vídeo real depende só das credenciais do Google e das chaves (IA + Pexels)
+- [ ] 4.20 · Vídeo real — fumaça feita (30/11); falta cadastrar no painel o cliente Google e as chaves (IA + Pexels)
 
 ## Feito
 
+- [x] 4.21 · Modo local sem login e cliente Google no painel (30/11)
 - [x] 8 · Entrega: suíte verde (api 319 + 119, web 52, factory 5), push para o GitHub (30/11)
 - [x] 5 · QA: 3 bugs corrigidos ([qa-2026-11-29.md](docs/claude-stack/qa-2026-11-29.md)) (30/11)
 - [x] 7 · Revisão: 17 achados confirmados, 1 rejeitado; altos e médios corrigidos (30/11)
@@ -42,7 +43,7 @@ Atualizado a cada task. Página visual: https://claude.ai/artifact/G658ATuGFnDJs
 
 ## Depois (não bloqueia)
 
-- Client ID/Secret do Google no `.env` para o login real e o teste do vídeo de ponta a ponta
+- Cliente OAuth do Google criado no Google Cloud e cadastrado em Settings
 - Chaves das IAs e da Pexels na página de admin (quando o painel estiver no ar)
 - Texto do aviso do canal anterior
 

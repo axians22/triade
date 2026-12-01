@@ -10,9 +10,10 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 |---|---|---|
 | 0 | Setup mínimo | ✅ 29/11/2026 (pasta existente: só acrescentados `docs/claude-stack/` e `BOARD.md`) |
 | 1 | Design doc | ✅ aprovado 29/11 ([ideia-2026-11-29-triade-fase1.md](ideia-2026-11-29-triade-fase1.md)) |
-| 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)) |
+| 2 | Decisões de arquitetura (ADRs) | ✅ aprovado 29/11 ([0001–0013](adr/), [arquitetura.md](arquitetura.md)); [0014](adr/0014-modo-local-e-cliente-google-no-painel.md) em 30/11 |
 | 3 | Plano | ✅ aprovado 29/11, com dependências e modo construção ([plano-2026-11-29-triade-fase1.md](plano-2026-11-29-triade-fase1.md)) |
-| 4 | Implementação | 🟡 4.1–4.19 feitos (30/11); 4.20 parcial: vídeo real pendente (credenciais do Google e chaves) |
+| 4 | Implementação | 🟡 4.1–4.19 e 4.21 feitos (30/11); 4.20 parcial: vídeo real pendente (cliente Google e chaves cadastrados no painel) |
+| 4.21 | Modo local sem login e cliente Google no painel | ✅ 30/11/2026, a pedido do dono ([ADR 0014](adr/0014-modo-local-e-cliente-google-no-painel.md)): `LOCAL_MODE` (só loopback, nunca produção; padrão `true` no compose de dev), `ADMIN_EMAILS` opcional, cliente OAuth do Google cifrado no banco e editado em Settings (ou na tela de setup com o código); `GOOGLE_CLIENT_ID`/`SECRET` fora do ambiente. Suíte verde: api 341 unit + 141 integração, web 59 |
 | 5 | QA | ✅ 30/11 ([qa-2026-11-29.md](qa-2026-11-29.md)): suíte verde (api 319 unit + 119 integração, web 52, factory 5), stack real exercitada em 127.0.0.1; 3 bugs corrigidos (`af05676`, `3f5dae4`, `ee75ec8`); imagem `factory` não construída (rede) |
 | 6 | Segurança | ✅ 30/11 ([seguranca-2026-11-29.md](seguranca-2026-11-29.md)): 3 achados corrigidos; pendentes baixos e a execução real da `factory` |
 | 7 | Revisão | ✅ 30/11 ([revisao-2026-11-29.md](revisao-2026-11-29.md)): 17 confirmados (todos os altos e médios corrigidos, `c104eb9`..`6ceaec1`), 1 rejeitado |
@@ -39,13 +40,13 @@ Decisões da etapa 2: fila no Postgres (0008), MoneyPrinterTurbo por API com rot
 
 - Teste de ponta a ponta `api/test/integration/pipeline.int.spec.ts`: admin grava chaves e Settings, cria nicho + norte, conecta canal (Google dublê), moderador pede o vídeo, worker roda SCRIPT (IA dublê), RENDER (MoneyPrinterTurbo dublê) e UPLOAD (YouTube dublê) até `UPLOADED` privado.
 - `docker compose up -d db migrate api web` (sem factory): migrations e seed aplicados, api e web saudáveis, `/api/health` ok pelo proxy do web, origem errada recusada (403 `origin_not_allowed`), SPA carregando e chamando `/api/auth/me`, `/api/auth/config` e `/api/setup/status`. Páginas conferidas no Chromium headless em 390 px e 1280 px, claro e escuro: sem erro no console e sem rolagem horizontal. Os dados de teste (usuário e nicho "smoke") foram apagados do banco `triade` depois.
-- **Vídeo real de ponta a ponta ainda não feito:** precisa do `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` do dono no `.env` (com as origens e o redirect URI cadastrados no Google Cloud), das chaves de uma IA gratuita e da Pexels digitadas em Settings › API keys e da voz Edge TTS (ou um servidor Kokoro). Roteiro no README ("Make the first video").
+- **Vídeo real de ponta a ponta ainda não feito:** precisa do cliente OAuth do Google do dono cadastrado em Settings › Google sign-in & YouTube (desde 30/11 não vai mais no `.env`; origens e redirect URI cadastrados no Google Cloud), das chaves de uma IA gratuita e da Pexels digitadas em Settings › API keys e da voz Edge TTS (ou um servidor Kokoro). Roteiro no README ("Make the first video").
 
 ## Pendências
 
 - Sessão aberta em `roadpath`: reabrir em `~/projects/git-repo/triade` antes da Fase 2.
 - Texto do aviso do canal anterior (pode impedir canais novos).
-- Projeto no Google Cloud (Client ID OAuth + YouTube Data API) e chaves gratuitas (Gemini/Groq, Pexels): necessários para o vídeo de teste de ponta a ponta.
+- Projeto no Google Cloud (cliente OAuth + YouTube Data API), cadastrado em Settings, e chaves gratuitas (Gemini/Groq, Pexels) em Settings › API keys: necessários para o vídeo de teste de ponta a ponta. Localmente o painel abre sem login (modo local, 30/11).
 - 4.13 ✅ 30/11: imagem `triade-factory:dev` construída. A falha anterior era o DNS da rede local, que desviava `files.pythonhosted.org` para um filtro (100.127.127.77, 403); build com `--add-host files.pythonhosted.org:151.101.0.223` (README, seção do build). Container sobe como uid 1000, `/api/v1` recusa sem chave (401) e aceita com ela; `/api/v1/audio` gerou voz Edge TTS (`en-US-AriaNeural`, 6,3 s). Falta o vídeo completo, que precisa da chave da Pexels.
 - 4.13: voz Kokoro precisa de um servidor Kokoro (`KOKORO_URL` no container factory). Desde a revisão (30/11) o padrão do Settings é Edge TTS `en-US-AriaNeural`; Kokoro volta a ser opção quando um servidor Kokoro, verificado antes como componente de terceiros (ADR 0009), entrar no compose.
 - 4.20: vídeo real de ponta a ponta (G1) depende das credenciais e chaves do dono (ver "Fumaça local").
