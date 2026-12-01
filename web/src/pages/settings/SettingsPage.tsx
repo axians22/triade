@@ -4,6 +4,7 @@ import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextField } fro
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { AI_PROVIDERS, AUTOMATION_MODES, type Settings, VIDEO_FORMATS, type VideoSettings, VOICE_PROVIDERS } from '../../lib/types.ts';
 import { ApiKeysSection } from './ApiKeysSection.tsx';
+import { GoogleClientSection } from './GoogleClientSection.tsx';
 import { ProviderOrderEditor } from './ProviderOrderEditor.tsx';
 import {
   AI_NUMBER_FIELDS,
@@ -200,6 +201,7 @@ export function SettingsPage() {
         </div>
       </form>
 
+      {admin && <GoogleClientSection />}
       {admin && <ApiKeysSection />}
     </div>
   );

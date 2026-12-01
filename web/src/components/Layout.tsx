@@ -31,7 +31,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const user = useUser();
-  const { logout } = useAuth();
+  const { logout, localMode } = useAuth();
   const { theme, choose } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const items = NAV.filter((i) => !i.adminOnly || user.isAdmin);
@@ -81,10 +81,17 @@ export function Layout() {
               <div className="font-medium">{user.name ?? user.email}</div>
               <div className="text-muted">{user.email}</div>
             </div>
+            {localMode && (
+              <span title="LOCAL_MODE is on: no sign-in, every request is the local admin. Never expose this server.">
+                <Badge tone="warn">Local mode</Badge>
+              </span>
+            )}
             <Badge tone={user.isAdmin ? 'info' : 'neutral'}>{user.role}</Badge>
-            <Button variant="ghost" className="hidden md:inline-flex" onClick={() => void logout()}>
-              Sign out
-            </Button>
+            {!localMode && (
+              <Button variant="ghost" className="hidden md:inline-flex" onClick={() => void logout()}>
+                Sign out
+              </Button>
+            )}
             <Button variant="secondary" className="md:hidden" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((o) => !o)}>
               Menu
             </Button>
@@ -105,9 +112,11 @@ export function Layout() {
                   ))}
                 </select>
               </label>
-              <Button variant="secondary" onClick={() => void logout()}>
-                Sign out
-              </Button>
+              {!localMode && (
+                <Button variant="secondary" onClick={() => void logout()}>
+                  Sign out
+                </Button>
+              )}
             </div>
           </div>
         )}

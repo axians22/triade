@@ -12,14 +12,29 @@ export interface AuthUser {
   isStaff: boolean;
 }
 
-/** GET /api/auth/config: whether Google Sign-In is configured, and its public client id. */
+/** GET /api/auth/config: whether Google Sign-In is configured, its public client id, and local mode (no sign-in). */
 export interface AuthConfig {
   googleConfigured: boolean;
   googleClientId: string | null;
+  localMode?: boolean;
 }
 
+/** GET /api/setup/status. While setup is open it also says what to register in Google Cloud. */
 export interface SetupStatus {
   setupRequired: boolean;
+  googleConfigured?: boolean;
+  javascriptOrigins?: string[];
+  redirectUri?: string;
+}
+
+/** GET/PUT /api/admin/google-client (admins). The secret itself never comes back. */
+export interface GoogleClientStatus {
+  configured: boolean;
+  clientId: string | null;
+  secretMasked: string | null;
+  unreadable?: boolean;
+  javascriptOrigins: string[];
+  redirectUri: string;
 }
 
 export const VIDEO_FORMATS = ['long', 'short', 'long_with_shorts'] as const;

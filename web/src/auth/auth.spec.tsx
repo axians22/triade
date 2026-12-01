@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR, PLAIN_USER } from '../test/api-mock.ts';
 import { renderApp } from '../test/render.tsx';
@@ -37,11 +37,106 @@ describe('sign-in and access', () => {
     delete window.google;
   });
 
-  it('says when Google sign-in is not configured, and mentions the setup code while no admin exists', async () => {
-    mockApi({ 'GET /auth/me': unauth, 'GET /auth/config': { body: { googleConfigured: false, googleClientId: null } }, 'GET /setup/status': { body: { setupRequired: true } } });
+  it('says to set the Google client in Settings when it is missing and setup is closed', async () => {
+    mockApi({ 'GET /auth/me': unauth, 'GET /auth/config': { body: { googleConfigured: false, googleClientId: null } }, 'GET /setup/status': { body: { setupRequired: false } } });
     renderApp();
     expect(await screen.findByText('Google sign-in is not set up')).toBeInTheDocument();
-    expect(screen.getByText(/First-time setup/)).toBeInTheDocument();
+    expect(screen.getByText(/Settings › Google sign-in & YouTube/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Setup code')).not.toBeInTheDocument();
+  });
+
+  describe('first-time setup without a Google client', () => {
+    const setupOpen = {
+      setupRequired: true,
+      googleConfigured: false,
+      javascriptOrigins: ['https://triade.example.com'],
+      redirectUri: 'https://triade.example.com/api/channels/oauth/callback',
+    };
+
+    it('shows the values to register and saves the Google client with the setup code; then the Google button appears', async () => {
+      const initialize = vi.fn<(o: { client_id: string }) => void>();
+      window.google = { accounts: { id: { initialize, renderButton: vi.fn<() => void>() } } };
+      let googleSaved = false;
+      const calls = mockApi({
+        'GET /auth/me': unauth,
+        'GET /auth/config': () => ({ body: googleSaved ? { googleConfigured: true, googleClientId: '9-new.apps.googleusercontent.com' } : { googleConfigured: false, googleClientId: null } }),
+        'GET /setup/status': () => ({ body: { ...setupOpen, googleConfigured: googleSaved } }),
+        'POST /setup/google': (req) => {
+          if ((req.body as { code: string }).code !== 'RIGHT-CODE') return { status: 403, body: { error: 'setup_code_invalid' } };
+          googleSaved = true;
+          return { body: { configured: true, clientId: '9-new.apps.googleusercontent.com', secretMasked: '••••4321' } };
+        },
+      });
+      renderApp();
+      expect(await screen.findByRole('heading', { name: 'Set up Google sign-in' })).toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Authorized JavaScript origins' })).getByText('https://triade.example.com')).toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Authorized redirect URI' })).getByText('https://triade.example.com/api/channels/oauth/callback')).toBeInTheDocument();
+
+      // Checked before any request.
+      await userEvent.click(screen.getByRole('button', { name: 'Save Google client' }));
+      expect(await screen.findByText(/Enter the setup code/)).toBeInTheDocument();
+      expect(calls.some((c) => c.method === 'POST')).toBe(false);
+
+      await userEvent.type(screen.getByLabelText('Setup code'), 'WRONG');
+      await userEvent.type(screen.getByLabelText('Client ID'), '9-new.apps.googleusercontent.com');
+      await userEvent.type(screen.getByLabelText('Client secret'), 'GOCSPX-secret-4321');
+      await userEvent.click(screen.getByRole('button', { name: 'Save Google client' }));
+      expect(await screen.findByText(/setup code is not valid/)).toBeInTheDocument();
+
+      await userEvent.clear(screen.getByLabelText('Setup code'));
+      await userEvent.type(screen.getByLabelText('Setup code'), ' RIGHT-CODE ');
+      await userEvent.click(screen.getByRole('button', { name: 'Save Google client' }));
+      await waitFor(() => expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ client_id: '9-new.apps.googleusercontent.com' })));
+      expect(screen.getByText(/First-time setup/)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Set up Google sign-in' })).not.toBeInTheDocument();
+      expect(calls.filter((c) => c.path === '/setup/google').at(-1)?.body).toEqual({
+        code: 'RIGHT-CODE',
+        clientId: '9-new.apps.googleusercontent.com',
+        clientSecret: 'GOCSPX-secret-4321',
+      });
+      delete window.google;
+    });
+  });
+
+  describe('local mode', () => {
+    const LOCAL = { id: 'u-local', email: 'local@triade.local', name: 'Local admin', avatarUrl: null, role: 'admin', isAdmin: true, isStaff: true };
+
+    it('opens the panel straight away, without sign-in or setup screens, with a "Local mode" badge and no sign-out', async () => {
+      const calls = mockApi({
+        'GET /auth/me': { body: { user: LOCAL } },
+        'GET /auth/config': { body: { googleConfigured: false, googleClientId: null, localMode: true } },
+        'GET /setup/status': { body: { setupRequired: true } },
+      });
+      renderApp('/');
+      expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+      expect(screen.getByText('Local mode')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sign in with your Google account/)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Setup code')).not.toBeInTheDocument();
+      expect(calls.some((c) => c.path === '/setup/status')).toBe(false);
+    });
+
+    it('never shows the sign-in screen when the API is down: offers to try again', async () => {
+      let up = false;
+      mockApi({
+        'GET /auth/me': () => (up ? { body: { user: LOCAL } } : { status: 503, body: { error: 'database_unavailable' } }),
+        'GET /auth/config': { body: { googleConfigured: false, googleClientId: null, localMode: true } },
+      });
+      renderApp('/');
+      expect(await screen.findByText('The API did not answer')).toBeInTheDocument();
+      expect(screen.queryByText(/Sign in with your Google account/)).not.toBeInTheDocument();
+      up = true;
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    });
+  });
+
+  it('shows no "Local mode" badge outside local mode', async () => {
+    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /auth/config': config });
+    renderApp('/');
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByText('Local mode')).not.toBeInTheDocument();
   });
 
   it('shows "Waiting for access" to a plain user once setup is closed, and checks again', async () => {

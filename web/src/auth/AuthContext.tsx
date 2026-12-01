@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, UNAUTHENTICATED_EVENT } from '../lib/api.ts';
-import type { AuthUser } from '../lib/types.ts';
+import type { AuthConfig, AuthUser } from '../lib/types.ts';
 
 interface AuthState {
   /** The signed-in user, or null. */
@@ -12,6 +12,8 @@ interface AuthState {
   /** Sets the user from an answer that already carries it (sign-in, setup claim). */
   setUser: (user: AuthUser | null) => void;
   logout: () => Promise<void>;
+  /** Local mode (LOCAL_MODE on the API): no sign-in, the user is the built-in local admin. */
+  localMode: boolean;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -25,9 +27,18 @@ async function fetchMe(): Promise<AuthUser | null> {
   }
 }
 
+async function fetchLocalMode(): Promise<boolean> {
+  try {
+    return (await api<AuthConfig>('GET', '/auth/config')).localMode === true;
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [localMode, setLocalMode] = useState(false);
 
   const refresh = useCallback(async () => {
     const me = await fetchMe().catch(() => null);
@@ -42,13 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchMe()
-      .catch(() => null)
-      .then((me) => {
-        if (cancelled) return;
-        setUser(me);
-        setLoading(false);
-      });
+    void Promise.all([fetchMe().catch(() => null), fetchLocalMode()]).then(([me, local]) => {
+      if (cancelled) return;
+      setUser(me);
+      setLocalMode(local);
+      setLoading(false);
+    });
     // Any 401 from the API: the session ended (expired, revoked). Back to the sign-in screen.
     const onUnauth = () => setUser(null);
     window.addEventListener(UNAUTHENTICATED_EVENT, onUnauth);
@@ -58,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(() => ({ user, loading, refresh, setUser, logout }), [user, loading, refresh, logout]);
+  const value = useMemo(() => ({ user, loading, refresh, setUser, logout, localMode }), [user, loading, refresh, logout, localMode]);
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 
