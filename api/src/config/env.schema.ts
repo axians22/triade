@@ -45,6 +45,20 @@ function isExactOrigin(value: string): boolean {
   }
 }
 
+/**
+ * Origins local mode accepts: loopback, or an https Cloudflare quick tunnel (random *.trycloudflare.com host) used
+ * to open the local panel from a phone while testing. Anyone with the tunnel link is the local admin.
+ */
+export function isLocalModeOrigin(value: string): boolean {
+  if (isLoopbackOrigin(value)) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.endsWith('.trycloudflare.com');
+  } catch {
+    return false;
+  }
+}
+
 function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -144,11 +158,11 @@ export const envSchema = envObject
       if (env.NODE_ENV === 'production') {
         ctx.addIssue({ code: 'custom', path: ['LOCAL_MODE'], message: 'must not be true in production (NODE_ENV=production)' });
       }
-      if (!(env.APP_ORIGINS ?? DEFAULT_DEV_ORIGINS).every(isLoopbackOrigin)) {
-        ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'must list only loopback origins (127.0.0.1, localhost, ::1) when LOCAL_MODE is true' });
+      if (!(env.APP_ORIGINS ?? DEFAULT_DEV_ORIGINS).every(isLocalModeOrigin)) {
+        ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'must list only loopback origins (127.0.0.1, localhost, ::1) or an https *.trycloudflare.com tunnel when LOCAL_MODE is true' });
       }
-      if (env.PUBLIC_URL !== undefined && !isLoopbackOrigin(env.PUBLIC_URL)) {
-        ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'must be a loopback URL (127.0.0.1, localhost, ::1) when LOCAL_MODE is true' });
+      if (env.PUBLIC_URL !== undefined && !isLocalModeOrigin(env.PUBLIC_URL)) {
+        ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'must be a loopback URL (127.0.0.1, localhost, ::1) or an https *.trycloudflare.com tunnel when LOCAL_MODE is true' });
       }
     }
   })

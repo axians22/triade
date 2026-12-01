@@ -133,6 +133,13 @@ describe('parseEnv', () => {
   });
 
   describe('LOCAL_MODE', () => {
+    it('accepts an https Cloudflare quick tunnel, but not plain http or another domain', () => {
+      const t = 'https://abc-def.trycloudflare.com';
+      expect(parseEnv(local({ APP_ORIGINS: `${t},http://127.0.0.1:8180`, PUBLIC_URL: t })).LOCAL_MODE).toBe(true);
+      expect(errorOf(local({ APP_ORIGINS: 'http://abc-def.trycloudflare.com' })).issues[0]!.variable).toBe('APP_ORIGINS');
+      expect(errorOf(local({ APP_ORIGINS: 'https://trycloudflare.com.evil.example' })).issues[0]!.variable).toBe('APP_ORIGINS');
+      expect(errorOf(local({ PUBLIC_URL: 'https://panel.example.com' })).issues[0]!.variable).toBe('PUBLIC_URL');
+    });
     it('is accepted on loopback origins and URLs (127.0.0.1, localhost, ::1)', () => {
       expect(parseEnv(local()).LOCAL_MODE).toBe(true);
       expect(parseEnv(local({ APP_ORIGINS: 'http://127.0.0.1:8180,http://localhost:8180,http://[::1]:8180', PUBLIC_URL: 'http://[::1]:8180' })).LOCAL_MODE).toBe(true);
