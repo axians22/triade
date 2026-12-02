@@ -39,6 +39,12 @@ describe('Niches pages', () => {
     expect(screen.getByRole('link', { name: 'Inventions EN' })).toHaveAttribute('href', `/channels/${channel().id}`);
     expect(screen.getByText('No channel yet: open the niche to connect one.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'New niche (Discovery)' })).toHaveAttribute('href', '/discovery');
+    // The form to create a niche by hand opens from its button, and Cancel closes it again.
+    expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'New niche by hand' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'New niche by hand' }));
     await userEvent.type(screen.getByLabelText('Slug'), 'Bad Slug');
     await userEvent.click(screen.getByRole('button', { name: 'Create niche' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();

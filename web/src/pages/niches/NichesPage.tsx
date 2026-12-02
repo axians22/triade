@@ -6,7 +6,7 @@ import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { Channel, Niche, NicheSummary } from '../../lib/types.ts';
 import { ChannelLine } from './NicheChannels.tsx';
 
-function NewNicheForm() {
+function NewNicheForm({ onCancel }: { onCancel: () => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -40,9 +40,12 @@ function NewNicheForm() {
       <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
         <TextField label="Name" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
         <TextField label="Slug" name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} error={errors.slug} hint="Optional: made from the name." maxLength={60} />
-        <div className="sm:pt-6">
+        <div className="flex gap-2 sm:pt-6">
           <Button type="submit" variant="primary" busy={busy}>
             Create niche
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
           </Button>
         </div>
       </form>
@@ -60,6 +63,8 @@ export function NichesPage() {
   const user = useUser();
   const [niches, setNiches] = useState<NicheSummary[] | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
+  // The form to create a niche by hand stays closed until its button is pressed.
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,11 +87,19 @@ export function NichesPage() {
         title="Niches"
         description="Your niches and the channels of each one. Open a channel to see and generate its videos."
         actions={
-          <Link to="/discovery" className={buttonClass('primary')}>
-            New niche (Discovery)
-          </Link>
+          <>
+            {user.isAdmin && (
+              <Button aria-expanded={creating} onClick={() => setCreating((c) => !c)}>
+                New niche by hand
+              </Button>
+            )}
+            <Link to="/discovery" className={buttonClass('primary')}>
+              New niche (Discovery)
+            </Link>
+          </>
         }
       />
+      {user.isAdmin && creating && <NewNicheForm onCancel={() => setCreating(false)} />}
       {error && <Notice tone="danger">{error}</Notice>}
       {!niches && !error && <Spinner label="Loading niches…" />}
       {niches?.length === 0 && (
@@ -119,7 +132,6 @@ export function NichesPage() {
           </Card>
         );
       })}
-      {user.isAdmin && <NewNicheForm />}
     </div>
   );
 }
