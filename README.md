@@ -134,7 +134,9 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    the video is uploaded as private, with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it, and an admin can Delete it (only here: the copy on YouTube stays).
 
-The panel follows niche › channel › video (ADR 0020). **Home** shows what needs you: videos to watch and publish,
+The panel follows niche › channel › video (ADR 0020). On **Niches**, the **Country** select lists the niches of one
+country or of all of them (the default); the country comes from the language of the niche's channels or, while it has no
+channel, of the Discovery candidates it was created from (`pt` and `pt-BR` are Brazil, `en` the United States, `es` Mexico). **Home** shows what needs you: videos to watch and publish,
 themes waiting for approval and channels to reconnect. Guide and Settings are the icons on the right of the menu;
 Users is a tab of Settings.
 

@@ -219,6 +219,8 @@ export interface NicheSummary {
   slug: string;
   createdAt: string;
   northVersion: number | null;
+  /** The languages of its channels or, while it has none, of the Discovery candidates it came from (pt-BR, en...). */
+  languages: string[];
 }
 
 export interface ChannelNameIdeas {

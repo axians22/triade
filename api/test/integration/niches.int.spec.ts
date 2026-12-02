@@ -7,6 +7,7 @@ import { ApiKeysService } from '../../src/keys/api-keys.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { SettingsService } from '../../src/settings/settings.service.js';
 import { resetDatabase } from '../db/reset.js';
+import { seedChannel } from '../fixtures/channel.js';
 import { validNorth } from '../fixtures/north.js';
 import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
 
@@ -49,6 +50,24 @@ describe('niches and versioned north (real database)', () => {
     expect(res.status).toBe(201);
     expect(res.body.north).toBeNull();
     expect((await http().get('/api/niches').set('Cookie', admin)).body[0].northVersion).toBeNull();
+  });
+
+  it('lists each niche with the languages of its channels, or of the Discovery candidates it came from while it has no channel', async () => {
+    const { body: empty } = await send('post', '/api/niches', { name: 'Mysteries' }, admin);
+    const seeded = await seedChannel(app, { language: 'pt-BR' });
+    const run = await prisma.discoveryRun.create({ data: { status: 'DONE', trigger: 'manual' } });
+    const candidate = (language: string, createdNicheId: string | null, seed = 'motivation') => ({ runId: run.id, seed, language, score: 1, outlierCount: 1, outlierChannels: 1, medianRatio: 5, medianOutlierViews: 1000, samples: [], draftStatus: 'missing', createdNicheId });
+    // Candidates of the niche (two in the same language, one in the language of its channel) and one of no niche.
+    await prisma.nicheCandidate.createMany({ data: [candidate('pt', seeded.nicheId), candidate('en', seeded.nicheId), candidate('pt', seeded.nicheId, 'focus'), candidate('pt-BR', seeded.nicheId, 'energy'), candidate('es', null)] });
+    const list = (await http().get('/api/niches').set('Cookie', mod)).body as { id: string; languages: string[] }[];
+    expect(list.find((n) => n.id === empty.id)!.languages).toEqual([]);
+    // The niche has a channel: its language is the one that counts, whatever language Discovery found the niche in.
+    expect(list.find((n) => n.id === seeded.nicheId)!.languages).toEqual(['pt-BR']);
+    // Without a channel, the languages of its candidates, each once and in order.
+    await prisma.nicheCandidate.updateMany({ where: { createdNicheId: seeded.nicheId }, data: { createdNicheId: empty.id } });
+    const again = (await http().get('/api/niches').set('Cookie', mod)).body as { id: string; languages: string[] }[];
+    expect(again.find((n) => n.id === empty.id)!.languages).toEqual(['en', 'pt', 'pt-BR']);
+    expect(again.find((n) => n.id === seeded.nicheId)!.languages).toEqual(['pt-BR']);
   });
 
   it('every north edit adds a version; the latest is current and the old ones stay', async () => {

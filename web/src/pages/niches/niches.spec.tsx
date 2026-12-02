@@ -22,11 +22,17 @@ describe('north form', () => {
   });
 });
 
+/** The niches on the list, in order. */
+const names = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+
+/** The card of one niche on the list. */
+const card = (name: string) => within(screen.getByRole('heading', { name }).closest('section')!);
+
 describe('Niches pages', () => {
   it('lists niches with their north version and creates a niche', async () => {
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 2 }, { id: 'n2', name: 'Space', slug: 'space', createdAt: '', northVersion: null }] },
+      'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 2, languages: [] }, { id: 'n2', name: 'Space', slug: 'space', createdAt: '', northVersion: null, languages: [] }] },
       'POST /niches': { body: { id: NICHE_ID, name: 'Oceans', slug: 'oceans', createdAt: '', north: null } },
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Oceans', slug: 'oceans', createdAt: '', north: null } },
       'GET /niches/:id/norths': { body: [] },
@@ -56,6 +62,46 @@ describe('Niches pages', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Oceans' });
     // No north yet: the admin sees the editor right away.
     expect(screen.getByLabelText('Narrator')).toBeInTheDocument();
+  });
+
+  it('lists every niche by default and only those of the picked country after the Country select', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /channels': { body: [] },
+      'GET /niches': {
+        body: [
+          { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1, languages: ['en'] },
+          { id: 'n2', name: 'Motivação', slug: 'motivacao', createdAt: '', northVersion: 1, languages: ['pt', 'pt-BR'] },
+          { id: 'n3', name: 'Both', slug: 'both', createdAt: '', northVersion: 1, languages: ['en-US', 'pt-BR'] },
+          { id: 'n4', name: 'By hand', slug: 'by-hand', createdAt: '', northVersion: null, languages: [] },
+        ],
+      },
+    });
+    renderApp('/niches');
+    await screen.findByRole('heading', { name: 'Inventions' });
+    const select = screen.getByLabelText('Country');
+    expect(select).toHaveValue('');
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All countries', '🇧🇷 Brazil', '🇺🇸 United States']);
+    expect(names()).toEqual(['Inventions', 'Motivação', 'Both', 'By hand']);
+    // Each niche says its countries, in words for a screen reader and as flags for the eye.
+    expect(card('Both').getByText('United States, Brazil')).toBeInTheDocument();
+    expect(card('Both').getByText('🇺🇸 🇧🇷')).toBeInTheDocument();
+    expect(card('Motivação').getByText('Brazil')).toBeInTheDocument();
+    expect(card('By hand').queryByText(/Brazil|United States/)).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(select, 'BR');
+    expect(names()).toEqual(['Motivação', 'Both']);
+    await userEvent.selectOptions(select, 'US');
+    expect(names()).toEqual(['Inventions', 'Both']);
+    await userEvent.selectOptions(select, '');
+    expect(names()).toEqual(['Inventions', 'Motivação', 'Both', 'By hand']);
+  });
+
+  it('has no Country select while no niche has a language', async () => {
+    mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /channels': { body: [] }, 'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1, languages: [] }] } });
+    renderApp('/niches');
+    await screen.findByRole('heading', { name: 'Inventions' });
+    expect(screen.queryByLabelText('Country')).not.toBeInTheDocument();
   });
 
   it('shows the current north and history, and saves an edit as a new version', async () => {

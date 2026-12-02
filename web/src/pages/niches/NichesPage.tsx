@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Badge, Button, buttonClass, Card, Notice, PageHeader, Spinner, TextField } from '../../components/ui.tsx';
+import { Badge, Button, buttonClass, Card, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { countriesOf, countryName, flagOf } from '../../lib/country.ts';
 import type { Channel, Niche, NicheSummary } from '../../lib/types.ts';
 import { ChannelLine } from './NicheChannels.tsx';
 
@@ -65,6 +66,8 @@ export function NichesPage() {
   const [channels, setChannels] = useState<Channel[]>([]);
   // The form to create a niche by hand stays closed until its button is pressed.
   const [creating, setCreating] = useState(false);
+  // The country whose niches are listed; empty lists every niche.
+  const [country, setCountry] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,6 +83,10 @@ export function NichesPage() {
       cancelled = true;
     };
   }, []);
+
+  // The countries of the niches on the list, by name; a niche with no language yet shows under "All countries" only.
+  const countries = [...new Set((niches ?? []).flatMap((n) => countriesOf(n.languages)))].toSorted((a, b) => countryName(a).localeCompare(countryName(b)));
+  const shown = country ? niches?.filter((n) => countriesOf(n.languages).includes(country)) : niches;
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,8 +114,21 @@ export function NichesPage() {
           <p className="text-sm text-muted">No niches yet. Discovery finds one with proof that it works.</p>
         </Card>
       )}
-      {niches?.map((n) => {
+      {countries.length > 0 && (
+        <div className="w-56">
+          <SelectField label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">All countries</option>
+            {countries.map((c) => (
+              <option key={c} value={c}>
+                {flagOf(c)} {countryName(c)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
+      {shown?.map((n) => {
         const mine = channels.filter((c) => c.nicheId === n.id);
+        const own = countriesOf(n.languages);
         return (
           <Card key={n.id}>
             <div className="flex flex-wrap items-center gap-3">
@@ -117,6 +137,12 @@ export function NichesPage() {
                   {n.name}
                 </Link>
               </h2>
+              {own.length > 0 && (
+                <span className="text-sm" title={own.map(countryName).join(', ')}>
+                  <span aria-hidden="true">{own.map(flagOf).join(' ')}</span>
+                  <span className="sr-only">{own.map(countryName).join(', ')}</span>
+                </span>
+              )}
               <span className="text-sm text-muted">{mine.length === 1 ? '1 channel' : `${mine.length} channels`}</span>
               {n.northVersion ? <Badge tone="ok">Content v{n.northVersion}</Badge> : <Badge tone="warn">No content yet</Badge>}
             </div>

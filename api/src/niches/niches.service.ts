@@ -33,6 +33,12 @@ export interface NicheSummary {
   createdAt: string;
   /** The current north version, or null. */
   northVersion: number | null;
+  /**
+   * The languages the niche is made in (pt-BR, en...), without duplicates and in alphabetical order: those of its
+   * channels, or, while it has no channel, those of the Discovery candidates it was created from (a niche found in
+   * English may get only a Brazilian channel). The panel turns them into countries.
+   */
+  languages: string[];
 }
 
 const latestNorth = { orderBy: { version: 'desc' }, take: 1 } as const;
@@ -50,9 +56,16 @@ export class NichesService {
   async list(): Promise<NicheSummary[]> {
     const rows = await this.prisma.niche.findMany({
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      include: { norths: { ...latestNorth, select: { version: true } } },
+      include: { norths: { ...latestNorth, select: { version: true } }, channels: { select: { language: true } }, candidates: { select: { language: true } } },
     });
-    return rows.map((n) => ({ id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), northVersion: n.norths[0]?.version ?? null }));
+    return rows.map((n) => ({
+      id: n.id,
+      name: n.name,
+      slug: n.slug,
+      createdAt: n.createdAt.toISOString(),
+      northVersion: n.norths[0]?.version ?? null,
+      languages: [...new Set((n.channels.length > 0 ? n.channels : n.candidates).map((r) => r.language))].toSorted(),
+    }));
   }
 
   async get(id: string): Promise<NicheView> {

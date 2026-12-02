@@ -6,7 +6,7 @@ import { channel, NICHE_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { daysLeft } from './ChannelsPage.tsx';
 
-const niches = { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1 }] };
+const niches = { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1, languages: [] }] };
 
 describe('Channels page', () => {
   it('counts days left', () => {

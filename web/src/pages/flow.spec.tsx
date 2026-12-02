@@ -152,7 +152,7 @@ const walk = () =>
   routes({
     'GET /discovery/candidates': { body: [] },
     'GET /discovery/runs': { body: { runs: [], total: 0, page: 1, pageSize: 5, running: null, quota: null } },
-    'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1 }] },
+    'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1, languages: [] }] },
     'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: null, channelNameIdeas: [] } },
     'GET /niches/:id/norths': { body: [] },
     'GET /videos': { body: page([video({ state: 'UPLOADED' })]) },
