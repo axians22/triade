@@ -3,7 +3,8 @@ import { type ChannelIdentity, parseIdentity } from '../channels/channel-identit
 import { AppException } from '../common/errors/error-codes.js';
 import type { Video, YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { excerpt } from './blog.domain.js';
+import { AppConfig } from '../config/app-config.service.js';
+import { excerpt, TtlCache } from './blog.domain.js';
 
 type PublicIdentity = Pick<ChannelIdentity, 'tagline' | 'about' | 'colors'>;
 
@@ -25,7 +26,10 @@ export interface BlogPostCard {
 
 export interface BlogChannel extends BlogChannelCard {
   youtubeChannelId: string;
+  /** One page of the channel's public videos, newest first; `posts` is how many there are in all. */
   items: BlogPostCard[];
+  page: number;
+  pageSize: number;
 }
 
 export interface BlogPost extends BlogPostCard {
@@ -42,6 +46,9 @@ export interface BlogIndex {
   niches: { name: string; slug: string; channels: BlogChannelCard[] }[];
 }
 
+export const PUBLIC_CACHE_MS = 60_000;
+/** Videos on one page of a channel (a multiple of 2, 3 and 4, the grid's column counts). */
+export const BLOG_PAGE_SIZE = 24;
 const PUBLIC_VIDEO = { state: 'UPLOADED', youtubePrivacy: 'public', youtubeVideoId: { not: null } } as const;
 const NEWEST = [{ uploadedAt: 'desc' }, { id: 'desc' }] as const;
 type PostRow = Pick<Video, 'youtubeVideoId' | 'title' | 'theme' | 'description' | 'uploadedAt' | 'createdAt' | 'aspect'>;
@@ -53,9 +60,30 @@ const POST_FIELDS = { youtubeVideoId: true, title: true, theme: true, descriptio
  */
 @Injectable()
 export class BlogService {
-  constructor(private readonly prisma: PrismaService) {}
+  /** Public answers are reused for a minute (no cache under tests, which change the data and read it at once). */
+  private readonly cache: TtlCache<unknown>;
 
-  async index(): Promise<BlogIndex> {
+  constructor(
+    private readonly prisma: PrismaService,
+    config: AppConfig,
+  ) {
+    this.cache = new TtlCache(config.nodeEnv === 'test' ? 0 : PUBLIC_CACHE_MS);
+  }
+
+  /** Forgets the kept answers, after a YouTube check changed which videos are public. */
+  invalidate(): void {
+    this.cache.clear();
+  }
+
+  private cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+    return this.cache.get(key, load) as Promise<T>;
+  }
+
+  index(): Promise<BlogIndex> {
+    return this.cached('index', () => this.loadIndex());
+  }
+
+  private async loadIndex(): Promise<BlogIndex> {
     const rows = await this.prisma.youtubeChannel.findMany({
       where: { publicSlug: { not: null } },
       include: { niche: { select: { name: true, slug: true } }, _count: { select: { videos: { where: PUBLIC_VIDEO } } } },
@@ -70,30 +98,43 @@ export class BlogService {
     return { niches: [...niches.values()] };
   }
 
-  async channel(slug: string): Promise<BlogChannel> {
+  /** The channel is looked up every time (taking a page offline counts at once); its videos are reused for a minute. */
+  async channel(slug: string, page = 1): Promise<BlogChannel> {
     const row = await this.find(slug);
-    const videos = await this.prisma.video.findMany({ where: { channelId: row.id, ...PUBLIC_VIDEO }, select: POST_FIELDS, orderBy: [...NEWEST], take: 200 });
-    return { ...toCard(row, videos.length), youtubeChannelId: row.youtubeChannelId, items: videos.map(toPostCard) };
+    return this.cached(`channel:${row.id}:${slug}:${page}`, async () => {
+      const where = { channelId: row.id, ...PUBLIC_VIDEO };
+      const [videos, total] = await Promise.all([
+        this.prisma.video.findMany({ where, select: POST_FIELDS, orderBy: [...NEWEST], skip: (page - 1) * BLOG_PAGE_SIZE, take: BLOG_PAGE_SIZE }),
+        this.prisma.video.count({ where }),
+      ]);
+      return { ...toCard(row, total), youtubeChannelId: row.youtubeChannelId, items: videos.map(toPostCard), page, pageSize: BLOG_PAGE_SIZE };
+    });
   }
 
   async post(slug: string, youtubeVideoId: string): Promise<BlogPost> {
     const row = await this.find(slug);
-    const video = await this.prisma.video.findFirst({ where: { channelId: row.id, youtubeVideoId, state: 'UPLOADED', youtubePrivacy: 'public' } });
-    if (!video) throw AppException.notFound('Post not found');
-    const others = await this.prisma.video.findMany({ where: { channelId: row.id, ...PUBLIC_VIDEO, NOT: { id: video.id } }, select: POST_FIELDS, orderBy: [...NEWEST], take: 6 });
-    const total = await this.prisma.video.count({ where: { channelId: row.id, ...PUBLIC_VIDEO } });
-    return {
-      ...toPostCard(video),
-      description: video.description ?? '',
-      text: video.script ?? '',
-      tags: video.tags,
-      channel: { ...toCard(row, total), youtubeChannelId: row.youtubeChannelId },
-      more: others.map(toPostCard),
-    };
+    return this.cached(`post:${row.id}:${slug}:${youtubeVideoId}`, async () => {
+      const video = await this.prisma.video.findFirst({ where: { channelId: row.id, youtubeVideoId, state: 'UPLOADED', youtubePrivacy: 'public' } });
+      if (!video) throw AppException.notFound('Post not found');
+      const others = await this.prisma.video.findMany({ where: { channelId: row.id, ...PUBLIC_VIDEO, NOT: { id: video.id } }, select: POST_FIELDS, orderBy: [...NEWEST], take: 6 });
+      const total = await this.prisma.video.count({ where: { channelId: row.id, ...PUBLIC_VIDEO } });
+      return {
+        ...toPostCard(video),
+        description: video.description ?? '',
+        text: video.script ?? '',
+        tags: video.tags,
+        channel: { ...toCard(row, total), youtubeChannelId: row.youtubeChannelId },
+        more: others.map(toPostCard),
+      };
+    });
   }
 
   /** Every public address, for the sitemap. */
-  async paths(): Promise<{ path: string; updatedAt: string }[]> {
+  paths(): Promise<{ path: string; updatedAt: string }[]> {
+    return this.cached('paths', () => this.loadPaths());
+  }
+
+  private async loadPaths(): Promise<{ path: string; updatedAt: string }[]> {
     const rows = await this.prisma.youtubeChannel.findMany({
       where: { publicSlug: { not: null } },
       select: { publicSlug: true, updatedAt: true, videos: { where: PUBLIC_VIDEO, select: { youtubeVideoId: true, uploadedAt: true, updatedAt: true }, orderBy: [...NEWEST], take: 1000 } },

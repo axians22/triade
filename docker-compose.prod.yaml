@@ -96,6 +96,8 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://api:3340
+      # The site's address in the public pages' canonical links, sitemap.xml and robots.txt (ADR 0019).
+      PUBLIC_URL: ${PUBLIC_URL:-}
     expose:
       - '8080'
     depends_on:

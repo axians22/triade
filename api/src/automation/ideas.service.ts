@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AiService } from '../ai/ai.service.js';
+import { youtubeWatchUrl } from '../blog/blog.domain.js';
 import { computeTokenState } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { AppConfig } from '../config/app-config.service.js';
@@ -230,7 +231,7 @@ export function toIdeaView(i: VideoIdea, channelTitle: string): IdeaView {
     howItShouldBe: i.howItShouldBe,
     status: i.status,
     videoId: i.videoId,
-    source: s ? { videoId: s.videoId, title: s.title, url: s.url, views: s.views, ratio: s.ratio, channelTitle: s.channelTitle } : null,
+    source: s ? { videoId: s.videoId, title: s.title, url: youtubeWatchUrl(s.videoId), views: s.views, ratio: s.ratio, channelTitle: s.channelTitle } : null,
     createdAt: i.createdAt.toISOString(),
   };
 }

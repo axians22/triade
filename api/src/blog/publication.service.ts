@@ -10,6 +10,7 @@ import { chunk, IDS_PER_CALL, readPrivacy } from './blog.domain.js';
 
 export const YOUTUBE_VIDEOS_URL = 'https://www.googleapis.com/youtube/v3/videos';
 const REQUEST_TIMEOUT_MS = 15_000;
+const REMOVED_RECHECK_MS = 86_400_000;
 
 export interface SyncResult {
   channels: number;
@@ -17,6 +18,8 @@ export interface SyncResult {
   public: number;
   /** Channels that could not be read (token expired, Google unavailable). */
   failed: number;
+  /** True when another check was running and this one did nothing. */
+  busy?: boolean;
 }
 
 /**
@@ -48,14 +51,21 @@ export class PublicationService {
   /** Checks every active channel, or one. A check already running makes this one a no-op. */
   async sync(channelId?: string, now = new Date()): Promise<SyncResult> {
     const result: SyncResult = { channels: 0, checked: 0, public: 0, failed: 0 };
-    if (this.running) return result;
+    if (this.running) return { ...result, busy: true };
     this.running = true;
     try {
       const channels = await this.prisma.youtubeChannel.findMany({ where: { active: true, ...(channelId ? { id: channelId } : {}) }, select: { id: true, expiresAt: true, tokenState: true } });
       for (const channel of channels) {
         const videos = await this.prisma.video.findMany({
-          // NULL (never checked) must be asked too: in SQL, NULL <> 'removed' is not true.
-          where: { channelId: channel.id, youtubeVideoId: { not: null }, OR: [{ youtubePrivacy: null }, { youtubePrivacy: { not: 'removed' } }] }, select: { id: true, youtubeVideoId: true } });
+          where: {
+            channelId: channel.id,
+            youtubeVideoId: { not: null },
+            // NULL (never checked) must be asked too: in SQL, NULL <> 'removed' is not true. A "removed" video is
+            // asked again once a day, in case YouTube left it out of an answer by mistake.
+            OR: [{ youtubePrivacy: null }, { youtubePrivacy: { not: 'removed' } }, { youtubeCheckedAt: { lt: new Date(now.getTime() - REMOVED_RECHECK_MS) } }],
+          },
+          select: { id: true, youtubeVideoId: true },
+        });
         if (videos.length === 0) continue;
         result.channels += 1;
         const state = computeTokenState(channel, now);

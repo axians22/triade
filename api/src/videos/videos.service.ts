@@ -3,6 +3,7 @@ import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import type { NicheNorth, Prisma, Video, VideoIdea, VideoJob, YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JobQueue } from '../queue/job-queue.service.js';
+import { youtubeWatchUrl } from '../blog/blog.domain.js';
 import { parseSource } from '../automation/ideas.domain.js';
 import { canCancel, canRetry } from './video-state.js';
 
@@ -147,7 +148,7 @@ function invalidState(message: string): AppException {
 
 function sourceOf(idea: Pick<VideoIdea, 'source'> | null): VideoView['source'] {
   const s = idea ? parseSource(idea.source) : null;
-  return s ? { title: s.title, url: s.url, views: s.views, ratio: s.ratio, channelTitle: s.channelTitle } : null;
+  return s ? { title: s.title, url: youtubeWatchUrl(s.videoId), views: s.views, ratio: s.ratio, channelTitle: s.channelTitle } : null;
 }
 
 export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {

@@ -7,7 +7,7 @@ import { PublicationService, YOUTUBE_VIDEOS_URL } from '../../src/blog/publicati
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, loginAs, ORIGIN, setGoogleClient } from '../helpers/app.js';
 
 const IDENTITY = { tagline: 'Um minuto para virar o dia', about: 'Todo dia, um minuto de foco para começar agora.', signOff: 'Agora vai lá e faz.', colors: { background: '#101820', primary: '#FEE715', accent: '#FF5A36' }, createdAt: '2026-12-01T00:00:00.000Z' };
 
@@ -33,6 +33,7 @@ describe('public channel pages (real database, faked YouTube)', () => {
   });
   beforeEach(async () => {
     await resetDatabase(prisma);
+    await setGoogleClient(app);
     admin = await loginAs(app, 'owner@example.com', 'admin');
     mod = await loginAs(app, 'mod@example.com', 'moderator');
     seeded = await seedChannel(app, { language: 'pt-BR', slug: 'motivation' });
@@ -98,6 +99,7 @@ describe('public channel pages (real database, faked YouTube)', () => {
 
     const page = await api().get('/api/public/blog/energia-instantanea');
     expect(page.body).toMatchObject({ slug: 'energia-instantanea', title: 'Energia Instantânea', posts: 1, youtubeChannelId: expect.stringMatching(/^UC_/) });
+    expect(page.body).toMatchObject({ page: 1, pageSize: 24 });
     expect(page.body.items).toEqual([{ id: 'pubVideo001', title: 'Título pubVideo001', excerpt: 'Uma descrição curta.', publishedAt: '2026-12-01T10:00:00.000Z', aspect: '9:16' }]);
 
     const post = await api().get('/api/public/blog/energia-instantanea/pubVideo001');
@@ -114,6 +116,10 @@ describe('public channel pages (real database, faked YouTube)', () => {
     asked = [];
     expect(await app.get(PublicationService).sync()).toMatchObject({ checked: 2, public: 0 });
     expect(asked[0]!.ids).not.toContain('goneVideo01');
+    // ...until a day has passed, in case YouTube left it out by mistake.
+    asked = [];
+    await app.get(PublicationService).sync(undefined, new Date(Date.now() + 25 * 3_600_000));
+    expect(asked[0]!.ids).toContain('goneVideo01');
     expect((await api().get('/api/public/blog/energia-instantanea')).body.items).toEqual([]);
   });
 
@@ -126,5 +132,19 @@ describe('public channel pages (real database, faked YouTube)', () => {
     expect(await app.get(PublicationService).sync()).toMatchObject({ failed: 1 });
     expect(asked).toEqual([]);
     expect((await prisma.video.findFirstOrThrow()).youtubePrivacy).toBe('public');
+  });
+
+  it('pages the videos of a channel on the server, newest first', async () => {
+    await patch({ publicSlug: 'energia-instantanea' });
+    for (let i = 0; i < 26; i++) await video(`pagedVid${String(i).padStart(3, '0')}`, { youtubePrivacy: 'public', uploadedAt: new Date(Date.UTC(2026, 10, 1 + i)) });
+    const first = await api().get('/api/public/blog/energia-instantanea');
+    expect(first.body).toMatchObject({ posts: 26, page: 1, pageSize: 24 });
+    expect(first.body.items).toHaveLength(24);
+    expect(first.body.items[0].id).toBe('pagedVid025');
+    const second = await api().get('/api/public/blog/energia-instantanea?page=2');
+    expect(second.body.items.map((p: { id: string }) => p.id)).toEqual(['pagedVid001', 'pagedVid000']);
+    expect((await api().get('/api/public/blog/energia-instantanea?page=9')).body.items).toEqual([]);
+    expect((await api().get('/api/public/blog/energia-instantanea?page=0')).status).toBe(400);
+    expect((await api().get('/api/public/blog/energia-instantanea?page=x')).status).toBe(400);
   });
 });
