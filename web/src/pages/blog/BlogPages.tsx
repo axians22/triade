@@ -4,6 +4,7 @@ import { api, ApiError } from '../../lib/api.ts';
 import type { BlogChannel, BlogChannelCard, BlogIndex, BlogPost, BlogPostCard } from '../../lib/types.ts';
 import { avatarSvg, inkOn, svgDataUrl } from '../channels/identity-art.ts';
 import { blogDate, blogText } from './blog-text.ts';
+import { SalesPage } from './SalesPage.tsx';
 
 /** A channel without an identity yet still gets a page. */
 const FALLBACK_COLORS = { background: '#14161a', primary: '#ffffff', accent: '#5b5ff0' } as const;
@@ -173,9 +174,41 @@ export function BlogChannelPage() {
   const asked = /^[1-9]\d{0,5}$/.test(search.get('page') ?? '') ? Number(search.get('page')) : 1;
   const res = usePublic<BlogChannel>(`/public/blog/${encodeURIComponent(slug)}${asked > 1 ? `?page=${asked}` : ''}`);
   const channel = res.state === 'ok' ? res.data : null;
-  useTitle(channel ? (channel.identity ? `${channel.title}: ${channel.identity.tagline}` : channel.title) : null);
+  // Older pages of videos (?page=2…) do not repeat the sale.
+  const product = channel && channel.page === 1 ? channel.product : null;
+  useTitle(channel ? (product ? `${product.headline} · ${channel.title}` : channel.identity ? `${channel.title}: ${channel.identity.tagline}` : channel.title) : null);
   if (!channel) return <Message kind={res.state === 'ok' ? 'loading' : res.state} />;
   const t = blogText(channel.language);
+  const pager = (channel.page > 1 || channel.page * channel.pageSize < channel.posts) && (
+    <nav aria-label={t.pages} className="mt-8 flex justify-between gap-4 text-sm font-medium">
+      {channel.page > 1 ? (
+        <Link rel="prev" to={channel.page === 2 ? `/blog/${channel.slug}` : `/blog/${channel.slug}?page=${channel.page - 1}`} className="text-brand underline">
+          ← {t.newer}
+        </Link>
+      ) : (
+        <span />
+      )}
+      {channel.page * channel.pageSize < channel.posts && (
+        <Link rel="next" to={`/blog/${channel.slug}?page=${channel.page + 1}`} className="text-brand underline">
+          {t.older} →
+        </Link>
+      )}
+    </nav>
+  );
+  if (product) {
+    return (
+      <SalesPage
+        channel={channel}
+        product={product}
+        videos={
+          <>
+            <PostGrid slug={channel.slug} language={channel.language} posts={channel.items} />
+            {pager}
+          </>
+        }
+      />
+    );
+  }
   return (
     <Shell language={channel.language}>
       <ChannelHeader channel={channel} youtubeChannelId={channel.youtubeChannelId} />
@@ -193,22 +226,7 @@ export function BlogChannelPage() {
             {t.videos}
           </h2>
           {channel.items.length === 0 ? <p className="text-muted">{t.noVideos}</p> : <PostGrid slug={channel.slug} language={channel.language} posts={channel.items} />}
-          {(channel.page > 1 || channel.page * channel.pageSize < channel.posts) && (
-            <nav aria-label={t.pages} className="mt-8 flex justify-between gap-4 text-sm font-medium">
-              {channel.page > 1 ? (
-                <Link rel="prev" to={channel.page === 2 ? `/blog/${channel.slug}` : `/blog/${channel.slug}?page=${channel.page - 1}`} className="text-brand underline">
-                  ← {t.newer}
-                </Link>
-              ) : (
-                <span />
-              )}
-              {channel.page * channel.pageSize < channel.posts && (
-                <Link rel="next" to={`/blog/${channel.slug}?page=${channel.page + 1}`} className="text-brand underline">
-                  {t.older} →
-                </Link>
-              )}
-            </nav>
-          )}
+          {pager}
         </section>
       </main>
       <Footer language={channel.language} />

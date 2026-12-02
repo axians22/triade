@@ -195,6 +195,13 @@ their own title, description and `VideoObject` data, plus `/sitemap.xml` and a `
 Each IP gets 120 requests a minute on the public routes. See
 [ADR 0019](docs/claude-stack/adr/0019-paginas-publicas-dos-canais.md).
 
+**Product for sale**, on the page of a channel, turns that public page into the sales page of one digital product (an
+e-book, a guide): what it is, who it is for, the chapters, an excerpt, the price, the days to give up and who sells.
+Tríade takes no payment: **Buy** opens the checkout link you paste (https only). The product shows only when it has
+that link and the seller's name, CPF or CNPJ, address and e-mail; until then the panel lists what is missing and the
+page keeps showing the videos. There is no field for a crossed-out price, a countdown, a testimonial or a pop-up.
+[ADR 0021](docs/claude-stack/adr/0021-pagina-de-venda-do-canal.md).
+
 **Before sharing a public address, turn local mode off** (`LOCAL_MODE=false`, Google sign-in): in local mode every
 visitor is the admin, so the whole panel would be open along with the pages. Set `PUBLIC_URL` to the site's address,
 which the canonical links and the sitemap use.

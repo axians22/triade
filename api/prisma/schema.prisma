@@ -256,6 +256,8 @@ model YoutubeChannel {
   voiceName         String?           @map("voice_name") @db.VarChar(100)
   /// The address of the channel's public page (/blog/<slug>, ADR 0019); null keeps the channel out of the blog.
   publicSlug        String?           @unique @map("public_slug") @db.VarChar(60)
+  /// What the public page of the channel sells (ADR 0021); null when it sells nothing. Read through parseProduct.
+  product           Json?
   /// False after a disconnect: the tokens are wiped and the row stays for the videos that used it.
   active            Boolean           @default(true)
   connectedById     String?           @map("connected_by_id") @db.Uuid

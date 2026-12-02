@@ -6,6 +6,7 @@ import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { browser } from '../../lib/browser.ts';
 import { ChannelPublicPage } from './ChannelPublicPage.tsx';
 import { ChannelIdentity } from './ChannelIdentity.tsx';
+import { ChannelProduct } from './ChannelProduct.tsx';
 import type { Channel, NicheSummary, TokenState } from '../../lib/types.ts';
 
 const DAY_MS = 86_400_000;
@@ -164,6 +165,7 @@ export function ChannelRow({ channel, admin, onChanged, linked = true }: { chann
       {channel.lastError && channel.tokenState === 'error' && <Notice tone="danger">Google refused the token: {channel.lastError}</Notice>}
       {channel.active && <ChannelIdentity channel={channel} admin={admin} onChanged={onChanged} />}
       {channel.active && <ChannelPublicPage channel={channel} admin={admin} onChanged={onChanged} />}
+      {channel.active && <ChannelProduct channel={channel} admin={admin} onChanged={onChanged} />}
       {admin && (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void reconnect()} busy={busy === 'reconnect'} disabled={busy !== null}>

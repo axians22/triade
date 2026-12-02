@@ -9,6 +9,7 @@ import { AppConfig } from '../config/app-config.service.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { publicSlugSchema } from '../blog/blog.domain.js';
 import { channelVoiceSchema, identitySchema } from './channel-identity.js';
+import { productSchema } from './channel-product.js';
 import { languageSchema } from './channels.domain.js';
 import { ChannelsService } from './channels.service.js';
 
@@ -91,6 +92,19 @@ export class ChannelsController {
   @Put(':id/identity')
   saveIdentity(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(identityBody)) body: z.output<typeof identityBody>) {
     return this.channels.saveIdentity(id, body);
+  }
+
+  /** What the public page of the channel sells (ADR 0021). */
+  @AdminOnly()
+  @Put(':id/product')
+  saveProduct(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(productSchema)) body: z.output<typeof productSchema>) {
+    return this.channels.saveProduct(id, body);
+  }
+
+  @AdminOnly()
+  @Delete(':id/product')
+  removeProduct(@Param('id', idParam) id: string) {
+    return this.channels.removeProduct(id);
   }
 
   @AdminOnly()

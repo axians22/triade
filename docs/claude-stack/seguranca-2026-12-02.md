@@ -45,3 +45,46 @@ Sem correção: só admin chega à rota e o efeito é uma chamada perdida.
 - Dependências (`npm audit` consulta a internet; não rodei). Nenhum pacote foi adicionado hoje.
 - A fábrica, a infraestrutura e o que já tinha sido auditado antes.
 - Injeção de prompt por título de outlier (B4 de ontem): "Generate new video" usa o mesmo caminho, com as mesmas atenuantes.
+
+---
+
+# Segurança · página de venda do canal · 2026-12-02 (tarde)
+
+Escopo: só o que mudou ([ADR 0021](adr/0021-pagina-de-venda-do-canal.md)): `PUT`/`DELETE /api/channels/:id/product`, o campo `product` em `GET /api/public/blog/:slug`, `SalesPage.tsx` e `ChannelProduct.tsx`.
+
+## Modelo
+
+```
+ admin (painel) ──PUT product──► API ──► youtube_channels.product (JSON)
+                                  │
+ visitante (sem login) ──GET /public/blog/:slug──► publicProduct(row) ──► SalesPage
+                                                   └ link de pagamento ──► site de terceiros (outra aba)
+```
+
+Fronteira nova: texto digitado por um admin passa a ser mostrado a qualquer visitante, e um link digitado por um admin vira um link clicável numa página pública.
+
+## Achados
+
+| # | Gravidade | Achado | Situação |
+|---|---|---|---|
+| P1 | Média | Canal desconectado continuava vendendo: a página pública servia o produto, e o painel não mostrava mais a seção para removê-lo | Corrigido: canal inativo responde `product: null`; teste de integração |
+| P2 | Baixa | `https:pay.example.com` (sem `//`) passava na validação e, num link, vira um caminho da própria página | Corrigido na API e na tela: exige `https://` literal; testes |
+| P3 | Baixa | Vendedor "identificado" com um caractere em cada campo | Corrigido: tamanhos mínimos e CPF/CNPJ por contagem de dígitos (sem conferir dígito verificador) |
+| P4 | Baixa | A resposta pública do canal ficava dois minutos no navegador, então um produto removido seguia aparecendo | Corrigido: `Cache-Control: no-cache` nessa rota |
+
+## Verificado e sem achado
+
+- **XSS:** todo texto do produto é renderizado como texto pelo React; não há `dangerouslySetInnerHTML`. A API recusa `<` e `>` em todos os campos.
+- **Link de pagamento:** só `https://` com domínio, sem usuário e senha; conferido de novo na tela; abre com `target="_blank"` e `rel="noopener noreferrer nofollow"`.
+- **Autorização:** `PUT` e `DELETE` são só de admin (403 para moderador, 401 sem sessão) e passam pela checagem de `Origin` das rotas que alteram dados.
+- **Vazamento:** a resposta pública traz só o produto completo, sem `updatedAt`; produto incompleto, inválido ou de formato antigo vira `null`. Tokens, conteúdo do nicho e dados de vídeo continuam fora.
+- **Tamanho:** todos os campos e listas têm limite; a rota pública segue com o limite de pedidos por IP.
+- **CSS:** as cores da página são fixas; nenhum valor digitado entra em `style`.
+
+## Não coberto
+
+- **O conteúdo do que o admin escreve.** A API não impede uma promessa de ganho ou um dado falso de vendedor; isso é responsabilidade de quem publica.
+- **O site de pagamento de terceiros** para onde o botão leva.
+- **Modo local pelo túnel (achado A1, ainda aberto):** enquanto `LOCAL_MODE=true`, quem tem o endereço do túnel é admin e pode gravar um produto.
+- `npm audit` não foi rodado (consulta a internet).
+

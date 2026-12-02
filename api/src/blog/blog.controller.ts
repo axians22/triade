@@ -47,8 +47,9 @@ export class BlogController {
     return this.blog.paths();
   }
 
+  /** Not kept by browsers: a product saved or removed in the panel must show on the next visit. */
   @Get(':slug')
-  @Header('Cache-Control', CACHE)
+  @Header('Cache-Control', 'no-cache')
   channel(@Param('slug', slugParam) slug: string, @Query(new ZodValidationPipe(pageQuery)) q: z.output<typeof pageQuery>) {
     return this.blog.channel(slug, q.page);
   }

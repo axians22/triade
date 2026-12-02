@@ -250,6 +250,34 @@ export interface ChannelIdentity {
   createdAt: string;
 }
 
+/** What a channel sells on its public page (ADR 0021). Every text is plain text. */
+export interface ProductInput {
+  title: string;
+  /** The number and its unit, such as "8 ideias". */
+  kicker: string;
+  headline: string;
+  subtitle: string;
+  format: string;
+  pages: number | null;
+  price: string;
+  withdrawalDays: number;
+  paymentUrl: string | null;
+  fitYes: string[];
+  fitNo: string[];
+  chapters: { title: string; summary: string }[];
+  sample: { title: string; text: string } | null;
+  plan: { label: string; title: string; text: string }[];
+  gifts: { title: string; description: string }[];
+  faq: { question: string; answer: string }[];
+  closing: string;
+  legalNotice: string;
+  seller: { name: string; taxId: string; address: string; email: string };
+}
+export type ChannelProduct = ProductInput & { updatedAt: string };
+/** The product as the public page gets it: only when it can sell. */
+export type PublicProduct = ProductInput & { paymentUrl: string };
+export type ProductRequirement = 'paymentUrl' | 'seller.name' | 'seller.taxId' | 'seller.address' | 'seller.email';
+
 export interface Channel {
   id: string;
   youtubeChannelId: string;
@@ -267,6 +295,9 @@ export interface Channel {
   voiceName: string | null;
   /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
   publicSlug: string | null;
+  product: ChannelProduct | null;
+  /** What still keeps the product off the public page. */
+  productMissing: ProductRequirement[];
   active: boolean;
 }
 
@@ -388,6 +419,8 @@ export interface BlogPostCard {
 
 export interface BlogChannel extends BlogChannelCard {
   youtubeChannelId: string;
+  /** What the page sells; null when nothing. */
+  product: PublicProduct | null;
   /** One page of videos; `posts` is the total. */
   items: BlogPostCard[];
   page: number;

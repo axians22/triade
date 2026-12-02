@@ -7,6 +7,7 @@ import { AiService } from '../ai/ai.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { type ChannelProduct, parseProduct, type ProductInput, productMissing, type ProductRequirement } from './channel-product.js';
 import { type ChannelIdentity, identityInput, identityInstructions, identitySchema, type IdentityInput, parseIdentity } from './channel-identity.js';
 import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
 import { GoogleOAuth } from './google-oauth.js';
@@ -30,6 +31,10 @@ export interface ChannelView {
   voiceName: string | null;
   /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
   publicSlug: string | null;
+  /** What the public page sells (ADR 0021); null when nothing. */
+  product: ChannelProduct | null;
+  /** What still keeps the product off the public page; empty when it is there (or when there is no product). */
+  productMissing: ProductRequirement[];
   active: boolean;
 }
 
@@ -186,6 +191,21 @@ export class ChannelsService {
     return this.get(id);
   }
 
+  /** Stores the product an admin described; it reaches the public page once nothing is missing. */
+  async saveProduct(id: string, product: ProductInput): Promise<ChannelView> {
+    const stored: ChannelProduct = { ...product, updatedAt: new Date().toISOString() };
+    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { product: stored as unknown as Prisma.InputJsonValue } });
+    if (n.count === 0) throw channelNotFound();
+    return this.get(id);
+  }
+
+  /** The channel sells nothing again: its public page goes back to the videos. */
+  async removeProduct(id: string): Promise<ChannelView> {
+    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { product: Prisma.DbNull } });
+    if (n.count === 0) throw channelNotFound();
+    return this.get(id);
+  }
+
   /** Wipes the tokens and deactivates the channel; the row stays for the videos that used it. */
   async disconnect(id: string): Promise<void> {
     const n = await this.prisma.youtubeChannel.updateMany({
@@ -321,6 +341,7 @@ export function describe(err: unknown): string {
 }
 
 export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date): ChannelView {
+  const product = parseProduct(r.product);
   return {
     id: r.id,
     youtubeChannelId: r.youtubeChannelId,
@@ -336,6 +357,8 @@ export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date): 
     identity: parseIdentity(r.identity),
     voiceName: r.voiceName,
     publicSlug: r.publicSlug,
+    product,
+    productMissing: product ? productMissing(product) : [],
     active: r.active,
   };
 }

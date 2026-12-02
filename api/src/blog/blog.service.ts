@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type ChannelIdentity, parseIdentity } from '../channels/channel-identity.js';
+import { type PublicProduct, publicProduct } from '../channels/channel-product.js';
 import { AppException } from '../common/errors/error-codes.js';
 import type { Video, YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -24,8 +25,13 @@ export interface BlogPostCard {
   aspect: '9:16' | '16:9';
 }
 
+/** The videos of a channel page, kept for a minute; the product is read every time. */
+type BlogChannelVideos = Omit<BlogChannel, 'product'>;
+
 export interface BlogChannel extends BlogChannelCard {
   youtubeChannelId: string;
+  /** What the page sells (ADR 0021); null when nothing, or while the product cannot sell yet. */
+  product: PublicProduct | null;
   /** One page of the channel's public videos, newest first; `posts` is how many there are in all. */
   items: BlogPostCard[];
   page: number;
@@ -101,7 +107,7 @@ export class BlogService {
   /** The channel is looked up every time (taking a page offline counts at once); its videos are reused for a minute. */
   async channel(slug: string, page = 1): Promise<BlogChannel> {
     const row = await this.find(slug);
-    return this.cached(`channel:${row.id}:${slug}:${page}`, async () => {
+    const kept = await this.cached<BlogChannelVideos>(`channel:${row.id}:${slug}:${page}`, async () => {
       const where = { channelId: row.id, ...PUBLIC_VIDEO };
       const [videos, total] = await Promise.all([
         this.prisma.video.findMany({ where, select: POST_FIELDS, orderBy: [...NEWEST], skip: (page - 1) * BLOG_PAGE_SIZE, take: BLOG_PAGE_SIZE }),
@@ -109,6 +115,9 @@ export class BlogService {
       ]);
       return { ...toCard(row, total), youtubeChannelId: row.youtubeChannelId, items: videos.map(toPostCard), page, pageSize: BLOG_PAGE_SIZE };
     });
+    // Outside the kept answer: saving or removing the product counts at once.
+    // A disconnected channel keeps its page, but the panel no longer shows its product: it stops selling.
+    return { ...kept, product: row.active ? publicProduct(row.product) : null };
   }
 
   async post(slug: string, youtubeVideoId: string): Promise<BlogPost> {
