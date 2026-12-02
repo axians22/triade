@@ -126,7 +126,8 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    current when it was created.
 5. **Channels > Connect a channel** (admin): pick the niche and the language, sign in to Google with the account that
    owns the YouTube channel and allow access. Back in the panel the channel shows "Connected" and its expiry.
-6. **New video:** pick the channel, type the theme and how it should be. **Videos** follows it (the list refreshes by
+6. **New video:** pick the channel, type the theme and how it should be (or let the automation write the themes: see
+   "Automatic videos from outliers" below). **Videos** follows it (the list refreshes by
    itself) until "Uploaded (private)", with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it.
 
@@ -153,6 +154,40 @@ the 45 default pairs; the next run starts with the pairs searched least recently
 7 days are reused for free. **Settings > Discovery** sets the seeds, languages, ratio, window, units per run (at most
 9,000) and the weekly run (Mondays 06:00 UTC, on by default, skipped while there is no key). When YouTube's daily quota
 runs out mid-run, the run ends with what it found; the quota resets at midnight Pacific time.
+
+## Automatic videos from outliers
+
+With **Settings > Automation > Automation mode** on **Automatic**, nobody types a theme: every 10 minutes Tríade looks
+at each connected channel and, when it is due, takes the next unused outlier video of its niche (the ones Discovery
+found) and asks the free AI for an original theme that uses the same angle, in the channel's language. The theme
+becomes a video at once. In **Suggest** mode the theme waits on **Videos** until staff press **Make this video** or
+**Dismiss**; **Direct** turns the automation off. The pace is the weekly range in Settings (2 to 3 videos a week by
+default), and the **Automation** card on Videos says when each channel gets its next video, or why it gets none. Only
+the idea of an outlier is reused: the script, the narration and the footage are always new. See
+[ADR 0017](docs/claude-stack/adr/0017-temas-automaticos-a-partir-de-outliers.md).
+
+## Channel identity
+
+On **Channels** (and on a niche's page, under **Channels**), each channel has an **Identity**: its own narration
+voice, a tagline, the "About" text, the sentence that closes every video and three colours. **Create identity** asks
+the free AI for it from the channel name and the niche north; **Edit identity** changes it by hand. From then on the
+sign-off is the last sentence of every script and the tagline the last line of every description. The avatar and the
+banner are drawn from the name and the colours and downloaded as PNG (800×800 and 2560×1440) to upload in YouTube
+Studio > Customisation. See [ADR 0018](docs/claude-stack/adr/0018-identidade-do-canal.md).
+
+## Public channel pages
+
+**Public page > Publish page** gives a channel an address, `/blog/<address>`, that anyone can open without signing in:
+the channel's identity and its videos, each with the player and the narration as the text of the post. `/blog` lists
+the public channels under their niche. A video shows only after you make it public in YouTube Studio (uploads stay
+private); Tríade reads that from YouTube every 30 minutes, or at once with **Check YouTube now**. The pages come with
+their own title, description and `VideoObject` data, plus `/sitemap.xml` and a `robots.txt` that allows only `/blog`.
+Each IP gets 120 requests a minute on the public routes. See
+[ADR 0019](docs/claude-stack/adr/0019-paginas-publicas-dos-canais.md).
+
+**Before sharing a public address, turn local mode off** (`LOCAL_MODE=false`, Google sign-in): in local mode every
+visitor is the admin, so the whole panel would be open along with the pages. Set `PUBLIC_URL` to the site's address,
+which the canonical links and the sitemap use.
 
 ### Factory build fails at `pip install` with `SSLEOFError`
 
