@@ -30,6 +30,7 @@ describe('videos API (real database)', () => {
 
   const api = () => request(app.getHttpServer());
   const post = (path: string, body: unknown = {}, cookie = mod) => api().post(path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
+  const del = (id: string, cookie = admin) => api().delete(`/api/videos/${id}`).set('Origin', ORIGIN).set('Cookie', cookie);
   const create = (body: Record<string, unknown> = {}, cookie = mod) => post('/api/videos', { channelId: seeded.channelId, theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', ...body }, cookie);
 
   it('a moderator queues a video with the current north version and a SCRIPT job', async () => {
@@ -112,5 +113,44 @@ describe('videos API (real database)', () => {
     expect((await create({}, admin)).status).toBe(201);
     expect((await api().get('/api/videos/00000000-0000-4000-8000-000000000000').set('Cookie', mod)).status).toBe(404);
     expect((await post('/api/videos/00000000-0000-4000-8000-000000000000/retry')).status).toBe(404);
+  });
+
+  it('lists the videos of one channel only', async () => {
+    const other = await seedChannel(app, { language: 'es' });
+    await create({ theme: 'mine' });
+    await create({ theme: 'theirs', channelId: other.channelId });
+    const res = await api().get(`/api/videos?channelId=${seeded.channelId}`).set('Cookie', mod);
+    expect(res.body).toMatchObject({ total: 1, page: 1 });
+    expect(res.body.items[0]).toMatchObject({ theme: 'mine', nicheId: seeded.nicheId, nicheName: expect.any(String) });
+    expect((await api().get('/api/videos?channelId=nope').set('Cookie', mod)).status).toBe(400);
+  });
+
+  it('delete: an admin removes a video that is not being made, with its jobs; the idea it came from stays', async () => {
+    const { body: video } = await create();
+    expect((await del(video.id)).body.error).toBe('invalid_state');
+    expect((await del(video.id, mod)).status).toBe(403);
+    await prisma.video.update({ where: { id: video.id }, data: { state: 'UPLOADED' } });
+    const idea = await prisma.videoIdea.create({ data: { channelId: seeded.channelId, sourceVideoId: 'abc', source: {}, theme: 't', howItShouldBe: '', status: 'ACCEPTED', videoId: video.id } });
+    expect((await del(video.id)).status).toBe(204);
+    expect(await prisma.video.count()).toBe(0);
+    expect(await prisma.videoJob.count()).toBe(0);
+    expect((await prisma.videoIdea.findUniqueOrThrow({ where: { id: idea.id } })).videoId).toBeNull();
+    expect((await del(video.id)).status).toBe(404);
+  });
+
+  it('overview: the counts, the videos waiting to be published and the latest ones, for staff', async () => {
+    for (const theme of ['one', 'two', 'three']) await create({ theme });
+    const rows = await prisma.video.findMany({ orderBy: { createdAt: 'asc' } });
+    await prisma.video.update({ where: { id: rows[0]!.id }, data: { state: 'UPLOADED', youtubeVideoId: 'a', youtubePrivacy: 'public' } });
+    await prisma.video.update({ where: { id: rows[1]!.id }, data: { state: 'UPLOADED', youtubeVideoId: 'b' } });
+    const res = await api().get('/api/overview').set('Cookie', mod);
+    expect(res.status).toBe(200);
+    expect(res.body.counts).toEqual({ niches: 1, channels: 1, videosLive: 1, videosInProgress: 1 });
+    expect(res.body.toPublish.total).toBe(1);
+    expect(res.body.toPublish.items.map((v: { theme: string }) => v.theme)).toEqual(['two']);
+    expect(res.body.latest.map((v: { theme: string }) => v.theme)).toEqual(['three', 'two', 'one']);
+    expect(JSON.stringify(res.body)).not.toContain('videoPath');
+    expect((await api().get('/api/overview').set('Cookie', user)).status).toBe(403);
+    expect((await api().get('/api/overview')).status).toBe(401);
   });
 });

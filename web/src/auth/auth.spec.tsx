@@ -110,7 +110,7 @@ describe('sign-in and access', () => {
       renderApp('/');
       expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
       expect(screen.getByText('Local mode')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
       expect(screen.queryByText(/Sign in with your Google account/)).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Setup code')).not.toBeInTheDocument();
@@ -167,7 +167,7 @@ describe('sign-in and access', () => {
     await userEvent.clear(input);
     await userEvent.type(input, ' RIGHT-CODE ');
     await userEvent.click(screen.getByRole('button', { name: 'Become admin' }));
-    expect(await screen.findByRole('link', { name: 'Users' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Settings' })).toBeInTheDocument();
     expect(calls.filter((c) => c.path === '/setup/claim').at(-1)?.body).toEqual({ code: 'RIGHT-CODE' });
   });
 
@@ -179,11 +179,15 @@ describe('sign-in and access', () => {
     expect(calls.some((c) => c.method === 'POST' && c.path === '/auth/logout')).toBe(true);
   });
 
-  it('hides Users from moderators', async () => {
+  it('shows the short menu, with Users out of it', async () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } } });
     renderApp('/');
-    expect(await screen.findByRole('link', { name: 'Videos' })).toBeInTheDocument();
+    const menu = within(await screen.findByRole('navigation', { name: 'Main' }));
+    expect(menu.getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discovery', 'Niches']);
+    expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New video' })).not.toBeInTheDocument();
   });
 
   it('goes back to sign-in when any request answers 401', async () => {
@@ -191,7 +195,7 @@ describe('sign-in and access', () => {
     mockApi({ 'GET /auth/me': () => (signedIn ? { body: { user: ADMIN } } : unauth), 'GET /auth/config': config, 'GET /setup/status': { body: { setupRequired: false } } });
     const { api } = await import('../lib/api.ts');
     renderApp('/');
-    await screen.findByRole('link', { name: 'Videos' });
+    await screen.findByRole('link', { name: 'Niches' });
     signedIn = false;
     await api('GET', '/auth/me').catch(() => undefined);
     expect(await screen.findByText(/Sign in with your Google account/)).toBeInTheDocument();

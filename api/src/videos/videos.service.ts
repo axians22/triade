@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { JobQueue } from '../queue/job-queue.service.js';
 import { youtubeWatchUrl } from '../blog/blog.domain.js';
 import { parseSource } from '../automation/ideas.domain.js';
-import { canCancel, canRetry } from './video-state.js';
+import { canCancel, canRetry, isInProgress } from './video-state.js';
 
 export interface VideoJobView {
   step: VideoJob['step'];
@@ -19,6 +19,8 @@ export interface VideoView {
   id: string;
   channelId: string;
   channelTitle: string;
+  nicheId: string;
+  nicheName: string;
   language: string;
   northVersion: number;
   theme: string;
@@ -56,8 +58,9 @@ export interface VideoPage {
   pageSize: number;
 }
 
-const withRelations = { channel: true, north: { select: { version: true } }, idea: { select: { source: true } } } as const;
-type VideoRow = Video & { channel: YoutubeChannel; north: Pick<NicheNorth, 'version'>; idea: Pick<VideoIdea, 'source'> | null };
+/** What a video row needs to become a VideoView. */
+export const VIDEO_RELATIONS = { channel: { include: { niche: { select: { name: true } } } }, north: { select: { version: true } }, idea: { select: { source: true } } } as const;
+type VideoRow = Video & { channel: YoutubeChannel & { niche: { name: string } }; north: Pick<NicheNorth, 'version'>; idea: Pick<VideoIdea, 'source'> | null };
 
 /** Videos asked for by staff, and their retry and cancel (plan section 2). */
 @Injectable()
@@ -90,16 +93,18 @@ export class VideosService {
     return v.id;
   }
 
-  async list(page: number, pageSize: number): Promise<VideoPage> {
+  /** Newest first; with a channel, only its videos. */
+  async list(page: number, pageSize: number, channelId?: string): Promise<VideoPage> {
+    const where = channelId ? { channelId } : {};
     const [rows, total] = await this.prisma.$transaction([
-      this.prisma.video.findMany({ include: withRelations, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
-      this.prisma.video.count(),
+      this.prisma.video.findMany({ where, include: VIDEO_RELATIONS, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.video.count({ where }),
     ]);
     return { items: rows.map((r) => toVideoView(r)), total, page, pageSize };
   }
 
   async get(id: string): Promise<VideoView> {
-    const row = await this.prisma.video.findUnique({ where: { id }, include: { ...withRelations, jobs: { orderBy: { createdAt: 'asc' } } } });
+    const row = await this.prisma.video.findUnique({ where: { id }, include: { ...VIDEO_RELATIONS, jobs: { orderBy: { createdAt: 'asc' } } } });
     if (!row) throw videoNotFound();
     return toVideoView(row, row.jobs);
   }
@@ -136,6 +141,21 @@ export class VideosService {
     this.logger.log(`Video ${id} cancelled`);
     return this.get(id);
   }
+
+  /**
+   * Removes a video that is not being made, with its jobs. Only here: the copy on YouTube stays (the channel token
+   * cannot delete), and so does the idea it came from, so its outlier is not offered to the channel again.
+   */
+  async remove(actorId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM video_jobs WHERE video_id = ${id}::uuid FOR UPDATE`;
+      const video = await tx.video.findUnique({ where: { id }, select: { state: true } });
+      if (!video) throw videoNotFound();
+      if (isInProgress(video.state)) throw invalidState(`A ${video.state} video cannot be deleted; cancel it first`);
+      await tx.video.delete({ where: { id } });
+    });
+    this.logger.log(`Video ${id} deleted by ${actorId}`);
+  }
 }
 
 function videoNotFound(): AppException {
@@ -156,6 +176,8 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
     id: r.id,
     channelId: r.channelId,
     channelTitle: r.channel.title,
+    nicheId: r.channel.nicheId,
+    nicheName: r.channel.niche.name,
     language: r.channel.language,
     northVersion: r.north.version,
     theme: r.theme,

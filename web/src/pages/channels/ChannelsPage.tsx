@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, formatDateTime, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
@@ -45,7 +45,8 @@ function expiryText(c: Channel): string | null {
 /** Common YouTube audience languages, suggested in the language field (any BCP-47 tag is accepted). */
 const LANGUAGES = ['en', 'es', 'pt-BR', 'pt-PT', 'fr', 'de', 'it', 'hi', 'ja', 'ko', 'id', 'ar', 'ru', 'tr', 'pl', 'nl'];
 
-function ConnectForm({ niches }: { niches: NicheSummary[] }) {
+/** Starts Google's consent for a new channel. With `only`, the niche is fixed and only the language is asked. */
+export function ConnectForm({ niches, only }: { niches: Pick<NicheSummary, 'id' | 'name'>[]; only?: boolean }) {
   const [nicheId, setNicheId] = useState(niches[0]?.id ?? '');
   const [language, setLanguage] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -74,14 +75,16 @@ function ConnectForm({ niches }: { niches: NicheSummary[] }) {
   if (niches.length === 0) return <p className="text-sm text-muted">Create a niche first: each channel belongs to one niche and one language.</p>;
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-      <SelectField label="Niche" name="nicheId" value={nicheId} onChange={(e) => setNicheId(e.target.value)} error={errors.nicheId}>
-        {niches.map((n) => (
-          <option key={n.id} value={n.id}>
-            {n.name}
-          </option>
-        ))}
-      </SelectField>
+    <form onSubmit={submit} noValidate className={`grid gap-4 sm:items-start ${only ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_1fr_auto]'}`}>
+      {!only && (
+        <SelectField label="Niche" name="nicheId" value={nicheId} onChange={(e) => setNicheId(e.target.value)} error={errors.nicheId}>
+          {niches.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
       <TextField label="Language" name="language" list="channel-languages" value={language} onChange={(e) => setLanguage(e.target.value)} error={errors.language} hint="The language of the channel’s videos." maxLength={12} />
       <datalist id="channel-languages">
         {LANGUAGES.map((l) => (
@@ -104,7 +107,8 @@ function ConnectForm({ niches }: { niches: NicheSummary[] }) {
   );
 }
 
-export function ChannelRow({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
+/** One channel with its token, identity and public page. `linked` (the default) makes the title open the channel page. */
+export function ChannelRow({ channel, admin, onChanged, linked = true }: { channel: Channel; admin: boolean; onChanged: () => void; linked?: boolean }) {
   const [busy, setBusy] = useState<'reconnect' | 'disconnect' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const badge = channel.active ? STATE_BADGE[channel.tokenState] : { tone: 'danger' as const, label: 'Disconnected' };
@@ -139,7 +143,15 @@ export function ChannelRow({ channel, admin, onChanged }: { channel: Channel; ad
   return (
     <li className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-medium">{channel.title}</h3>
+        <h3 className="font-medium">
+          {linked ? (
+            <Link to={`/channels/${channel.id}`} className="text-brand underline-offset-2 hover:underline">
+              {channel.title}
+            </Link>
+          ) : (
+            channel.title
+          )}
+        </h3>
         <Badge tone={badge.tone}>{badge.label}</Badge>
         {expiry && <span className={`text-sm ${soon ? 'font-medium text-warn' : 'text-muted'}`}>{expiry}</span>}
       </div>

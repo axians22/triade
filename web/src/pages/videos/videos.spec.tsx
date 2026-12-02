@@ -39,7 +39,7 @@ describe('New video', () => {
     await userEvent.clear(theme);
     await userEvent.type(theme, 'ok');
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
-    expect(await screen.findByText(/has no north yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/has no content rules yet/)).toBeInTheDocument();
   });
 
   it('points to Channels when none is connected', async () => {

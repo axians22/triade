@@ -27,6 +27,14 @@ export class IdeasController {
     return this.ideas.view();
   }
 
+  /** "Generate new video" on the channel page: one video now, from the next unused outlier. */
+  @AdminOnly()
+  @Post('channels/:id/make')
+  @HttpCode(200)
+  make(@Param('id', idParam) id: string) {
+    return this.ideas.makeNow(id);
+  }
+
   @Post('ideas/:id/accept')
   @HttpCode(200)
   accept(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string) {

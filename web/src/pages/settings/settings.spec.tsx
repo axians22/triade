@@ -64,7 +64,7 @@ describe('Settings page', () => {
     mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
     renderApp('/settings?tab=discovery');
     expect(await screen.findByRole('tab', { name: 'Discovery' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'Automation', 'AI', 'Discovery', 'Radar', 'API keys', 'Google']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'Automation', 'AI', 'Discovery', 'Radar', 'API keys', 'Google', 'Users']);
     expect(screen.queryByRole('heading', { name: 'Video' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Video' }));
     const min = screen.getByLabelText('Long video: minimum minutes');

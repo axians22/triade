@@ -80,6 +80,8 @@ export function video(over: Record<string, unknown> = {}) {
     id: VIDEO_ID,
     channelId: '22222222-2222-4222-8222-222222222222',
     channelTitle: 'Inventions EN',
+    nicheId: NICHE_ID,
+    nicheName: 'Inventions',
     language: 'en',
     northVersion: 2,
     theme: 'The stapler',

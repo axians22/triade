@@ -11,7 +11,7 @@ describe('Guide page', () => {
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(GUIDE_STEPS.length);
     expect(screen.getByRole('heading', { level: 2, name: /Run Discovery$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Settings › API keys' })).toHaveAttribute('href', '/settings?tab=keys');
-    expect(screen.getByRole('link', { name: 'Open Channels' })).toHaveAttribute('href', '/channels');
+    expect(screen.getAllByRole('link', { name: 'Open Niches' })[0]).toHaveAttribute('href', '/niches');
     const steps = within(screen.getByRole('navigation', { name: 'Guide steps' })).getAllByRole('link');
     expect(steps.map((a) => a.getAttribute('href'))).toEqual(GUIDE_STEPS.map((s) => `#${s.id}`));
     expect(screen.getByAltText(/^The candidate card/)).toHaveAttribute('src', '/guide/candidate.webp');

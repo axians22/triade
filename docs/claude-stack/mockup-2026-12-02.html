@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tríade · mockup do fluxo das páginas</title>
+<style>
+  :root { --ink:#1b1f24; --mute:#5a6472; --line:#d5dae1; --bg:#f5f6f8; --card:#fff; --brand:#1f5fae; --ok:#2e7d32; --warn:#b86e00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,"Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); font-size:15px; line-height:1.45; }
+  button { font:inherit; cursor:pointer; }
+  .note { background:#fff8e1; border-bottom:1px solid #ecd9a0; padding:8px 20px; font-size:13px; color:#5c4a12; }
+  /* mapa do fluxo */
+  .wiz { display:none; }
+  body.wizard .wiz { display:flex; }
+  .wizonly { display:none; }
+  body.wizard .wizonly { display:flex; }
+  .wiz .sp { flex:1; } .wiz a { color:var(--brand); text-decoration:underline; }
+  .cont { justify-content:flex-end; margin-top:14px; }
+  .wiz, .map { flex-wrap:wrap; align-items:center; gap:6px; padding:10px 20px; background:#eef4fb; border-bottom:1px solid var(--line); font-size:13px; }
+  .wiz b { margin-right:6px; } .wiz span { color:var(--mute); }
+  .wiz button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 12px; color:var(--mute); }
+  .wiz button.on { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+  .map { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 20px; background:#eef0f3; border-bottom:1px solid var(--line); font-size:13px; }
+  .map b { margin-right:6px; }
+  .map button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 12px; color:var(--mute); }
+  .map button.on { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+  .map span { color:var(--mute); }
+  /* menu superior */
+  .top { display:flex; align-items:center; gap:6px; padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  .logo { font-weight:700; font-size:18px; margin-right:18px; }
+  .top button { border:0; background:none; padding:6px 12px; border-radius:8px; color:var(--mute); }
+  .top button.on { background:#e3f0ff; color:var(--brand); font-weight:600; }
+  .top .sp { flex:1; }
+  .top .ico { border:1px solid var(--line); border-radius:999px; width:34px; height:34px; padding:0; }
+  main { max-width:1080px; margin:0 auto; padding:22px 20px 60px; }
+  section { display:none; }
+  section.on { display:block; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .sub { color:var(--mute); margin:0 0 18px; }
+  .crumb { font-size:13px; color:var(--mute); margin-bottom:10px; }
+  .crumb a { color:var(--brand); cursor:pointer; text-decoration:underline; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .row .sp { flex:1; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 14px; }
+  .btn.pri { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+  .btn.del { color:var(--bad); border-color:#e7b9b6; }
+  .tag { display:inline-block; font-size:12px; border-radius:999px; padding:2px 10px; border:1px solid var(--line); color:var(--mute); background:#fff; }
+  .tag.ok { color:var(--ok); border-color:#b5d9b7; background:#eef8ee; }
+  .tag.warn { color:var(--warn); border-color:#ecd3a4; background:#fff6e6; }
+  .tag.bad { color:var(--bad); border-color:#e7b9b6; background:#fdeeee; }
+  .mute { color:var(--mute); font-size:13px; }
+  .click { cursor:pointer; }
+  .click:hover { border-color:var(--brand); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; color:var(--mute); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); }
+  td { padding:9px 8px; border-bottom:1px solid #eceff3; vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  .thumb { width:44px; height:78px; border-radius:6px; background:linear-gradient(160deg,#0a1f33,#ff6a00); }
+  .avatar { width:52px; height:52px; border-radius:50%; background:#0a1f33; color:#ff6a00; display:grid; place-items:center; font-weight:700; }
+  .banner { height:70px; border-radius:8px; background:linear-gradient(90deg,#0a1f33,#00c1a9); margin-bottom:12px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:14px; }
+  .tabs span { padding:7px 14px; border-radius:8px 8px 0 0; color:var(--mute); }
+  .tabs span.on { background:#fff; border:1px solid var(--line); border-bottom-color:#fff; color:var(--ink); font-weight:600; margin-bottom:-1px; }
+  .field { border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:#fff; color:var(--mute); min-width:220px; display:inline-block; }
+  .next { margin-top:18px; padding:10px 14px; border:1px dashed var(--brand); border-radius:10px; font-size:13px; color:var(--brand); background:#f4f9ff; }
+  ol.steps { margin:0; padding-left:20px; }
+  ol.steps li { margin-bottom:6px; }
+</style>
+</head>
+<body>
+
+<div class="note"><b>Mockup para discussão.</b> Nada aqui funciona de verdade. Entre pelo Discovery para ver o passo a passo; entre por Nichos para usar tudo direto, sem passos. Os textos estão em português para facilitar a leitura.</div>
+
+<div class="top">
+  <span class="logo click" data-go="inicio">Tríade</span>
+  <button data-go="inicio" data-nav="inicio">Início</button>
+  <button data-go="discovery" data-nav="discovery">Discovery</button>
+  <button data-go="nichos" data-nav="nichos">Nichos</button>
+  <span class="sp"></span>
+  <button class="ico" data-go="guia" data-nav="guia" title="Guia">?</button>
+  <button class="ico" data-go="config" data-nav="config" title="Configurações">⚙</button>
+</div>
+
+<div class="wiz" id="wiz">
+  <b>Novo conteúdo, passo a passo:</b>
+  <button data-go="discovery">1 · Escolher o nicho</button><span>→</span>
+  <button data-go="nicho">2 · Conferir o conteúdo</button><span>→</span>
+  <button data-go="canal">3 · Criar o canal</button><span>→</span>
+  <button data-go="video">4 · Primeiro vídeo</button>
+  <span class="sp"></span>
+  <a class="click" data-go="nichos">Sair do passo a passo</a>
+</div>
+
+<main>
+
+<!-- INÍCIO -->
+<section id="inicio">
+  <h1>Início</h1>
+  <p class="sub">O que está acontecendo e o que depende de você.</p>
+
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card click" data-go="nichos"><div class="mute">Nichos</div><div style="font-size:28px;font-weight:700">2</div></div>
+    <div class="card click" data-go="nichos"><div class="mute">Canais</div><div style="font-size:28px;font-weight:700">3</div></div>
+    <div class="card"><div class="mute">Vídeos no ar</div><div style="font-size:28px;font-weight:700">4</div></div>
+    <div class="card"><div class="mute">Gerando agora</div><div style="font-size:28px;font-weight:700">1</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Precisa de você</h2>
+    <table>
+      <tr><td style="width:110px"><span class="tag warn">assistir</span></td><td>"A obsessão que não para" · Energia Instantânea</td><td style="text-align:right"><button class="btn" data-go="video">Abrir vídeo</button></td></tr>
+      <tr><td><span class="tag warn">escolher tema</span></td><td>Foco Diário · 1 tema sugerido esperando</td><td style="text-align:right"><button class="btn" data-go="canal">Abrir canal</button></td></tr>
+      <tr><td><span class="tag bad">reconectar</span></td><td>Cosmos em 1 Minuto · a conexão com o YouTube vence em 2 dias</td><td style="text-align:right"><button class="btn" data-go="canal">Abrir canal</button></td></tr>
+    </table>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Próximos vídeos automáticos</h2>
+      <table>
+        <tr><td>Energia Instantânea</td><td class="mute">04/12</td><td class="mute">Wake Up Before Them</td></tr>
+        <tr><td>Foco Diário</td><td class="mute">05/12</td><td class="mute">esperando você escolher</td></tr>
+        <tr><td>Cosmos em 1 Minuto</td><td class="mute">parado</td><td class="mute">automação desligada</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Últimos vídeos</h2>
+      <table>
+        <tr class="click" data-go="video"><td>A obsessão que não para</td><td><span class="tag warn">privado</span></td></tr>
+        <tr class="click" data-go="video"><td>Ninguém vem te salvar</td><td><span class="tag ok">no ar</span></td></tr>
+        <tr class="click" data-go="video"><td>Acorde antes deles</td><td><span class="tag">gerando 60%</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="btn pri" data-go="discovery">Buscar novo nicho</button>
+    <button class="btn" data-go="nichos">Ver nichos e canais</button>
+  </div>
+  <div class="next">Daqui você vai direto para o que precisa de atenção, ou começa um nicho novo pelo Discovery.</div>
+</section>
+
+<!-- 1 DISCOVERY -->
+<section id="discovery">
+  <h1>Discovery</h1>
+  <p class="sub">Procura nichos onde vídeos pequenos estouraram. Você só escolhe um.</p>
+  <div class="card row">
+    <span class="field">Idioma: Português (Brasil)</span>
+    <span class="field">Formato: Shorts</span>
+    <span class="sp"></span>
+    <button class="btn pri">Rodar busca</button>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Motivação rápida</h2><span class="sp"></span><span class="tag ok">nota 87</span></div>
+      <p class="mute">12 vídeos outliers · 9 canais pequenos · média de 410 mil views</p>
+      <p class="mute">Ex.: "Obsession Never Stops" · 1,2 mi views em canal de 3 mil inscritos</p>
+      <button class="btn pri" data-go="nicho">Usar este nicho</button>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Curiosidades do espaço</h2><span class="sp"></span><span class="tag ok">nota 74</span></div>
+      <p class="mute">8 vídeos outliers · 6 canais pequenos · média de 230 mil views</p>
+      <p class="mute">Ex.: "O que existe dentro de um buraco negro"</p>
+      <button class="btn pri" data-go="nicho">Usar este nicho</button>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Histórias de dinheiro</h2><span class="sp"></span><span class="tag warn">nota 58</span></div>
+      <p class="mute">5 vídeos outliers · 4 canais pequenos · média de 120 mil views</p>
+      <p class="mute">Ex.: "Como ele perdeu 1 milhão em um dia"</p>
+      <button class="btn" data-go="nicho">Usar este nicho</button>
+    </div>
+  </div>
+  <div class="next">Próximo passo: "Usar este nicho" cria o nicho com o conteúdo e os outliers, sugere o primeiro canal e abre a tela do nicho.</div>
+</section>
+
+<!-- 2 CONTEÚDO -->
+<section id="nichos">
+  <div class="row"><div><h1>Nichos</h1><p class="sub">Seus nichos e os canais de cada um.</p></div><span class="sp"></span><button class="btn pri" data-go="discovery">+ Novo nicho (Discovery)</button></div>
+
+  <div class="card click" data-go="nicho">
+    <div class="row"><h2 style="margin:0">Motivação rápida</h2><span class="tag">Shorts · pt-BR</span><span class="sp"></span><span class="mute">2 canais · 7 vídeos · 9 outliers restantes</span></div>
+    <table style="margin-top:10px">
+      <tr><td style="width:60px"><div class="avatar" style="width:36px;height:36px;font-size:13px">EI</div></td><td><b>Energia Instantânea</b><div class="mute">automático · próximo vídeo em 04/12</div></td><td><span class="tag ok">conectado</span></td><td class="mute">5 vídeos · 3 no ar</td></tr>
+      <tr><td><div class="avatar" style="width:36px;height:36px;font-size:13px;background:#33210a;color:#ffd166">FD</div></td><td><b>Foco Diário</b><div class="mute">sugestão · 1 tema esperando</div></td><td><span class="tag ok">conectado</span></td><td class="mute">2 vídeos · 1 no ar</td></tr>
+    </table>
+  </div>
+
+  <div class="card click" data-go="nicho">
+    <div class="row"><h2 style="margin:0">Curiosidades do espaço</h2><span class="tag">Shorts · pt-BR</span><span class="sp"></span><span class="mute">1 canal · 0 vídeos · 8 outliers restantes</span></div>
+    <table style="margin-top:10px">
+      <tr><td style="width:60px"><div class="avatar" style="width:36px;height:36px;font-size:13px;background:#1a0a33;color:#b388ff">C1</div></td><td><b>Cosmos em 1 Minuto</b><div class="mute">desligado</div></td><td><span class="tag bad">reconectar</span></td><td class="mute">0 vídeos</td></tr>
+    </table>
+  </div>
+  <div class="next">Uso livre: daqui você abre qualquer nicho, canal ou vídeo direto, sem passo a passo.</div>
+</section>
+
+<!-- 3 NICHO -->
+<section id="nicho">
+  <div class="crumb"><a data-go="nichos">Nichos</a> › Motivação rápida</div>
+  <div class="row"><div><h1>Motivação rápida</h1><p class="sub">Shorts · Português (Brasil) · criado pelo Discovery em 28/11</p></div><span class="sp"></span><button class="btn">Editar</button><button class="btn del">Apagar nicho</button></div>
+
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Canais deste nicho</h2><span class="sp"></span><button class="btn pri" data-go="canal">+ Gerar novo canal</button></div>
+    <table style="margin-top:8px">
+      <tr><th></th><th>Canal</th><th>Automação</th><th>YouTube</th><th>Vídeos</th><th></th></tr>
+      <tr><td style="width:60px"><div class="avatar" style="width:36px;height:36px;font-size:13px">EI</div></td><td><b>Energia Instantânea</b><div class="mute">Um impulso de foco em menos de um minuto</div></td><td>Automático</td><td><span class="tag ok">conectado</span></td><td>5</td><td style="text-align:right"><button class="btn" data-go="canal">Abrir</button></td></tr>
+      <tr><td><div class="avatar" style="width:36px;height:36px;font-size:13px;background:#33210a;color:#ffd166">FD</div></td><td><b>Foco Diário</b><div class="mute">Disciplina em doses pequenas</div></td><td>Sugestão</td><td><span class="tag ok">conectado</span></td><td>2</td><td style="text-align:right"><button class="btn" data-go="canal">Abrir</button></td></tr>
+    </table>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Conteúdo</h2><span class="sp"></span><button class="btn">Editar</button></div>
+      <p class="mute">O que este nicho fala e como fala. Todo roteiro segue isto.</p>
+      <p><b>Público:</b> quem precisa de um empurrão para começar o dia.<br><b>Tom:</b> direto, firme, sem gritar.<br><b>Evitar:</b> promessas de dinheiro, saúde.</p>
+    </div>
+    <div class="card">
+      <h2>Outliers de origem</h2>
+      <p class="mute">Vídeos que servem de modelo. Cada canal usa cada um uma vez.</p>
+      <table>
+        <tr><td>Obsession Never Stops</td><td class="mute">1,2 mi</td><td><span class="tag">usado</span></td></tr>
+        <tr><td>Wake Up Before Them</td><td class="mute">890 mil</td><td><span class="tag ok">livre</span></td></tr>
+        <tr><td>Nobody Is Coming</td><td class="mute">640 mil</td><td><span class="tag ok">livre</span></td></tr>
+      </table>
+      <p class="mute" style="margin:8px 0 0">+ 9 outros · <a class="click" style="color:var(--brand)" data-go="discovery">buscar mais no Discovery</a></p>
+    </div>
+  </div>
+  <div class="row wizonly cont"><button class="btn pri" data-go="canal">Continuar: criar o canal →</button></div>
+  <div class="next">Próximo passo: "Gerar novo canal" sugere nome, identidade, voz e arte, e abre a tela do canal. "Abrir" leva a um canal que já existe.</div>
+</section>
+
+<!-- 4 CANAL -->
+<section id="canal">
+  <div class="crumb"><a data-go="nichos">Nichos</a> › <a data-go="nicho">Motivação rápida</a> › Energia Instantânea</div>
+  <div class="card">
+    <div class="banner"></div>
+    <div class="row">
+      <div class="avatar">EI</div>
+      <div><h1 style="margin:0">Energia Instantânea</h1><span class="mute">Um impulso de foco em menos de um minuto</span></div>
+      <span class="sp"></span>
+      <span class="tag ok">YouTube conectado · vence em 6 dias</span>
+      <button class="btn">Editar</button><button class="btn del">Apagar canal</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Vídeos</h2><span class="tag ok">Automático · próximo em 04/12</span><span class="sp"></span><button class="btn">Mudar automação</button><button class="btn pri" data-go="video">+ Gerar novo vídeo</button></div>
+    <table style="margin-top:8px">
+      <tr><th></th><th>Vídeo</th><th>Modelo (outlier)</th><th>Situação</th><th></th></tr>
+      <tr><td style="width:56px"><div class="thumb"></div></td><td><b>A obsessão que não para</b><div class="mute">42 s · 01/12</div></td><td class="mute">Obsession Never Stops</td><td><span class="tag warn">privado · assistir</span></td><td style="text-align:right"><button class="btn" data-go="video">Abrir</button> <button class="btn del">Apagar</button></td></tr>
+      <tr><td><div class="thumb"></div></td><td><b>Ninguém vem te salvar</b><div class="mute">38 s · 28/11</div></td><td class="mute">Nobody Is Coming</td><td><span class="tag ok">no ar</span></td><td style="text-align:right"><button class="btn" data-go="video">Abrir</button> <button class="btn del">Apagar</button></td></tr>
+      <tr><td><div class="thumb"></div></td><td><b>Acorde antes deles</b><div class="mute">gerando narração…</div></td><td class="mute">Wake Up Before Them</td><td><span class="tag">gerando 60%</span></td><td style="text-align:right"><button class="btn" data-go="video">Abrir</button></td></tr>
+    </table>
+    <p class="mute" style="margin:10px 0 0">‹ 1 2 › · 5 vídeos</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Identidade</h2><span class="sp"></span><button class="btn">Refazer com IA</button></div>
+      <p><b>Frase:</b> Um impulso de foco em menos de um minuto<br><b>Despedida:</b> Que esse instante acenda a sua força interior.<br><b>Voz:</b> Antonio (pt-BR)</p>
+      <button class="btn">Baixar avatar</button> <button class="btn">Baixar banner</button>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Página pública</h2><span class="tag ok">no ar</span></div>
+      <p class="mute">Mostra a identidade e os vídeos que estão públicos no YouTube.</p>
+      <p><span class="field">/blog/energia-instantanea</span></p>
+      <button class="btn">Abrir página</button> <button class="btn">Tirar do ar</button>
+    </div>
+  </div>
+  <div class="row wizonly cont"><button class="btn pri" data-go="video">Continuar: gerar o primeiro vídeo →</button></div>
+  <div class="next">Próximo passo: "Gerar novo vídeo" cria um vídeo na hora a partir do próximo outlier livre, sem digitar nada. "Abrir" mostra um vídeo.</div>
+</section>
+
+<!-- 5 VÍDEO -->
+<section id="video">
+  <div class="crumb"><a data-go="nichos">Nichos</a> › <a data-go="nicho">Motivação rápida</a> › <a data-go="canal">Energia Instantânea</a> › A obsessão que não para</div>
+  <div class="row"><div><h1>A obsessão que não para</h1><p class="sub">Short · 42 s · modelado em "Obsession Never Stops"</p></div><span class="sp"></span><button class="btn">Gerar de novo</button><button class="btn del" data-go="canal">Apagar</button></div>
+  <div class="grid" style="grid-template-columns:240px 1fr">
+    <div class="card" style="text-align:center">
+      <div class="thumb" style="width:100%;height:340px;display:grid;place-items:center;color:#fff;font-size:40px">▶</div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Andamento</h2>
+        <ol class="steps">
+          <li>Tema escrito a partir do outlier <span class="tag ok">feito</span></li>
+          <li>Roteiro <span class="tag ok">feito</span></li>
+          <li>Narração e vídeo <span class="tag ok">feito</span></li>
+          <li>Enviado ao YouTube como privado <span class="tag ok">feito</span></li>
+          <li>Publicar <span class="tag warn">falta você</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Ficou bom?</h2>
+        <p class="mute">O YouTube só deixa o Tríade enviar como privado. Publicar é um clique seu no YouTube Studio; depois disso o vídeo aparece sozinho na página pública do canal.</p>
+        <button class="btn pri">Abrir no YouTube Studio para publicar</button>
+        <button class="btn" data-go="canal">Voltar ao canal</button>
+      </div>
+      <div class="card">
+        <h2>Roteiro</h2>
+        <p class="mute">Todo mundo quer o resultado. Quase ninguém aguenta a repetição… <br>Que esse instante acenda a sua força interior.</p>
+      </div>
+    </div>
+  </div>
+  <div class="row wizonly cont"><button class="btn pri" data-go="inicio">Concluir e ir para o Início</button></div>
+  <div class="next">Fim do caminho: publicado no YouTube Studio, o vídeo entra na página pública. O Tríade segue para o próximo outlier sozinho, no ritmo do canal.</div>
+</section>
+
+<!-- CONFIG -->
+<section id="config">
+  <h1>Configurações</h1>
+  <p class="sub">Arrumado uma vez e esquecido. "Usuários" deixa de ser item do menu e vira uma aba aqui.</p>
+  <div class="tabs"><span class="on">Chaves de API</span><span>Vídeo e voz padrão</span><span>Automação padrão</span><span>Google</span><span>Usuários</span></div>
+  <div class="card">
+    <table>
+      <tr><th>Serviço</th><th>Para quê</th><th>Situação</th><th></th></tr>
+      <tr><td>Groq</td><td class="mute">escrever temas e roteiros</td><td><span class="tag ok">ok</span></td><td style="text-align:right"><button class="btn">Trocar</button></td></tr>
+      <tr><td>Pixabay</td><td class="mute">imagens dos vídeos</td><td><span class="tag ok">ok</span></td><td style="text-align:right"><button class="btn">Trocar</button></td></tr>
+      <tr><td>YouTube Data</td><td class="mute">busca do Discovery</td><td><span class="tag ok">ok</span></td><td style="text-align:right"><button class="btn">Trocar</button></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- GUIA -->
+<section id="guia">
+  <h1>Guia</h1>
+  <p class="sub">O passo a passo, agora com os mesmos cinco passos do menu.</p>
+  <div class="card">
+    <ol class="steps">
+      <li><b>Configurações:</b> colar as chaves (uma vez).</li>
+      <li><b>Discovery:</b> rodar a busca e escolher um nicho.</li>
+      <li><b>Nicho:</b> conferir o conteúdo e gerar o canal.</li>
+      <li><b>Canal:</b> criar o canal no YouTube, conectar e ligar a automação.</li>
+      <li><b>Vídeo:</b> assistir e publicar no YouTube Studio.</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<script>
+  const parent = { inicio:'inicio', discovery:'discovery', nichos:'nichos', nicho:'nichos', canal:'nichos', video:'nichos', config:'config', guia:'guia' };
+  function go(id) {
+    if (!parent[id]) id = 'inicio';
+    document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id));
+    if (id === 'discovery') document.body.classList.add('wizard');
+    if (['inicio','nichos','config','guia'].includes(id)) document.body.classList.remove('wizard');
+    document.querySelectorAll('.wiz button').forEach((b) => b.classList.toggle('on', b.dataset.go === id));
+    document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === parent[id]));
+    history.replaceState(null, '', '#/' + id);
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-go]');
+    if (el) { e.stopPropagation(); go(el.dataset.go); }
+  });
+  go(location.hash.replace('#/', ''));
+</script>
+</body>
+</html>

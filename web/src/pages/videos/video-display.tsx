@@ -23,6 +23,19 @@ export function StateBadge({ state }: { state: VideoState }) {
   return <Badge tone={s.tone}>{s.label}</Badge>;
 }
 
+/** Where an uploaded video is on YouTube, as last read (every 30 minutes). */
+export function PrivacyBadge({ privacy }: { privacy: string | null }) {
+  if (privacy === 'public') return <Badge tone="ok">Live</Badge>;
+  if (privacy === 'unlisted') return <Badge>Unlisted</Badge>;
+  if (privacy === 'removed') return <Badge tone="danger">Removed from YouTube</Badge>;
+  return <Badge tone="warn">Private: watch and publish</Badge>;
+}
+
+/** The badge of a video in a list: its place on YouTube once uploaded, its state until then. */
+export function VideoBadge({ video }: { video: { state: VideoState; youtubePrivacy: string | null } }) {
+  return video.state === 'UPLOADED' ? <PrivacyBadge privacy={video.youtubePrivacy} /> : <StateBadge state={video.state} />;
+}
+
 /** Why a video failed (api: PermanentStepError / RetryableStepError reasons). */
 export const FAILURE_REASONS: Record<string, string> = {
   script_invalid: 'The AI did not write a usable script. Retry, or change the theme.',

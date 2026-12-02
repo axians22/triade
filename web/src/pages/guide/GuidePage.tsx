@@ -174,22 +174,22 @@ export const GUIDE_STEPS: readonly Step[] = [
   {
     id: 'review-north',
     clip: 'review-north',
-    title: 'Review the north',
+    title: 'Review the content',
     where: { label: 'Niches', to: '/niches' },
     body: (
       <>
         <p>
-          The north is the editorial line every video of the niche follows: narrator, theme, promise, structure, tone, audience, duration and forbidden topics. The AI draft is a starting point, so read all of it before
+          The content of a niche is the editorial line every video of it follows: narrator, theme, promise, structure, tone, audience, duration and forbidden topics. The AI draft is a starting point, so read all of it before
           producing.
         </p>
         <p>
-          Open the niche and press <Ui>Edit north</Ui> to change it. Each edit saves a new version, and the history stays on the same page.
+          Open the niche and press <Ui>Edit content</Ui> to change it. Each edit saves a new version, and the history stays on the same page.
         </p>
       </>
     ),
     shots: [
-      { file: 'niches', width: 1920, height: 780, alt: 'The Niches page with the list of niches', caption: 'The list of niches, each with its north version.' },
-      { file: 'north', width: 1920, height: 1454, alt: 'The page of the niche Spiritual Short Narratives, with its north at version 1 and the version history', caption: 'The north of a niche created from Discovery. A Shorts niche gets a duration of 1 minute.' },
+      { file: 'niches', width: 1920, height: 780, alt: 'The Niches page with the list of niches', caption: 'The list of niches, each with its content version.' },
+      { file: 'north', width: 1920, height: 1454, alt: 'The page of the niche Spiritual Short Narratives, with its content at version 1 and the version history', caption: 'The content of a niche created from Discovery. A Shorts niche gets a duration of 1 minute.' },
     ],
   },
   {
@@ -218,12 +218,12 @@ export const GUIDE_STEPS: readonly Step[] = [
     id: 'connect-channel',
     clip: 'connect-channel',
     title: 'Connect the channel to the niche',
-    where: { label: 'Channels', to: '/channels' },
+    where: { label: 'Niches', to: '/niches' },
     body: (
       <>
         <ol className="list-decimal space-y-1 pl-5">
           <li>
-            In <strong>Niche</strong>, choose the niche of step 6.
+            Open the niche of step 6 and find <strong>Connect a channel</strong> in its Channels card.
           </li>
           <li>
             In <strong>Language</strong>, type the language of the videos, such as <code>pt-BR</code>, <code>en</code> or <code>es</code>.
@@ -233,16 +233,16 @@ export const GUIDE_STEPS: readonly Step[] = [
           </li>
         </ol>
         <p>A niche takes one channel per language, and a YouTube channel can be connected to one niche only.</p>
-        <Notice tone="warn">While the Google app is in Testing mode, the authorization lasts 7 days. The panel warns 2 days before; reconnect the channel on this same page.</Notice>
+        <Notice tone="warn">While the Google app is in Testing mode, the authorization lasts 7 days. Home warns when a connection is about to end; reconnect the channel on its own page.</Notice>
       </>
     ),
-    shots: [{ file: 'channels', width: 1920, height: 810, alt: 'The Channels page with the Connect a channel form: niche, language and the Connect channel button' }],
+    shots: [{ file: 'channels', width: 1920, height: 810, alt: 'The Connect a channel form: language and the Connect channel button' }],
   },
   {
     id: 'first-video',
     clip: 'first-video',
     title: 'Get the first video',
-    where: { label: 'New video', to: '/videos/new' },
+    where: { label: 'Niches', to: '/niches' },
     body: (
       <>
         <p>
@@ -251,14 +251,14 @@ export const GUIDE_STEPS: readonly Step[] = [
             Settings › Automation
           </Link>
           ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of the niche (the ones Discovery found) and writes an original theme that uses the same angle, in the language of the channel. In{' '}
-          <Ui>Suggest</Ui> mode the theme waits on{' '}
-          <Link to="/videos" className="text-brand underline">
-            Videos
-          </Link>{' '}
-          until you press <Ui>Make this video</Ui>.
+          <Ui>Suggest</Ui> mode the theme waits on the channel page until you press <Ui>Make this video</Ui>.
         </p>
         <p>
-          The <Ui>Automation</Ui> card on Videos says when each channel gets its next video, or why it gets none. <Ui>New video</Ui> stays for a theme you want to type yourself:
+          Open the channel (Niches, then the niche, then the channel). Its page says when the next video comes, or why none does, and <Ui>Generate new video</Ui> makes one right away from the next outlier. Home lists what is waiting for you.{' '}
+          <Link to="/videos/new" className="text-brand underline">
+            Write a theme by hand
+          </Link>{' '}
+          stays for a theme you want to type yourself:
         </p>
         <Terms
           items={[
@@ -268,7 +268,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           ]}
         />
         <p>
-          Every video goes through three steps (script, render and upload), which you follow on Videos. It reaches YouTube as <strong>private</strong>: watch it, review it and publish it yourself in YouTube Studio.
+          Every video goes through three steps (script, render and upload), which you follow on the channel page. It reaches YouTube as <strong>private</strong>: watch it, review it and publish it yourself in YouTube Studio.
         </p>
       </>
     ),
@@ -290,7 +290,7 @@ function Figure({ shot }: { shot: Shot }) {
 export function GuidePage() {
   return (
     <div>
-      <PageHeader title="Guide" description="From an empty panel to the first video: find a niche with proof, review its north, connect the YouTube channel and ask for a video." />
+      <PageHeader title="Guide" description="From an empty panel to the first video: find a niche with proof, review its content, connect the YouTube channel and ask for a video." />
       <Notice>Steps 1 to 8 need an admin. A moderator can ask for videos (step 9) once a channel is connected.</Notice>
 
       <nav aria-label="Guide steps" className="mt-6">

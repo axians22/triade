@@ -60,7 +60,7 @@ export function NewVideoPage() {
 
   return (
     <div>
-      <PageHeader title="New video" description="The script follows the north of the channel’s niche. The video is uploaded to YouTube as private." />
+      <PageHeader title="New video" description="The script follows the content rules of the channel’s niche. The video is uploaded to YouTube as private." />
       <Card>
         {channels.length === 0 ? (
           <p className="text-sm text-muted">

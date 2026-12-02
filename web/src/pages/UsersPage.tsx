@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useUser } from '../auth/AuthContext.tsx';
 import { AdminOnlyNotice } from '../components/Layout.tsx';
-import { Badge, Button, Card, formatDateTime, Notice, PageHeader, Spinner } from '../components/ui.tsx';
+import { Badge, Button, Card, formatDateTime, Notice, Spinner } from '../components/ui.tsx';
 import { api, errorMessage } from '../lib/api.ts';
 import type { AdminUser, AdminUserPage, UserRole } from '../lib/types.ts';
 
@@ -67,7 +67,7 @@ function UserRow({ row, isSelf, onSaved }: { row: AdminUser; isSelf: boolean; on
 }
 
 /** Admins give access: user → moderator or admin. The API keeps at least one admin (409 last_admin). */
-export function UsersPage() {
+export function UsersSection() {
   const me = useUser();
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState('');
@@ -101,7 +101,8 @@ export function UsersPage() {
 
   return (
     <div>
-      <PageHeader title="Users" description="Everyone who signed in. New accounts wait as “user” until you give them a role." />
+      <h2 className="text-lg font-semibold">Users</h2>
+      <p className="mb-4 mt-1 text-sm text-muted">Everyone who signed in. New accounts wait as “user” until you give them a role.</p>
       <Card>
         <search>
         <form onSubmit={search} className="flex flex-wrap gap-2">

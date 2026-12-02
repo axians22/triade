@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { Badge, Button, Card, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
+import { useNavigate, useParams } from 'react-router';
+import { useUser } from '../../auth/AuthContext.tsx';
+import { WalkthroughNext } from '../../components/Walkthrough.tsx';
+import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Video } from '../../lib/types.ts';
 import { SourceLine } from './AutomationCard.tsx';
@@ -26,10 +28,12 @@ const PRIVACY_TITLE: Record<string, string> = {
 
 export function VideoDetailPage() {
   const { id = '' } = useParams();
+  const user = useUser();
+  const navigate = useNavigate();
   const [video, setVideo] = useState<Video | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'retry' | 'cancel' | null>(null);
+  const [busy, setBusy] = useState<'retry' | 'cancel' | 'delete' | null>(null);
   const inProgress = video ? IN_PROGRESS.includes(video.state) : false;
 
   useEffect(() => {
@@ -63,6 +67,21 @@ export function VideoDetailPage() {
     }
   };
 
+  const remove = async () => {
+    if (!video) return;
+    const onYoutube = video.youtubeVideoId ? ' It stays on YouTube: delete it there in YouTube Studio.' : '';
+    if (!window.confirm(`Delete this video from Tríade?${onYoutube}`)) return;
+    setBusy('delete');
+    setActionError(null);
+    try {
+      await api('DELETE', `/videos/${encodeURIComponent(id)}`);
+      navigate(`/channels/${video.channelId}`);
+    } catch (err) {
+      setActionError(errorMessage(err));
+      setBusy(null);
+    }
+  };
+
   if (error && !video) return <Notice tone="danger">{error}</Notice>;
   if (!video) return <Spinner label="Loading video…" />;
 
@@ -71,16 +90,11 @@ export function VideoDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <div>
+        <Crumbs items={[{ to: '/niches', label: 'Niches' }, { to: `/niches/${video.nicheId}`, label: video.nicheName }, { to: `/channels/${video.channelId}`, label: video.channelTitle }, { label: video.title ?? video.theme }]} />
       <PageHeader
         title={video.title ?? video.theme}
-        description={
-          <>
-            <Link to="/videos" className="text-brand underline-offset-2 hover:underline">
-              Videos
-            </Link>{' '}
-            · {video.channelTitle} · {video.language} · north v{video.northVersion}
-          </>
-        }
+        description={`${video.language} · content v${video.northVersion}`}
         actions={
           <>
             {canRetry && (
@@ -93,9 +107,15 @@ export function VideoDetailPage() {
                 Cancel video
               </Button>
             )}
+            {user.isAdmin && !inProgress && (
+              <Button variant="danger" busy={busy === 'delete'} disabled={busy !== null} onClick={() => void remove()}>
+                Delete video
+              </Button>
+            )}
           </>
         }
       />
+      </div>
       {actionError && <Notice tone="danger">{actionError}</Notice>}
       <Card>
         <div className="flex flex-wrap items-center gap-3">
@@ -152,6 +172,7 @@ export function VideoDetailPage() {
         <h2 className="text-lg font-semibold">Script</h2>
         {video.script ? <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{video.script}</p> : <p className="mt-2 text-sm text-muted">Not written yet.</p>}
       </Card>
+      <WalkthroughNext to="/" label="Finish: go to Home" hint="" />
       {video.jobs && video.jobs.length > 0 && (
         <Card>
           <h2 className="text-lg font-semibold">Steps</h2>

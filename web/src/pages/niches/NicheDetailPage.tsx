@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { WalkthroughNext } from '../../components/Walkthrough.tsx';
+import { useNavigate, useParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Badge, Button, Card, formatDateTime, Notice, PageHeader, Spinner, TextArea, TextField } from '../../components/ui.tsx';
+import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import type { Niche, North } from '../../lib/types.ts';
+import type { Channel, Niche, North } from '../../lib/types.ts';
 import { ChannelNamesCard } from './ChannelNames.tsx';
 import { NicheChannels } from './NicheChannels.tsx';
 import {
@@ -94,7 +95,7 @@ function NorthForm({ nicheId, current, onSaved }: { nicheId: string; current: No
         {used.toLocaleString('en')} of {NORTH_MAX_TEXT.toLocaleString('en')} characters
       </p>
       {error && <Notice tone="danger">{error}</Notice>}
-      {saved !== null && <Notice tone="ok">North saved as version {saved}.</Notice>}
+      {saved !== null && <Notice tone="ok">Content saved as version {saved}.</Notice>}
       <div>
         <Button type="submit" variant="primary" busy={busy}>
           Save as a new version
@@ -104,7 +105,7 @@ function NorthForm({ nicheId, current, onSaved }: { nicheId: string; current: No
   );
 }
 
-/** One niche: its current north (admins edit it; each save is a new version) and the version history. */
+/** One niche: its channels, its content rules (the north: admins edit it, each save is a new version) and the version history. */
 export function NicheDetailPage() {
   const { id = '' } = useParams();
   const user = useUser();
@@ -116,6 +117,7 @@ export function NicheDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
+  const [channels, setChannels] = useState<Channel[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,7 +135,7 @@ export function NicheDetailPage() {
   }, [id]);
 
   const remove = async () => {
-    if (!niche || !window.confirm(`Delete the niche “${niche.name}” and its north?`)) return;
+    if (!niche || !window.confirm(`Delete the niche “${niche.name}” and its content rules?`)) return;
     try {
       await api('DELETE', `/niches/${niche.id}`);
       navigate('/niches');
@@ -151,16 +153,11 @@ export function NicheDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <div>
+        <Crumbs items={[{ to: '/niches', label: 'Niches' }, { label: niche.name }]} />
       <PageHeader
         title={niche.name}
-        description={
-          <>
-            <Link to="/niches" className="text-brand underline-offset-2 hover:underline">
-              Niches
-            </Link>{' '}
-            · {niche.slug}
-          </>
-        }
+        description={niche.slug}
         actions={
           canEdit && (
             <Button variant="danger" onClick={() => void remove()}>
@@ -169,11 +166,16 @@ export function NicheDetailPage() {
           )
         }
       />
+      </div>
       {deleteError && <Notice tone="danger">{deleteError}</Notice>}
+      <NicheChannels niche={niche} admin={user.isAdmin} onLoaded={setChannels} />
+      <ChannelNamesCard niche={niche} canEdit={canEdit} onChanged={(n) => setNiche((old) => (old ? { ...old, channelNameIdeas: n.channelNameIdeas } : old))} />
+      <WalkthroughNext to={channels[0] ? `/channels/${channels[0].id}` : null} label="Continue: open the channel" hint="Check the content below, then connect the channel above to continue." />
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold">North</h2>
-          {current ? <Badge tone="ok">Current version: v{current.version}</Badge> : <Badge tone="warn">No north yet</Badge>}
+          <h2 className="text-lg font-semibold">Content</h2>
+          <p className="basis-full text-sm text-muted">What this niche talks about and how. Every script of its channels follows these rules.</p>
+          {current ? <Badge tone="ok">Current version: v{current.version}</Badge> : <Badge tone="warn">No content yet</Badge>}
           {current && <span className="text-xs text-muted">saved {formatDateTime(current.createdAt)}</span>}
           {canEdit && current && !editing && (
             <Button
@@ -183,7 +185,7 @@ export function NicheDetailPage() {
                 setEditing(true);
               }}
             >
-              Edit north
+              Edit content
             </Button>
           )}
           {canEdit && current && editing && (
@@ -194,10 +196,10 @@ export function NicheDetailPage() {
         </div>
         {savedVersion !== null && !showForm && (
           <div className="mb-4">
-            <Notice tone="ok">North saved as version {savedVersion}.</Notice>
+            <Notice tone="ok">Content saved as version {savedVersion}.</Notice>
           </div>
         )}
-        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this niche’s north yet. Videos need one.</p>}
+        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this niche’s content rules yet. Videos need them.</p>}
         {showForm && (
           <NorthForm
             key={current?.version ?? 0}
@@ -213,10 +215,8 @@ export function NicheDetailPage() {
         )}
         {current && !showForm && <NorthView north={current} />}
       </Card>
-      <NicheChannels nicheId={niche.id} admin={user.isAdmin} />
-      <ChannelNamesCard niche={niche} canEdit={canEdit} onChanged={(n) => setNiche((old) => (old ? { ...old, channelNameIdeas: n.channelNameIdeas } : old))} />
       <Card>
-        <h2 className="text-lg font-semibold">Version history</h2>
+        <h2 className="text-lg font-semibold">Content history</h2>
         {versions.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No versions yet.</p>
         ) : (

@@ -1,3 +1,4 @@
+import { UsersSection } from '../UsersPage.tsx';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
@@ -36,6 +37,7 @@ export const SETTINGS_TABS = [
   { id: 'radar', label: 'Radar' },
   { id: 'keys', label: 'API keys' },
   { id: 'google', label: 'Google' },
+  { id: 'users', label: 'Users' },
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
@@ -314,6 +316,11 @@ export function SettingsPage() {
       {admin && (
         <Panel id="keys" active={tab}>
           <ApiKeysSection />
+        </Panel>
+      )}
+      {admin && tab === 'users' && (
+        <Panel id="users" active={tab}>
+          <UsersSection />
         </Panel>
       )}
     </div>

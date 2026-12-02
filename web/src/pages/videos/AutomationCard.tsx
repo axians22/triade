@@ -11,16 +11,16 @@ const MODE_TEXT: Record<Automation['mode'], string> = {
   direct: 'Direct: videos are made only when someone types a theme in New video.',
 };
 
-const BLOCKED: Record<NonNullable<AutomationChannel['reason']>, string> = {
+export const BLOCKED: Record<NonNullable<AutomationChannel['reason']>, string> = {
   off: 'Automation is off (Direct mode).',
   token: 'The YouTube token expired or was refused: reconnect the channel.',
-  no_north: 'The niche has no north yet.',
+  no_north: 'The niche has no content rules yet.',
   pending: 'A theme is waiting for your approval.',
   no_outliers: 'No unused outlier videos left: the niche needs a Discovery run with its seed, or it was not created from Discovery.',
   busy: 'A video is being made; the next theme comes after it.',
 };
 
-function channelText(c: AutomationChannel): string {
+export function channelText(c: AutomationChannel): string {
   if (c.state === 'due') return 'The next theme is written within 10 minutes.';
   if (c.state === 'waiting') return `Next video on ${formatDateTime(c.nextAt)}.`;
   return BLOCKED[c.reason ?? 'off'];
@@ -37,7 +37,7 @@ export function SourceLine({ source }: { source: VideoSource }) {
   );
 }
 
-function IdeaRow({ idea, onDecided }: { idea: VideoIdea; onDecided: (accepted: boolean) => void }) {
+export function IdeaRow({ idea, onDecided }: { idea: VideoIdea; onDecided: (accepted: boolean) => void }) {
   const [busy, setBusy] = useState<'accept' | 'dismiss' | null>(null);
   const [error, setError] = useState<string | null>(null);
 

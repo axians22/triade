@@ -92,7 +92,7 @@ const MESSAGES: Record<string, string> = {
   niche_in_use: 'This niche still has channels or videos, so it cannot be deleted.',
   channel_exists: 'This niche already has a connected channel in that language.',
   channel_inactive: 'This channel is disconnected. Reconnect it first.',
-  north_missing: "The channel's niche has no north yet. An admin must write it first.",
+  north_missing: "The channel's niche has no content rules yet. An admin must write them first.",
   invalid_state: "The video's current state does not allow this. Reload and try again.",
   ai_key_missing: 'No AI provider has a key. Add one under Settings › API keys.',
   ai_key_invalid: 'The AI provider rejected the key.',

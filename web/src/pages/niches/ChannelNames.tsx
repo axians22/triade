@@ -69,7 +69,7 @@ export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; 
     <Card>
       <h2 className="text-lg font-semibold">Channel name ideas</h2>
       <p className="mt-1 text-sm text-muted">
-        Names for a YouTube channel of this niche, written by the AI from the north. They are ideas: before using one, search YouTube to check that the name and the handle are free.
+        Names for a YouTube channel of this niche, written by the AI from the niche’s content. They are ideas: before using one, search YouTube to check that the name and the handle are free.
       </p>
       {canEdit && (
         <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-start">
@@ -88,7 +88,7 @@ export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; 
           </div>
         </form>
       )}
-      {!niche.north && canEdit && <p className="mt-3 text-xs text-muted">This niche has no north yet, so the ideas come from its name only. Write the north first for better names.</p>}
+      {!niche.north && canEdit && <p className="mt-3 text-xs text-muted">This niche has no content rules yet, so the ideas come from its name only. Write the content first for better names.</p>}
       {error && (
         <div className="mt-3">
           <Notice tone="danger">{error}</Notice>

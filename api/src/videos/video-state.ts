@@ -43,3 +43,6 @@ export const NEXT_STEP: Readonly<Record<VideoStep, VideoStep | null>> = { SCRIPT
 /** Staff may retry a failed video and cancel one that is not being worked on. */
 export const canRetry = (s: VideoState) => canTransition(s, 'QUEUED');
 export const canCancel = (s: VideoState) => canTransition(s, 'CANCELLED');
+/** Being made right now (queued or in a step): it can be neither deleted nor replaced. */
+export const IN_PROGRESS_STATES: readonly VideoState[] = ['QUEUED', 'SCRIPTING', 'SCRIPTED', 'RENDERING', 'RENDERED', 'UPLOADING'];
+export const isInProgress = (s: VideoState) => IN_PROGRESS_STATES.includes(s);

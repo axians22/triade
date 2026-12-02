@@ -320,6 +320,8 @@ export interface Video {
   id: string;
   channelId: string;
   channelTitle: string;
+  nicheId: string;
+  nicheName: string;
   language: string;
   northVersion: number;
   theme: string;
@@ -342,6 +344,19 @@ export interface Video {
   createdAt: string;
   updatedAt: string;
   jobs?: VideoJob[];
+}
+
+/** What "Generate new video" did for a channel (POST /automation/channels/:id/make). */
+export interface MakeResult {
+  result: 'video' | 'failed' | NonNullable<AutomationChannel['reason']>;
+}
+
+/** The home page (GET /overview). */
+export interface Overview {
+  counts: { niches: number; channels: number; videosLive: number; videosInProgress: number };
+  /** Uploaded and not public yet. */
+  toPublish: { total: number; items: Video[] };
+  latest: Video[];
 }
 
 export interface VideoPage {

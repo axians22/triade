@@ -122,14 +122,21 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    Settings > AI for scripts sets the provider order and models.
 3. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
-4. **Niches:** create a niche and write its north. Every edit is saved as a new version; a video keeps the version
-   current when it was created.
-5. **Channels > Connect a channel** (admin): pick the niche and the language, sign in to Google with the account that
-   owns the YouTube channel and allow access. Back in the panel the channel shows "Connected" and its expiry.
-6. **New video:** pick the channel, type the theme and how it should be (or let the automation write the themes: see
-   "Automatic videos from outliers" below). **Videos** follows it (the list refreshes by
-   itself) until "Uploaded (private)", with a link to YouTube. A failed video shows the reason; staff can Retry or
-   Cancel it.
+4. **Discovery:** run it and press "Create niche" on a candidate (or create a niche by hand at the end of **Niches**).
+   Opening Discovery starts a four-step walkthrough (pick a niche, check the content, create the channel, first
+   video) that follows you from page to page; **Exit walkthrough** or the menu leaves it.
+5. **The niche page:** review its **Content** (the rules every script follows, called `north` in the code and the
+   API). Every edit is saved as a new version; a video keeps the version current when it was created.
+6. **Connect a channel** (admin), on the niche page: type the language, sign in to Google with the account that owns
+   the YouTube channel and allow access. Back in the panel the channel shows "Connected" and its expiry.
+7. **The channel page** (Niches, the niche, the channel): **Generate new video** makes one right away from the next
+   outlier video of the niche, with nothing to type (or "Write a theme by hand"). The list refreshes by itself until
+   the video is uploaded as private, with a link to YouTube. A failed video shows the reason; staff can Retry or
+   Cancel it, and an admin can Delete it (only here: the copy on YouTube stays).
+
+The panel follows niche › channel › video (ADR 0020). **Home** shows what needs you: videos to watch and publish,
+themes waiting for approval and channels to reconnect. Guide and Settings are the icons on the right of the menu;
+Users is a tab of Settings.
 
 ## Discovery: find niches automatically
 
@@ -160,7 +167,7 @@ runs out mid-run, the run ends with what it found; the quota resets at midnight 
 With **Settings > Automation > Automation mode** on **Automatic**, nobody types a theme: every 10 minutes Tríade looks
 at each connected channel and, when it is due, takes the next unused outlier video of its niche (the ones Discovery
 found) and asks the free AI for an original theme that uses the same angle, in the channel's language. The theme
-becomes a video at once. In **Suggest** mode the theme waits on **Videos** until staff press **Make this video** or
+becomes a video at once. In **Suggest** mode the theme waits on the channel page (and shows on Home) until staff press **Make this video** or
 **Dismiss**; **Direct** turns the automation off. The pace is the weekly range in Settings (2 to 3 videos a week by
 default), and the **Automation** card on Videos says when each channel gets its next video, or why it gets none. Only
 the idea of an outlier is reused: the script, the narration and the footage are always new. See
@@ -168,7 +175,7 @@ the idea of an outlier is reused: the script, the narration and the footage are 
 
 ## Channel identity
 
-On **Channels** (and on a niche's page, under **Channels**), each channel has an **Identity**: its own narration
+On its own page (Niches, the niche, the channel), each channel has an **Identity**: its own narration
 voice, a tagline, the "About" text, the sentence that closes every video and three colours. **Create identity** asks
 the free AI for it from the channel name and the niche north; **Edit identity** changes it by hand. From then on the
 sign-off is the last sentence of every script and the tagline the last line of every description. The avatar and the

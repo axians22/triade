@@ -41,6 +41,9 @@ export interface AutomationView {
   ideas: IdeaView[];
 }
 
+/** What "make one now" did: a video was queued, the AI failed, or why the channel cannot get one. */
+export type MakeResult = { result: 'video' | 'failed' | Blocked };
+
 /** What one pass did for a channel. */
 export type TickOutcome = { channelId: string; result: 'video' | 'suggested' | 'failed' | Blocked | 'waiting' };
 
@@ -96,6 +99,20 @@ export class IdeasService {
     }
   }
 
+  /**
+   * A video for one channel now, from its next unused outlier: the weekly pace and the mode are ignored (the admin
+   * asked for it), the other conditions still apply (token, north, outliers, no video being made).
+   */
+  async makeNow(channelId: string, now = new Date()): Promise<MakeResult> {
+    const channel = await this.prisma.youtubeChannel.findUnique({ where: { id: channelId }, include: { niche: { select: { name: true } } } });
+    if (!channel) throw AppException.notFound('Channel not found');
+    if (!channel.active) throw new AppException(ErrorCode.CHANNEL_INACTIVE, 'This channel is disconnected', HttpStatus.CONFLICT);
+    const s = await this.settings.get();
+    const { plan, left } = await this.plan(channel, { ...s, automationMode: 'auto' }, now, true);
+    if (plan.state === 'blocked') return { result: plan.reason };
+    return { result: (await this.write(channel, left[0]!, 'auto')) as 'video' | 'failed' };
+  }
+
   /** The mode, what the scheduler will do for each channel and the suggestions waiting. */
   async view(now = new Date()): Promise<AutomationView> {
     const s = await this.settings.get();
@@ -143,7 +160,7 @@ export class IdeasService {
     return toIdeaView(row, row.channel.title);
   }
 
-  private async plan(channel: ChannelRow, s: Awaited<ReturnType<SettingsService['get']>>, now: Date): Promise<{ plan: ChannelPlan; left: IdeaSource[] }> {
+  private async plan(channel: ChannelRow, s: Awaited<ReturnType<SettingsService['get']>>, now: Date, ignorePace = false): Promise<{ plan: ChannelPlan; left: IdeaSource[] }> {
     const [north, ideas, inProgress, left] = await Promise.all([
       this.prisma.nicheNorth.count({ where: { nicheId: channel.nicheId } }),
       this.prisma.videoIdea.findMany({ where: { channelId: channel.id }, select: { sourceVideoId: true, status: true, createdAt: true } }),
@@ -163,7 +180,7 @@ export class IdeasService {
         videoInProgress: inProgress > 0,
         outliersLeft: unused.length,
         lastIdeaAt: kept.length ? new Date(Math.max(...kept)) : null,
-        paceMs: paceMs(s),
+        paceMs: ignorePace ? 0 : paceMs(s),
       },
       now,
     );

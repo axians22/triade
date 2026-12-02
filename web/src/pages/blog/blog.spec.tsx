@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { waitFor, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
 import { channel, NICHE_ID } from '../../test/fixtures.ts';
@@ -27,7 +27,8 @@ describe('public channel pages', () => {
     expect(screen.getByRole('link', { name: 'Inscreva-se no YouTube' })).toHaveAttribute('href', 'https://www.youtube.com/channel/UC123?sub_confirmation=1');
     expect(screen.getByRole('link', { name: /Foco em um minuto/ })).toHaveAttribute('href', '/blog/energia/VwSCg49tqDo');
     expect(screen.getByText('1 de dezembro de 2026')).toBeInTheDocument();
-    expect(document.title).toBe('Energia Instantânea: Um minuto para virar o dia');
+    // The title is set by an effect, after the content is on the page.
+    await waitFor(() => expect(document.title).toBe('Energia Instantânea: Um minuto para virar o dia'));
     // A public page never asks who is signed in.
     expect(calls.map((c) => c.path)).toEqual(['/public/blog/energia']);
   });
@@ -117,9 +118,20 @@ describe('Public page of a channel in the panel', () => {
       'GET /channels': { body: [channel({ publicSlug: 'inventions-en' }), channel({ id: 'other', title: 'Other niche', nicheId: 'another' })] },
     });
     renderApp(`/niches/${NICHE_ID}`);
+    expect(await screen.findByRole('link', { name: 'Inventions EN' })).toHaveAttribute('href', `/channels/${channel().id}`);
+    expect(screen.queryByText('Other niche')).not.toBeInTheDocument();
+  });
+
+  it('the channel page shows the public page of the channel', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /channels': { body: [channel({ publicSlug: 'inventions-en' })] },
+      'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
+      'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } },
+    });
+    renderApp(`/channels/${channel().id}`);
     const section = await screen.findByRole('region', { name: 'Public page of Inventions EN' });
     expect(within(section).getByRole('link', { name: '/blog/inventions-en' })).toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: 'Take offline' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Other niche')).not.toBeInTheDocument();
   });
 });

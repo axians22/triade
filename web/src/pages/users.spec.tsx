@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../test/api-mock.ts';
+import { SETTINGS } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
 
 const users = [
@@ -8,15 +9,20 @@ const users = [
   { id: 'u-2', email: 'new@example.com', name: null, avatarUrl: null, role: 'user', createdAt: '2026-11-29T11:00:00Z', lastLoginAt: null },
 ];
 
-describe('Users page', () => {
+const settings = { 'GET /admin/settings': { body: SETTINGS }, 'GET /settings/video': { body: SETTINGS }, 'GET /admin/keys': { body: [] } };
+
+describe('Users, a tab of Settings', () => {
   it('lists users, searches and changes a role', async () => {
     const calls = mockApi({
+      ...settings,
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /admin/users': (req) => ({ body: { users: req.query.get('query') ? [users[1]] : users, total: 2, page: 1, pageSize: 25 } }),
       'PATCH /admin/users/:id': (req, p) => ({ body: { user: { ...users.find((u) => u.id === p.id), role: (req.body as { role: string }).role } } }),
     });
+    // The old address still works: it opens the tab.
     renderApp('/users');
     const role = await screen.findByLabelText('Role of new@example.com');
+    expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.selectOptions(role, 'moderator');
     expect(await screen.findByDisplayValue('Moderator')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({ path: '/admin/users/u-2', body: { role: 'moderator' } });
@@ -29,11 +35,12 @@ describe('Users page', () => {
 
   it('shows the last-admin error and keeps the role', async () => {
     mockApi({
+      ...settings,
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /admin/users': { body: { users, total: 2, page: 1, pageSize: 25 } },
       'PATCH /admin/users/:id': { status: 409, body: { error: 'last_admin', message: 'x' } },
     });
-    renderApp('/users');
+    renderApp('/settings?tab=users');
     const row = (await screen.findByLabelText(`Role of ${ADMIN.email}`)).closest('li')!;
     await userEvent.selectOptions(within(row).getByLabelText(`Role of ${ADMIN.email}`), 'moderator');
     expect(await within(row).findByText(/at least one admin/)).toBeInTheDocument();
@@ -41,8 +48,10 @@ describe('Users page', () => {
   });
 
   it('is closed to moderators', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: MODERATOR } } });
+    const calls = mockApi({ ...settings, 'GET /auth/me': { body: { user: MODERATOR } } });
     renderApp('/users');
-    expect(await screen.findByText('Only admins can open this page.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Users' })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.path.startsWith('/admin/users'))).toBe(false);
   });
 });

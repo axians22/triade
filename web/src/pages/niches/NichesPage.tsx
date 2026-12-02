@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Badge, Button, Card, Notice, PageHeader, Spinner, TextField } from '../../components/ui.tsx';
+import { Badge, Button, buttonClass, Card, Notice, PageHeader, Spinner, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import type { Niche, NicheSummary } from '../../lib/types.ts';
+import type { Channel, Niche, NicheSummary } from '../../lib/types.ts';
+import { ChannelLine } from './NicheChannels.tsx';
 
 function NewNicheForm() {
   const navigate = useNavigate();
@@ -34,7 +35,8 @@ function NewNicheForm() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">New niche</h2>
+      <h2 className="text-lg font-semibold">New niche by hand</h2>
+      <p className="mt-1 text-sm text-muted">A niche made here has no outlier videos, so its channels get no automatic videos. Discovery creates niches with both.</p>
       <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
         <TextField label="Name" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
         <TextField label="Slug" name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} error={errors.slug} hint="Optional: made from the name." maxLength={60} />
@@ -53,16 +55,21 @@ function NewNicheForm() {
   );
 }
 
-/** Niches and whether each has a north. Admins create them. */
+/** Every niche with its channels: the way into a niche, a channel and its videos without the walkthrough. */
 export function NichesPage() {
   const user = useUser();
   const [niches, setNiches] = useState<NicheSummary[] | null>(null);
+  const [channels, setChannels] = useState<Channel[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    api<NicheSummary[]>('GET', '/niches')
-      .then((n) => !cancelled && setNiches(n))
+    Promise.all([api<NicheSummary[]>('GET', '/niches'), api<Channel[]>('GET', '/channels')])
+      .then(([n, c]) => {
+        if (cancelled) return;
+        setNiches(n);
+        setChannels(c);
+      })
       .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
     return () => {
       cancelled = true;
@@ -71,28 +78,48 @@ export function NichesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Niches" description="Each niche has a north: the rules every script of its channels follows." />
+      <PageHeader
+        title="Niches"
+        description="Your niches and the channels of each one. Open a channel to see and generate its videos."
+        actions={
+          <Link to="/discovery" className={buttonClass('primary')}>
+            New niche (Discovery)
+          </Link>
+        }
+      />
+      {error && <Notice tone="danger">{error}</Notice>}
+      {!niches && !error && <Spinner label="Loading niches…" />}
+      {niches?.length === 0 && (
+        <Card>
+          <p className="text-sm text-muted">No niches yet. Discovery finds one with proof that it works.</p>
+        </Card>
+      )}
+      {niches?.map((n) => {
+        const mine = channels.filter((c) => c.nicheId === n.id);
+        return (
+          <Card key={n.id}>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="min-w-0 flex-1 text-lg font-semibold">
+                <Link to={`/niches/${n.id}`} className="text-brand underline-offset-2 hover:underline">
+                  {n.name}
+                </Link>
+              </h2>
+              <span className="text-sm text-muted">{mine.length === 1 ? '1 channel' : `${mine.length} channels`}</span>
+              {n.northVersion ? <Badge tone="ok">Content v{n.northVersion}</Badge> : <Badge tone="warn">No content yet</Badge>}
+            </div>
+            {mine.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">No channel yet: open the niche to connect one.</p>
+            ) : (
+              <ul className="mt-1">
+                {mine.map((c) => (
+                  <ChannelLine key={c.id} channel={c} />
+                ))}
+              </ul>
+            )}
+          </Card>
+        );
+      })}
       {user.isAdmin && <NewNicheForm />}
-      <Card>
-        {error && <Notice tone="danger">{error}</Notice>}
-        {!niches && !error && <Spinner label="Loading niches…" />}
-        {niches?.length === 0 && <p className="text-sm text-muted">No niches yet.{user.isAdmin ? ' Create the first one above.' : ''}</p>}
-        {niches && niches.length > 0 && (
-          <ul>
-            {niches.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-b-0">
-                <div className="min-w-0 flex-1">
-                  <Link to={`/niches/${n.id}`} className="font-medium text-brand underline-offset-2 hover:underline">
-                    {n.name}
-                  </Link>
-                  <p className="text-xs text-muted">{n.slug}</p>
-                </div>
-                {n.northVersion ? <Badge tone="ok">North v{n.northVersion}</Badge> : <Badge tone="warn">No north yet</Badge>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
     </div>
   );
 }

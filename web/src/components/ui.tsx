@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -57,6 +58,28 @@ export function Notice({ tone = 'info', children, title }: { tone?: Tone; childr
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-lg border border-line bg-surface p-4 sm:p-6 ${className}`}>{children}</section>;
+}
+
+/** Where the page sits: Niches › niche › channel › video. The last item is the page itself. */
+export function Crumbs({ items }: { items: { to?: string; label: string }[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mb-2 text-sm text-muted">
+      <ol className="flex flex-wrap items-center gap-x-2">
+        {items.map((item, i) => (
+          <li key={`${item.label}-${i}`} className="flex items-center gap-x-2">
+            {i > 0 && <span aria-hidden="true">›</span>}
+            {item.to ? (
+              <Link to={item.to} className="text-brand underline-offset-2 hover:underline">
+                {item.label}
+              </Link>
+            ) : (
+              <span aria-current="page">{item.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {

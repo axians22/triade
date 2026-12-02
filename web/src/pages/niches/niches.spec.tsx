@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
-import { NICHE_ID, north } from '../../test/fixtures.ts';
+import { channel, NICHE_ID, north } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { draftToNorth, emptyNorthDraft, validateNorth } from './north-form.ts';
 
@@ -30,10 +30,15 @@ describe('Niches pages', () => {
       'POST /niches': { body: { id: NICHE_ID, name: 'Oceans', slug: 'oceans', createdAt: '', north: null } },
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Oceans', slug: 'oceans', createdAt: '', north: null } },
       'GET /niches/:id/norths': { body: [] },
+      'GET /channels': { body: [channel()] },
     });
     renderApp('/niches');
-    expect(await screen.findByText('North v2')).toBeInTheDocument();
-    expect(screen.getByText('No north yet')).toBeInTheDocument();
+    expect(await screen.findByText('Content v2')).toBeInTheDocument();
+    expect(screen.getByText('No content yet')).toBeInTheDocument();
+    // Each niche shows its channels; the name opens the channel page.
+    expect(screen.getByRole('link', { name: 'Inventions EN' })).toHaveAttribute('href', `/channels/${channel().id}`);
+    expect(screen.getByText('No channel yet: open the niche to connect one.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New niche (Discovery)' })).toHaveAttribute('href', '/discovery');
     await userEvent.type(screen.getByLabelText('Slug'), 'Bad Slug');
     await userEvent.click(screen.getByRole('button', { name: 'Create niche' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();
@@ -65,7 +70,7 @@ describe('Niches pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'View v1' }));
     expect(screen.getByRole('button', { name: 'Hide v1' })).toHaveAttribute('aria-expanded', 'true');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Edit north' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit content' }));
     const narrator = screen.getByLabelText('Narrator');
     await userEvent.clear(narrator);
     await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
@@ -73,7 +78,7 @@ describe('Niches pages', () => {
     await userEvent.type(narrator, 'A curious engineer');
     await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
     expect(await screen.findByText('Current version: v3')).toBeInTheDocument();
-    expect(screen.getByText('North saved as version 3.')).toBeInTheDocument();
+    expect(screen.getByText('Content saved as version 3.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ narrator: 'A curious engineer', forbiddenTopics: ['politics'], variations: { music: ['piano'] } });
     expect(screen.getByText('A curious engineer')).toBeInTheDocument();
   });
@@ -86,7 +91,7 @@ describe('Niches pages', () => {
       'PUT /niches/:id/north': { status: 400, body: { error: 'validation_failed', details: [{ path: 'variations.voices', message: 'Too many items' }] } },
     });
     renderApp(`/niches/${NICHE_ID}`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit north' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit content' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
     expect(await screen.findByText('Too many items')).toBeInTheDocument();
   });
@@ -99,7 +104,7 @@ describe('Niches pages', () => {
     });
     renderApp(`/niches/${NICHE_ID}`);
     expect(await screen.findByText('Current version: v1')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit north' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit content' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete niche' })).not.toBeInTheDocument();
   });
 

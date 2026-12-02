@@ -180,4 +180,23 @@ describe('automatic themes from outliers (real database, faked AI)', () => {
     expect(run.body.channels[0]).toMatchObject({ state: 'blocked', reason: 'no_outliers', outliersLeft: 0 });
     expect(await prisma.video.count()).toBe(1);
   });
+
+  it('make one now: ignores the pace and the mode, keeps the other conditions, admin only', async () => {
+    const make = (cookie = admin, id = seeded.channelId) => post(`/api/automation/channels/${id}/make`, cookie);
+    await setMode('direct');
+    await seedCandidate([outlier('a', 9), outlier('b', 5)]);
+    expect((await make(mod)).status).toBe(403);
+    expect((await make()).body).toEqual({ result: 'video' });
+    expect((await make()).body).toEqual({ result: 'busy' });
+    await prisma.video.updateMany({ data: { state: 'UPLOADED' } });
+    // The weekly pace would make the scheduler wait; the button does not.
+    expect((await make()).body).toEqual({ result: 'video' });
+    await prisma.video.updateMany({ data: { state: 'UPLOADED' } });
+    expect((await make()).body).toEqual({ result: 'no_outliers' });
+    expect(await prisma.video.count()).toBe(2);
+    expect(await prisma.videoIdea.count({ where: { status: 'ACCEPTED' } })).toBe(2);
+    await prisma.youtubeChannel.update({ where: { id: seeded.channelId }, data: { active: false } });
+    expect((await make()).body.error).toBe('channel_inactive');
+    expect((await make(admin, '00000000-0000-4000-8000-000000000000')).status).toBe(404);
+  });
 });
