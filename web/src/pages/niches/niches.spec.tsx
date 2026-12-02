@@ -116,4 +116,41 @@ describe('Niches pages', () => {
     await waitFor(() => expect(screen.getByText(/still has channels or videos/)).toBeInTheDocument());
     expect(within(document.body).getByRole('heading', { name: 'Inventions' })).toBeInTheDocument();
   });
+
+  it('asks for channel names in a language and lists them with their handle', async () => {
+    const ideas = [{ language: 'pt-BR', createdAt: '2026-12-01T12:00:00.000Z', names: [{ name: 'Minuto de Reflexão', why: 'Names the promise.' }, { name: 'Luz Serena', why: 'Names the mood.' }] }];
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [] } },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'POST /niches/:id/channel-names': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: ideas } },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    expect(await screen.findByText(/No ideas yet. Choose a language/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
+    expect(screen.getByText('Required.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Language of the channel'), 'portuguese');
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
+    expect(screen.getByText(/A language tag such as/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await userEvent.clear(screen.getByLabelText('Language of the channel'));
+    await userEvent.type(screen.getByLabelText('Language of the channel'), 'pt-BR');
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
+    const list = within(await screen.findByRole('region', { name: 'Names in pt-BR' }));
+    expect(list.getByText('Minuto de Reflexão')).toBeInTheDocument();
+    expect(list.getByText('@MinutodeReflexao')).toBeInTheDocument();
+    expect(list.getByText('Names the mood.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: `/niches/${NICHE_ID}/channel-names`, body: { language: 'pt-BR' } });
+  });
+
+  it('shows the ideas to a moderator without the form', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [{ language: 'en', createdAt: '2026-12-01T12:00:00.000Z', names: [{ name: 'Quiet Minute', why: 'Short and calm.' }] }] } },
+      'GET /niches/:id/norths': { body: [north(1)] },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    expect(await screen.findByText('Quiet Minute')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Suggest names' })).not.toBeInTheDocument();
+  });
 });

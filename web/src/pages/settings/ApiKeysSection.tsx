@@ -27,8 +27,8 @@ export const KEY_SOURCES: Readonly<Record<KeySlot, { url: string; how: string }>
   zai: { url: 'https://z.ai/manage-apikey/apikey-list', how: 'Create a key; GLM-4.7-Flash is free.' },
   nvidia: { url: 'https://build.nvidia.com/settings/api-keys', how: 'Generate an API key. Fallback only.' },
   cloudflare: { url: 'https://dash.cloudflare.com/profile/api-tokens', how: 'Create a token with Workers AI permission; paste it as shown in the field. Fallback only.' },
-  pexels: { url: 'https://www.pexels.com/api/', how: 'Sign up and press "Your API Key". Free. Needed to render videos.' },
-  pixabay: { url: 'https://pixabay.com/api/docs/', how: 'Sign in; the key is shown under "Parameters" on that page. Free, optional.' },
+  pexels: { url: 'https://www.pexels.com/api/', how: 'Sign up and press "Your API Key". Free. Rendering needs this key or the Pixabay one.' },
+  pixabay: { url: 'https://pixabay.com/api/docs/', how: 'Sign in; the key is shown under "Parameters" on that page. Free. Enough to render when there is no Pexels key.' },
   youtube: { url: 'https://console.cloud.google.com/apis/credentials', how: 'Enable YouTube Data API v3, then Create credentials › API key and restrict it to that API.' },
 };
 
@@ -162,7 +162,7 @@ export function ApiKeysSection() {
   return (
     <Card>
       <h2 className="text-lg font-semibold">API keys</h2>
-      <p className="mt-1 text-sm text-muted">Keys are stored encrypted and never shown again; only the last 4 characters are. Pexels is needed to render videos; Pixabay is optional. The YouTube Data API key is used by Discovery.</p>
+      <p className="mt-1 text-sm text-muted">Keys are stored encrypted and never shown again; only the last 4 characters are. Rendering needs one stock footage key: Pexels, or Pixabay when there is no Pexels key. The YouTube Data API key is used by Discovery.</p>
       {error && (
         <div className="mt-4">
           <Notice tone="danger">{error}</Notice>

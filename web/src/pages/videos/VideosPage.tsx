@@ -3,13 +3,17 @@ import { Link } from 'react-router';
 import { Button, buttonClass, Card, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { VideoPage } from '../../lib/types.ts';
+import { AutomationCard } from './AutomationCard.tsx';
 import { failureText, IN_PROGRESS, REFRESH_MS, StateBadge } from './video-display.tsx';
 
 const PAGE_SIZE = 20;
 
 /** Every video, newest first. Refreshes by itself while any video on the page is still being made. */
 export function VideosPage() {
-  const [page, setPage] = useState(1);
+  // A new object reads the list again, even for the same page (the Automation card created a video).
+  const [query, setQuery] = useState({ page: 1 });
+  const page = query.page;
+  const setPage = (next: (p: number) => number) => setQuery((q) => ({ page: next(q.page) }));
   const [data, setData] = useState<VideoPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = data?.items.some((v) => IN_PROGRESS.includes(v.state)) ?? false;
@@ -17,7 +21,7 @@ export function VideosPage() {
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      api<VideoPage>('GET', `/videos?page=${page}&pageSize=${PAGE_SIZE}`)
+      api<VideoPage>('GET', `/videos?page=${query.page}&pageSize=${PAGE_SIZE}`)
         .then((d) => {
           if (cancelled) return;
           setData(d);
@@ -30,7 +34,7 @@ export function VideosPage() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [page, busy]);
+  }, [query, busy]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -38,13 +42,14 @@ export function VideosPage() {
     <div>
       <PageHeader
         title="Videos"
-        description={busy ? 'Videos in progress: this list refreshes every few seconds.' : 'Every video asked for, newest first.'}
+        description={busy ? 'Videos in progress: this list refreshes every few seconds.' : 'Every video, newest first.'}
         actions={
           <Link to="/videos/new" className={buttonClass('primary')}>
             New video
           </Link>
         }
       />
+      <AutomationCard onVideoCreated={() => setQuery((q) => ({ ...q }))} />
       <Card>
         {error && <Notice tone="danger">{error}</Notice>}
         {!data && !error && <Spinner label="Loading videos…" />}

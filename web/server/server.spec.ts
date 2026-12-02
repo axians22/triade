@@ -98,4 +98,27 @@ describe('web server', () => {
     expect(await res.json()).toMatchObject({ error: 'service_unavailable' });
     down.close();
   });
+
+  it('serves a public page with its own head, robots.txt and a 404 for an impossible address', async () => {
+    const page = await fetch(`${base}/blog`, { headers: { 'x-forwarded-host': 'example.com', 'x-forwarded-proto': 'https' } });
+    expect(page.status).toBe(200);
+    const text = await page.text();
+    expect(text).toContain('<link rel="canonical" href="https://example.com/blog" />');
+    expect(text).not.toContain('<title>Tríade</title>');
+    expect(page.headers.get('content-security-policy')).toContain('https://www.youtube-nocookie.com');
+    expect(seen.at(-1)?.url).toBe('/api/public/blog');
+
+    await fetch(`${base}/blog/energia?page=3`);
+    expect(seen.at(-1)?.url).toBe('/api/public/blog/energia?page=3');
+    await fetch(`${base}/blog/energia?page=abc`);
+    expect(seen.at(-1)?.url).toBe('/api/public/blog/energia');
+
+    const calls = seen.length;
+    const bad = await fetch(`${base}/blog/..%2Fadmin/x`);
+    expect(bad.status).toBe(404);
+    expect(seen.length).toBe(calls);
+
+    const robots = await fetch(`${base}/robots.txt`, { headers: { 'x-forwarded-host': 'evil.com/<x>' } });
+    expect(await robots.text()).toContain('Disallow: /\n\nSitemap: http://localhost/sitemap.xml');
+  });
 });

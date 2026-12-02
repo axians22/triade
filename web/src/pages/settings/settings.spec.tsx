@@ -84,6 +84,17 @@ describe('Settings page', () => {
     expect(await screen.findByText(/NVIDIA can only be a fallback/)).toBeInTheDocument();
   });
 
+  it('asks for a typed voice id with Kokoro and goes back to a listed voice with Edge TTS', async () => {
+    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
+    renderApp('/settings');
+    await userEvent.selectOptions(await screen.findByLabelText('Voice provider'), 'kokoro');
+    expect(screen.getByLabelText('Voice')).toHaveValue('af_heart');
+    expect(screen.queryByLabelText('Voice language')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Voice provider'), 'edge');
+    expect(screen.getByLabelText('Voice')).toHaveValue('en-US-AriaNeural');
+    expect(screen.getByLabelText('Voice language')).toHaveValue('en-US');
+  });
+
   it('shows a moderator only format, durations and voice, and saves them to /settings/video', async () => {
     const video = { videoFormat: 'long', longMinMinutes: 8, longMaxMinutes: 25, voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' };
     const calls = mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /settings/video': { body: video }, 'PUT /settings/video': { body: { ...video, voiceName: 'en-GB-SoniaNeural' } } });
@@ -92,8 +103,13 @@ describe('Settings page', () => {
     expect(screen.queryByText('API keys')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Automation mode')).not.toBeInTheDocument();
     expect(screen.queryByText('Provider order')).not.toBeInTheDocument();
-    await userEvent.clear(voice);
-    await userEvent.type(voice, 'en-GB-SoniaNeural');
+    expect(voice).toHaveValue('en-US-AriaNeural');
+    expect(screen.getByLabelText('Voice language')).toHaveValue('en-US');
+    await userEvent.selectOptions(screen.getByLabelText('Voice language'), 'pt-BR');
+    expect(within(voice).getAllByRole('option').map((o) => o.textContent)).toEqual(['Antonio (male)', 'Francisca (female)', 'Thalita Multilingual (female)']);
+    expect(voice).toHaveValue('pt-BR-AntonioNeural');
+    await userEvent.selectOptions(screen.getByLabelText('Voice language'), 'en-GB');
+    await userEvent.selectOptions(voice, 'Sonia (female)');
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/settings/video', body: { ...video, voiceName: 'en-GB-SoniaNeural' } });

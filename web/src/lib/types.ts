@@ -221,15 +221,32 @@ export interface NicheSummary {
   northVersion: number | null;
 }
 
+export interface ChannelNameIdeas {
+  language: string;
+  names: { name: string; why: string }[];
+  createdAt: string;
+}
+
 export interface Niche {
   id: string;
   name: string;
   slug: string;
   createdAt: string;
   north: North | null;
+  /** AI ideas for a channel name, one entry per language, newest first. */
+  channelNameIdeas: ChannelNameIdeas[];
 }
 
 export type TokenState = 'connected' | 'expiring' | 'expired' | 'error';
+
+/** What makes a channel recognisable from one video to the next. */
+export interface ChannelIdentity {
+  tagline: string;
+  about: string;
+  signOff: string;
+  colors: { background: string; primary: string; accent: string };
+  createdAt: string;
+}
 
 export interface Channel {
   id: string;
@@ -243,6 +260,11 @@ export interface Channel {
   tokenState: TokenState;
   lastError: string | null;
   dailyUploadCap: number | null;
+  identity: ChannelIdentity | null;
+  /** The Edge TTS voice of this channel; null uses the one in Settings. */
+  voiceName: string | null;
+  /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
+  publicSlug: string | null;
   active: boolean;
 }
 
@@ -255,6 +277,43 @@ export interface VideoJob {
   attempts: number;
   runAfter: string;
   lastError: string | null;
+}
+
+/** An outlier video of the niche (Discovery) a theme is modelled on. */
+export interface VideoSource {
+  title: string;
+  url: string;
+  views: number;
+  ratio: number;
+  channelTitle: string;
+}
+
+export interface VideoIdea {
+  id: string;
+  channelId: string;
+  channelTitle: string;
+  theme: string;
+  howItShouldBe: string;
+  status: 'SUGGESTED' | 'ACCEPTED' | 'DISMISSED';
+  videoId: string | null;
+  source: (VideoSource & { videoId: string }) | null;
+  createdAt: string;
+}
+
+export interface AutomationChannel {
+  channelId: string;
+  channelTitle: string;
+  nicheName: string;
+  state: 'due' | 'waiting' | 'blocked';
+  reason: 'off' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy' | null;
+  nextAt: string | null;
+  outliersLeft: number;
+}
+
+export interface Automation {
+  mode: AutomationMode;
+  channels: AutomationChannel[];
+  ideas: VideoIdea[];
 }
 
 export interface Video {
@@ -274,7 +333,11 @@ export interface Video {
   searchTerms: string[];
   tags: string[];
   youtubeVideoId: string | null;
+  /** public, unlisted, private or removed, as last read from YouTube; null until the first check. */
+  youtubePrivacy: string | null;
   uploadedAt: string | null;
+  /** The outlier video the theme was modelled on, when the automation wrote it. */
+  source: VideoSource | null;
   createdById: string | null;
   createdAt: string;
   updatedAt: string;
@@ -286,4 +349,51 @@ export interface VideoPage {
   total: number;
   page: number;
   pageSize: number;
+}
+
+/** The public channel pages (/blog). */
+export interface BlogChannelCard {
+  slug: string;
+  title: string;
+  language: string;
+  identity: Pick<ChannelIdentity, 'tagline' | 'about' | 'colors'> | null;
+  posts: number;
+}
+
+export interface BlogPostCard {
+  /** The YouTube video id. */
+  id: string;
+  title: string;
+  excerpt: string;
+  publishedAt: string;
+  aspect: '9:16' | '16:9';
+}
+
+export interface BlogChannel extends BlogChannelCard {
+  youtubeChannelId: string;
+  /** One page of videos; `posts` is the total. */
+  items: BlogPostCard[];
+  page: number;
+  pageSize: number;
+}
+
+export interface BlogPost extends BlogPostCard {
+  description: string;
+  text: string;
+  tags: string[];
+  channel: BlogChannelCard & { youtubeChannelId: string };
+  more: BlogPostCard[];
+}
+
+export interface BlogIndex {
+  niches: { name: string; slug: string; channels: BlogChannelCard[] }[];
+}
+
+export interface BlogSync {
+  channels: number;
+  checked: number;
+  public: number;
+  failed: number;
+  /** Another check was running: this one did nothing. */
+  busy?: boolean;
 }

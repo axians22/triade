@@ -4,6 +4,8 @@ import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, formatDateTime, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { browser } from '../../lib/browser.ts';
+import { ChannelPublicPage } from './ChannelPublicPage.tsx';
+import { ChannelIdentity } from './ChannelIdentity.tsx';
 import type { Channel, NicheSummary, TokenState } from '../../lib/types.ts';
 
 const DAY_MS = 86_400_000;
@@ -102,7 +104,7 @@ function ConnectForm({ niches }: { niches: NicheSummary[] }) {
   );
 }
 
-function ChannelRow({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
+export function ChannelRow({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
   const [busy, setBusy] = useState<'reconnect' | 'disconnect' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const badge = channel.active ? STATE_BADGE[channel.tokenState] : { tone: 'danger' as const, label: 'Disconnected' };
@@ -148,6 +150,8 @@ function ChannelRow({ channel, admin, onChanged }: { channel: Channel; admin: bo
       {soon && <Notice tone="warn">The YouTube token expires soon (Google’s Testing mode allows 7 days). Reconnect to keep uploading.</Notice>}
       {channel.active && channel.tokenState === 'expired' && <Notice tone="danger">The YouTube token expired. Reconnect the channel to upload again.</Notice>}
       {channel.lastError && channel.tokenState === 'error' && <Notice tone="danger">Google refused the token: {channel.lastError}</Notice>}
+      {channel.active && <ChannelIdentity channel={channel} admin={admin} onChanged={onChanged} />}
+      {channel.active && <ChannelPublicPage channel={channel} admin={admin} onChanged={onChanged} />}
       {admin && (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void reconnect()} busy={busy === 'reconnect'} disabled={busy !== null}>

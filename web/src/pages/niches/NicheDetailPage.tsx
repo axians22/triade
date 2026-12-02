@@ -4,6 +4,8 @@ import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, formatDateTime, Notice, PageHeader, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { Niche, North } from '../../lib/types.ts';
+import { ChannelNamesCard } from './ChannelNames.tsx';
+import { NicheChannels } from './NicheChannels.tsx';
 import {
   apiPathToKey,
   draftToNorth,
@@ -211,6 +213,8 @@ export function NicheDetailPage() {
         )}
         {current && !showForm && <NorthView north={current} />}
       </Card>
+      <NicheChannels nicheId={niche.id} admin={user.isAdmin} />
+      <ChannelNamesCard niche={niche} canEdit={canEdit} onChanged={(n) => setNiche((old) => (old ? { ...old, channelNameIdeas: n.channelNameIdeas } : old))} />
       <Card>
         <h2 className="text-lg font-semibold">Version history</h2>
         {versions.length === 0 ? (

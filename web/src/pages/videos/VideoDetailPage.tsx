@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { Badge, Button, Card, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Video } from '../../lib/types.ts';
+import { SourceLine } from './AutomationCard.tsx';
 import { failureText, IN_PROGRESS, REFRESH_MS, StateBadge, STEP_LABELS } from './video-display.tsx';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -15,6 +16,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /** One video: what was asked, what the AI wrote, where it is, and Retry / Cancel. */
+/** What YouTube says about the video now (read every 30 minutes); a public one shows on the channel's public page. */
+const PRIVACY_TITLE: Record<string, string> = {
+  public: 'Public on YouTube',
+  unlisted: 'Unlisted on YouTube (not on the public page)',
+  private: 'Private on YouTube: make it public in YouTube Studio to show it on the public page',
+  removed: 'Removed from YouTube',
+};
+
 export function VideoDetailPage() {
   const { id = '' } = useParams();
   const [video, setVideo] = useState<Video | null>(null);
@@ -102,7 +111,7 @@ export function VideoDetailPage() {
         )}
         {video.youtubeVideoId && (
           <div className="mt-4">
-            <Notice tone="ok" title="Uploaded to YouTube as private">
+            <Notice tone="ok" title={PRIVACY_TITLE[video.youtubePrivacy ?? ''] ?? 'Uploaded to YouTube as private'}>
               <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.youtubeVideoId)}`} target="_blank" rel="noreferrer" className="font-medium underline">
                 Open on YouTube
               </a>{' '}
@@ -116,6 +125,11 @@ export function VideoDetailPage() {
         )}
         <dl className="mt-6 grid gap-4">
           <Field label="Theme">{video.theme}</Field>
+          {video.source && (
+            <Field label="Modelled on">
+              <SourceLine source={video.source} />
+            </Field>
+          )}
           {video.howItShouldBe && <Field label="How it should be">{<span className="whitespace-pre-wrap">{video.howItShouldBe}</span>}</Field>}
           <Field label="Title">{video.title ?? <span className="text-muted">Not written yet</span>}</Field>
           {video.description && <Field label="Description">{<span className="whitespace-pre-wrap">{video.description}</span>}</Field>}

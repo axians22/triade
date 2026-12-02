@@ -1,6 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
 import { channel, video, VIDEO_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { REFRESH_MS } from './video-display.tsx';
@@ -55,6 +55,7 @@ describe('Videos list', () => {
     let state = 'RENDERING';
     const calls = mockApi({
       'GET /auth/me': me,
+      'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
       'GET /videos': () => ({
         body: { items: [video({ state, title: 'The stapler story' }), video({ id: 'v2', theme: 'Glue', state: 'FAILED', failureReason: 'token_expired' })], total: 2, page: 1, pageSize: 20 },
       }),
@@ -78,7 +79,65 @@ describe('Videos list', () => {
   });
 });
 
+const ch = (over: Record<string, unknown> = {}) => ({ channelId: 'c1', channelTitle: 'Energia', nicheName: 'Motivation', state: 'blocked', reason: 'pending', nextAt: null, outliersLeft: 9, ...over });
+
+describe('Automation on the Videos page', () => {
+  const source = { videoId: 'yt1', title: 'Obsession never stops', url: 'https://www.youtube.com/watch?v=yt1', views: 9_784_274, ratio: 3801.94, channelTitle: 'Other channel' };
+  const idea = { id: 'i1', channelId: 'c1', channelTitle: 'Energia', theme: 'A disciplina vence o cansaço', howItShouldBe: 'Abra com uma pergunta.', status: 'SUGGESTED', videoId: null, source, createdAt: '2026-12-01T10:00:00.000Z' };
+  const empty = { body: { items: [], total: 0, page: 1, pageSize: 20 } };
+
+  it('shows a suggested theme with its outlier and turns it into a video', async () => {
+    let ideas = [idea];
+    const calls = mockApi({
+      'GET /auth/me': me,
+      'GET /videos': empty,
+      'GET /automation': () => ({ body: { mode: 'suggest', channels: [ch()], ideas } }),
+      'POST /automation/ideas/:id/accept': () => {
+        ideas = [];
+        return { body: { ...idea, status: 'ACCEPTED', videoId: VIDEO_ID } };
+      },
+    });
+    renderApp('/videos');
+    const waiting = await screen.findByRole('region', { name: 'Themes waiting for approval' });
+    expect(within(waiting).getByText('A disciplina vence o cansaço')).toBeInTheDocument();
+    expect(within(waiting).getByRole('link', { name: 'Obsession never stops' })).toHaveAttribute('href', source.url);
+    expect(within(waiting).getByText(/9,784,274 views · 3801\.9× its channel median/)).toBeInTheDocument();
+    expect(screen.getByText('9 outliers left')).toBeInTheDocument();
+    expect(screen.getByText('A theme is waiting for your approval.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check now' })).not.toBeInTheDocument();
+    const before = calls.filter((c) => c.path.startsWith('/videos?')).length;
+    await userEvent.click(screen.getByRole('button', { name: 'Make the video: A disciplina vence o cansaço' }));
+    expect(calls.find((c) => c.method === 'POST')?.path).toBe('/automation/ideas/i1/accept');
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Themes waiting for approval' })).not.toBeInTheDocument());
+    expect(calls.filter((c) => c.path.startsWith('/videos?')).length).toBeGreaterThan(before);
+  });
+
+  it('tells an admin when each channel gets its next video and checks now', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /videos': empty,
+      'GET /automation': { body: { mode: 'auto', channels: [ch({ state: 'waiting', reason: null, nextAt: '2026-12-04T10:00:00.000Z' }), ch({ channelId: 'c2', channelTitle: 'Manual', reason: 'no_outliers', outliersLeft: 0 })], ideas: [] } },
+      'POST /automation/run': { body: { mode: 'auto', channels: [ch({ reason: 'busy', outliersLeft: 8 })], ideas: [] } },
+    });
+    renderApp('/videos');
+    expect(await screen.findByText(/^Automatic: each channel gets a new video by itself/)).toBeInTheDocument();
+    expect(screen.getByText(/^Next video on /)).toBeInTheDocument();
+    expect(screen.getByText(/^No unused outlier videos left/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change in Settings' })).toHaveAttribute('href', '/settings?tab=automation');
+    await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
+    expect(await screen.findByText('A video is being made; the next theme comes after it.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/automation/run')).toBe(true);
+  });
+});
+
 describe('Video detail', () => {
+  it('names the outlier a video was modelled on', async () => {
+    mockApi({ 'GET /auth/me': me, [`GET /videos/${VIDEO_ID}`]: { body: video({ source: { title: 'Obsession never stops', url: 'https://www.youtube.com/watch?v=yt1', views: 1000, ratio: 12, channelTitle: 'Other channel' }, jobs: [] }) } });
+    renderApp(`/videos/${VIDEO_ID}`);
+    expect(await screen.findByRole('link', { name: 'Obsession never stops' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=yt1');
+    expect(screen.getByText('Modelled on')).toBeInTheDocument();
+  });
+
   it('shows the script, search terms and the YouTube link of an uploaded video', async () => {
     mockApi({
       'GET /auth/me': me,

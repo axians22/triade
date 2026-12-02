@@ -19,6 +19,7 @@ export const NAV: readonly NavItem[] = [
   { to: '/niches', label: 'Niches' },
   { to: '/settings', label: 'Settings' },
   { to: '/users', label: 'Users', adminOnly: true },
+  { to: '/guide', label: 'Guide' },
 ];
 
 const THEMES: { id: Theme; label: string }[] = [
@@ -28,7 +29,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `block rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}`;
+  `block rounded-md px-3 py-2 text-sm font-medium md:px-2 ${isActive ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}`;
 
 export function Layout() {
   const user = useUser();

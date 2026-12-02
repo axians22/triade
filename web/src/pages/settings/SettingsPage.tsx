@@ -7,6 +7,7 @@ import { AI_PROVIDERS, AUTOMATION_MODES, DISCOVERY_LANGUAGES, type Settings, VID
 import { ApiKeysSection } from './ApiKeysSection.tsx';
 import { GoogleClientSection } from './GoogleClientSection.tsx';
 import { ProviderOrderEditor } from './ProviderOrderEditor.tsx';
+import { VoiceFields, voiceForProvider } from './VoiceFields.tsx';
 import {
   AI_NUMBER_FIELDS,
   CADENCE_NUMBER_FIELDS,
@@ -174,22 +175,18 @@ export function SettingsPage() {
             </SelectField>
             <div className="hidden sm:block" />
             {VIDEO_NUMBER_FIELDS.map(num)}
-            <SelectField label="Voice provider" name="voiceProvider" value={String(draft.voiceProvider)} onChange={(e) => set('voiceProvider', e.target.value)} error={errors.voiceProvider}>
+            <SelectField label="Voice provider" name="voiceProvider" value={String(draft.voiceProvider)} onChange={(e) => {
+                set('voiceName', voiceForProvider(e.target.value, String(draft.voiceName ?? '')));
+                set('voiceProvider', e.target.value);
+              }} error={errors.voiceProvider}>
               {VOICE_PROVIDERS.map((v) => (
                 <option key={v} value={v}>
                   {VOICE_LABELS[v]}
                 </option>
               ))}
             </SelectField>
-            <TextField
-              label="Voice"
-              name="voiceName"
-              value={String(draft.voiceName ?? '')}
-              onChange={(e) => set('voiceName', e.target.value)}
-              hint="Kokoro: af_heart. Edge TTS: en-US-AriaNeural, pt-BR-FranciscaNeural…"
-              error={errors.voiceName}
-              maxLength={100}
-            />
+            <div className="hidden sm:block" />
+            <VoiceFields key={String(draft.voiceProvider)} provider={String(draft.voiceProvider)} value={String(draft.voiceName ?? '')} onChange={(v) => set('voiceName', v)} error={errors.voiceName} />
           </div>
         </Card>
         </Panel>
