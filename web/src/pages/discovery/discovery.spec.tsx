@@ -116,4 +116,75 @@ describe('Discovery page', () => {
     expect(screen.queryByRole('button', { name: 'Create niche' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
   });
+
+  it('lists every niche by default and only the picked one after the Niche select', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
+      'GET /discovery/seeds': { body: ['history', 'space'] },
+      'GET /discovery/candidates': (req) => ({ body: req.query.get('seed') === 'space' ? [candidate({ id: 'c2', seed: 'space', draft: null, draftStatus: 'missing' })] : [candidate(), candidate({ id: 'c2', seed: 'space', draft: null, draftStatus: 'missing' })] }),
+    });
+    renderApp('/discovery');
+    await screen.findByRole('heading', { name: 'Forgotten empires explained' });
+    const select = screen.getByLabelText('Niche');
+    expect(select).toHaveValue('');
+    expect(await within(select).findByRole('option', { name: 'Space' })).toBeInTheDocument();
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All niches', 'History', 'Space']);
+    expect(calls.find((c) => c.path.startsWith('/discovery/candidates'))!.query.has('seed')).toBe(false);
+
+    await userEvent.selectOptions(select, 'space');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Forgotten empires explained' })).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'space' })).toBeInTheDocument();
+    expect(calls.findLast((c) => c.path.startsWith('/discovery/candidates'))!.query.get('seed')).toBe('space');
+
+    await userEvent.selectOptions(select, '');
+    expect(await screen.findByRole('heading', { name: 'Forgotten empires explained' })).toBeInTheDocument();
+    // The list of niches does not depend on the other filters: it was read once.
+    expect(calls.filter((c) => c.path === '/discovery/seeds')).toHaveLength(1);
+  });
+
+  it('a niche with nothing under the filters says so, without the first-time setup steps', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
+      'GET /discovery/seeds': { body: ['history', 'space'] },
+      'GET /discovery/candidates': (req) => ({ body: req.query.get('seed') ? [] : [candidate()] }),
+    });
+    renderApp('/discovery');
+    await screen.findByRole('heading', { name: 'Forgotten empires explained' });
+    await userEvent.selectOptions(screen.getByLabelText('Niche'), await screen.findByRole('option', { name: 'Space' }));
+    expect(await screen.findByRole('heading', { name: 'Nothing matches these filters' })).toBeInTheDocument();
+    expect(screen.getByText(/No new candidates for the niche “space”/)).toBeInTheDocument();
+    expect(screen.queryByText(/Create an API key/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show all niches' }));
+    expect(await screen.findByRole('heading', { name: 'Forgotten empires explained' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Niche')).toHaveValue('');
+  });
+
+  it('shows the answer to the latest filter, even when an older one arrives later', async () => {
+    let releaseSlow: (() => void) | undefined;
+    const slow = new Promise<void>((resolve) => (releaseSlow = resolve));
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
+      'GET /discovery/seeds': { body: ['history', 'space'] },
+      'GET /discovery/candidates': async (req) => {
+        if (req.query.get('seed') === 'history') {
+          await slow;
+          return { body: [candidate()] };
+        }
+        return { body: [candidate({ id: 'c2', seed: 'space', draft: null, draftStatus: 'missing' })] };
+      },
+    });
+    renderApp('/discovery');
+    const select = await screen.findByLabelText('Niche');
+    await within(select).findByRole('option', { name: 'Space' });
+    await userEvent.selectOptions(select, 'history');
+    await userEvent.selectOptions(select, 'space');
+    expect(await screen.findByRole('heading', { name: 'space' })).toBeInTheDocument();
+    releaseSlow?.();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('heading', { name: 'Forgotten empires explained' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'space' })).toBeInTheDocument();
+  });
 });

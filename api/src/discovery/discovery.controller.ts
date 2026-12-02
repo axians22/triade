@@ -10,6 +10,8 @@ const idParam = new ZodValidationPipe(z.uuid());
 const candidatesQuery = z.strictObject({
   language: z.enum(DISCOVERY_LANGUAGE_IDS).optional(),
   status: z.enum(['NEW', 'CREATED', 'DISMISSED']).optional(),
+  /** The seed (the niche searched for) the candidates came from. */
+  seed: z.string().trim().min(1).max(100).optional(),
 });
 
 /** Niche Discovery (ADR 0015): staff read the runs and candidates; admins run, create and dismiss. */
@@ -29,6 +31,12 @@ export class DiscoveryController {
   @Get('runs')
   runs() {
     return this.discovery.runs();
+  }
+
+  /** The seeds that have candidates, for the niche filter of the list. */
+  @Get('seeds')
+  seeds() {
+    return this.discovery.seeds();
   }
 
   @Get('candidates')

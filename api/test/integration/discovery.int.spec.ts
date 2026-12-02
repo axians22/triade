@@ -126,6 +126,21 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     expect((await get('/discovery/candidates?language=en')).body).toHaveLength(1);
     expect((await get('/discovery/candidates?language=de')).status).toBe(400);
 
+    // The niche filter: the seeds that have candidates, and the candidates of one of them.
+    // Two more niches, stored out of order and with capitals: a run treats seeds without regard to case.
+    const runId = (await prisma.discoveryRun.findFirstOrThrow()).id;
+    const extra = (seed: string) => ({ runId, seed, language: 'en', score: 1, outlierCount: 1, outlierChannels: 1, medianRatio: 5, medianOutlierViews: 1000, samples: [], draftStatus: 'missing' });
+    await prisma.nicheCandidate.createMany({ data: [extra('Space'), extra('space'), extra('ancient rome')] });
+    expect((await get('/discovery/seeds')).body).toEqual(['ancient rome', 'history', 'space']);
+    expect((await get('/discovery/candidates')).body).toHaveLength(5);
+    const history = (await get('/discovery/candidates?seed=history')).body as { seed: string }[];
+    expect(history.map((c) => c.seed)).toEqual(['history', 'history']);
+    const space = (await get('/discovery/candidates?seed=space')).body as { seed: string }[];
+    expect(space.map((c) => c.seed).toSorted()).toEqual(['Space', 'space']);
+    expect((await get(`/discovery/candidates?seed=${encodeURIComponent('ancient rome')}&language=pt`)).body).toEqual([]);
+    expect((await get('/discovery/candidates?seed=nothing-like-this')).body).toEqual([]);
+    expect((await get(`/discovery/candidates?seed=${'x'.repeat(101)}`)).status).toBe(400);
+
     // The titles reach the AI only as escaped data.
     const enPrompt = aiBodies.map((b) => b.messages).find((m) => m[1]!.content.includes('h1') || m[1]!.content.includes('vanished'))!;
     expect(enPrompt[0]!.content).not.toContain('vanished');
@@ -225,6 +240,9 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     expect((await post('/discovery/runs', mod)).status).toBe(403);
     expect((await post('/discovery/candidates/00000000-0000-4000-8000-000000000000/create-niche', mod)).status).toBe(403);
     expect((await post('/discovery/candidates/00000000-0000-4000-8000-000000000000/dismiss', mod)).status).toBe(403);
+    expect((await get('/discovery/seeds', mod)).status).toBe(200);
+    expect((await get('/discovery/seeds', user)).status).toBe(403);
+    expect((await get('/discovery/seeds', '')).status).toBe(401);
     expect((await get('/discovery/runs', user)).status).toBe(403);
     expect((await get('/discovery/runs', '')).status).toBe(401);
     expect(await prisma.discoveryRun.count()).toBe(0);

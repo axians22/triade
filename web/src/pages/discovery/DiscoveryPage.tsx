@@ -209,20 +209,35 @@ export function DiscoveryPage() {
   const [runs, setRuns] = useState<DiscoveryRuns | null>(null);
   const [candidates, setCandidates] = useState<NicheCandidate[] | null>(null);
   const [language, setLanguage] = useState('');
+  // The niche searched for (the seed) whose candidates are listed; empty lists every niche.
+  const [seed, setSeed] = useState('');
+  const [seeds, setSeeds] = useState<string[]>([]);
   const [status, setStatus] = useState<CandidateStatus | ''>('NEW');
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const wasActive = useRef(false);
 
+  // Only the answer to the latest request is shown: a slower, older one must not replace the list of the niche picked now.
+  const request = useRef(0);
+
+  const loadSeeds = useCallback(() => {
+    // The filter is a convenience, so it fails quietly.
+    api<string[]>('GET', '/discovery/seeds')
+      .then(setSeeds)
+      .catch(() => undefined);
+  }, []);
+
   const loadCandidates = useCallback(() => {
+    const mine = ++request.current;
     const q = new URLSearchParams();
     if (language) q.set('language', language);
     if (status) q.set('status', status);
+    if (seed) q.set('seed', seed);
     const qs = q.toString();
     api<NicheCandidate[]>('GET', `/discovery/candidates${qs ? `?${qs}` : ''}`)
-      .then(setCandidates)
-      .catch((e: unknown) => setError(errorMessage(e)));
-  }, [language, status]);
+      .then((list) => mine === request.current && setCandidates(list))
+      .catch((e: unknown) => mine === request.current && setError(errorMessage(e)));
+  }, [language, status, seed]);
 
   const loadRuns = useCallback(() => {
     api<DiscoveryRuns>('GET', '/discovery/runs')
@@ -232,19 +247,24 @@ export function DiscoveryPage() {
 
   useEffect(loadRuns, [loadRuns]);
   useEffect(loadCandidates, [loadCandidates]);
+  useEffect(loadSeeds, [loadSeeds]);
 
   // While a run goes, read it every few seconds; when it ends, reload the candidates.
   const running = active(runs?.latest);
   useEffect(() => {
     if (!running) {
-      if (wasActive.current) loadCandidates();
+      if (wasActive.current) {
+        loadCandidates();
+        // The run may have brought a niche that had no candidates.
+        loadSeeds();
+      }
       wasActive.current = false;
       return;
     }
     wasActive.current = true;
     const t = setInterval(loadRuns, POLL_MS);
     return () => clearInterval(t);
-  }, [running, loadRuns, loadCandidates]);
+  }, [running, loadRuns, loadCandidates, loadSeeds]);
 
   const runNow = async () => {
     setStarting(true);
@@ -282,6 +302,17 @@ export function DiscoveryPage() {
       </Card>
 
       <div className="flex flex-wrap items-end gap-4">
+        <div className="w-56">
+          <SelectField label="Niche" value={seed} onChange={(e) => setSeed(e.target.value)}>
+            <option value="">All niches</option>
+            {/* A niche picked before its candidates were removed stays in the list, so the select never shows a blank. */}
+            {[...new Set([...seeds, ...(seed ? [seed] : [])])].map((s) => (
+              <option key={s} value={s}>
+                {s.charAt(0).toUpperCase() + s.slice(1)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
         <div className="w-44">
           <SelectField label="Language" value={language} onChange={(e) => setLanguage(e.target.value)}>
             <option value="">All languages</option>
@@ -303,7 +334,26 @@ export function DiscoveryPage() {
       </div>
 
       {!candidates && !error && <Spinner label="Loading candidates…" />}
-      {candidates?.length === 0 && (
+      {candidates?.length === 0 && (seed || language) && (
+        <Card>
+          <h2 className="font-semibold">Nothing matches these filters</h2>
+          <p className="mt-2 text-sm text-muted">
+            No {status ? `${STATUS_FILTERS.find((f) => f.id === status)?.label.toLowerCase()} ` : ''}candidates{seed ? ` for the niche “${seed}”` : ''}
+            {language ? ` in ${LANGUAGE_NAMES[language as keyof typeof LANGUAGE_NAMES] ?? language}` : ''}. Pick another status, or go back to all niches and languages.
+          </p>
+          <div className="mt-3">
+            <Button
+              onClick={() => {
+                setSeed('');
+                setLanguage('');
+              }}
+            >
+              Show all niches
+            </Button>
+          </div>
+        </Card>
+      )}
+      {candidates?.length === 0 && !seed && !language && (
         <Card>
           <h2 className="font-semibold">No candidates{status ? ` (${STATUS_FILTERS.find((f) => f.id === status)?.label.toLowerCase()})` : ''} yet</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">

@@ -152,7 +152,8 @@ draft niche and north written by the free AI (it models the format, never copies
 2. **Settings > API keys > YouTube Data API** (admin): paste the key and press "Test key" (spends 1 unit).
 3. **Discovery > Run now.** The page shows progress and refreshes by itself. Turn a candidate into a niche with
    **Create niche** (the niche and its first north version are created from the draft, and stay editable in Niches),
-   or **Dismiss** it.
+   or **Dismiss** it. The **Niche** select lists the candidates of one searched niche (the seed), or of all of
+   them, which is the default; it works together with the language and status filters.
 
 Quota: a Google Cloud project has 10,000 YouTube units a day, shared with video uploads (about 1,600 each). A search
 costs 100 units; reading videos, channels and playlists costs 1 per call (videos and channels up to 50 per call).

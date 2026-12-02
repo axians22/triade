@@ -142,10 +142,19 @@ export class DiscoveryService implements OnModuleInit {
     return { latest: recent[0] ?? null, recent };
   }
 
+  /**
+   * Every seed with at least one candidate, lower-cased and in alphabetical order. A run treats seeds without regard
+   * to case, so "Space" and "space" are one niche here too.
+   */
+  async seeds(): Promise<string[]> {
+    const rows = await this.prisma.nicheCandidate.findMany({ distinct: ['seed'], select: { seed: true } });
+    return [...new Set(rows.map((r) => r.seed.toLowerCase()))].toSorted();
+  }
+
   /** Candidates of the latest runs first, best score first within a run. */
-  async candidates(filter: { language?: string; status?: NicheCandidateStatus }): Promise<CandidateView[]> {
+  async candidates(filter: { language?: string; status?: NicheCandidateStatus; seed?: string }): Promise<CandidateView[]> {
     const rows = await this.prisma.nicheCandidate.findMany({
-      where: { ...(filter.language ? { language: filter.language } : {}), ...(filter.status ? { status: filter.status } : {}) },
+      where: { ...(filter.language ? { language: filter.language } : {}), ...(filter.status ? { status: filter.status } : {}), ...(filter.seed ? { seed: { equals: filter.seed, mode: 'insensitive' as const } } : {}) },
       orderBy: [{ run: { startedAt: 'desc' } }, { score: 'desc' }, { id: 'asc' }],
       take: CANDIDATE_LIMIT,
       include: { run: { select: { startedAt: true } } },
