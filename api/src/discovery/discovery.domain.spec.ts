@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BudgetExhausted,
   channelMedian,
+  discoverySeedSchema,
   lastScannedMap,
   median,
   MIN_PAIR_UNITS,
@@ -125,5 +126,15 @@ describe('parseIsoDuration and publishedAfter', () => {
 
   it('formats the window start as RFC 3339 without milliseconds', () => {
     expect(publishedAfter(new Date('2026-11-30T12:34:56.789Z'), 30)).toBe('2026-10-31T12:34:56Z');
+  });
+});
+
+describe('discoverySeedSchema', () => {
+  it('accepts a plain topic of 2 to 60 characters and trims it', () => {
+    expect(discoverySeedSchema.parse('  ancient rome  ')).toBe('ancient rome');
+    expect(discoverySeedSchema.safeParse('a'.repeat(60)).success).toBe(true);
+    expect(discoverySeedSchema.safeParse('a'.repeat(61)).success).toBe(false);
+    expect(discoverySeedSchema.safeParse(' a ').success).toBe(false);
+    for (const bad of ['a<b', 'a>b', 'a{b', 'a}b']) expect(discoverySeedSchema.safeParse(bad).success).toBe(false);
   });
 });

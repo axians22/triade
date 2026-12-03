@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { type DiscoveryLanguage, isDiscoveryLanguage } from './discovery-languages.js';
 
 /**
@@ -57,6 +58,12 @@ export class QuotaBudget {
     this.spent += units;
   }
 }
+
+/**
+ * One search term typed by an admin: the same rules as a seed of Settings › Discovery (src/settings/settings.schema.ts),
+ * a plain topic of 2 to 60 characters without < > { }.
+ */
+export const discoverySeedSchema = z.string().trim().min(2).max(60).regex(/^[^<>{}]+$/, 'must be a plain topic');
 
 export interface DiscoveryPair {
   seed: string;

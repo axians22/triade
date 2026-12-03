@@ -88,3 +88,29 @@ Fronteira nova: texto digitado por um admin passa a ser mostrado a qualquer visi
 - **Modo local pelo túnel (achado A1, ainda aberto):** enquanto `LOCAL_MODE=true`, quem tem o endereço do túnel é admin e pode gravar um produto.
 - `npm audit` não foi rodado (consulta a internet).
 
+---
+
+# Segurança · vídeos de referência e e-book · 2026-12-02 (noite)
+
+Escopo: [ADR 0022](adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md) e [ADR 0023](adr/0023-ebook-escrito-pela-ia.md).
+
+## Achados
+
+| # | Gravidade | Achado | Situação |
+|---|---|---|---|
+| E1 | Alta | Pedir um livro novo enquanto o mesmo era escrito iniciava um segundo escritor | Corrigido: recusado (409); falha só marca a própria execução |
+| E2 | Média | Apagar um livro não aprovado colocava na página o produto que esperava leitura | Corrigido: o link de pagamento sai do produto; aviso na confirmação |
+| E3 | Baixa | A aprovação não dizia qual livro foi lido | Corrigido: leva o `startedAt`; 409 se mudou |
+| E4 | Baixa | Quebrar uma palavra enorme custava tempo cúbico e travava a API | Corrigido: uma passada |
+
+## Verificado
+- Rotas novas: escrita e download só de admin; leitura de estado de staff; nenhuma rota pública para os arquivos; nome do arquivo derivado do título, `no-store` e `nosniff`.
+- O manuscrito nunca sai em JSON, nem no painel nem na página pública.
+- Texto do admin vai à IA como dado escapado; a busca de referência não usa IA e cobra cota antes de cada chamada.
+- `<` e `>` são retirados do que a IA devolve.
+
+## Não coberto
+- A veracidade do que a IA escreve (houve um erro de conta); depende da leitura do dono.
+- Modo local pelo túnel (A1, aberto): quem tem o endereço é admin e pode gerar, baixar e aprovar e-books e gastar cota.
+- `npm audit` (consulta a internet).
+

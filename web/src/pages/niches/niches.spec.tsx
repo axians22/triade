@@ -1,8 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
 import { channel, NICHE_ID, north } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
+import type { DiscoveryRun } from '../../lib/types.ts';
+import { POLL_MS } from '../discovery/DiscoveryPage.tsx';
+import { searchOutcome, seedError } from './ReferenceVideos.tsx';
 import { draftToNorth, emptyNorthDraft, validateNorth } from './north-form.ts';
 
 describe('north form', () => {
@@ -209,5 +212,161 @@ describe('Niches pages', () => {
     renderApp(`/niches/${NICHE_ID}`);
     expect(await screen.findByText('Quiet Minute')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Suggest names' })).not.toBeInTheDocument();
+  });
+});
+
+const searchRun = (over: Partial<DiscoveryRun> = {}): DiscoveryRun => ({
+  id: 'r9', status: 'DONE', trigger: 'niche', startedAt: '2026-12-02T10:00:00.000Z', finishedAt: '2026-12-02T10:00:20.000Z',
+  unitsUsed: 106, unitsBudget: 3000, pairsPlanned: 1, pairsDone: 1, error: null, note: null, candidates: 1, ...over,
+});
+
+const nicheBody = (references: unknown) => ({ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [], references });
+/** The Reference videos card, once the page has loaded. */
+const findReferences = async () => within((await screen.findByRole('heading', { name: 'Reference videos' })).closest('section')!);
+/** Lets one poll interval pass. */
+const poll = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(POLL_MS);
+  });
+
+describe('Reference videos of a niche', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the count and the sources; an admin searches a term and sees the new count when the run ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let references = { sources: [{ seed: 'history', language: 'en' }], videos: 4 };
+    let status: DiscoveryRun['status'] = 'RUNNING';
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': () => ({ body: nicheBody(references) }),
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0, pairsDone: 0, unitsUsed: 0, finishedAt: null }) },
+      // Another run is the latest one: the card follows its own run.
+      'GET /discovery/runs': () => ({ body: { latest: searchRun({ id: 'other', trigger: 'manual' }), recent: [searchRun({ id: 'other', trigger: 'manual' }), searchRun({ status })] } }),
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const box = await findReferences();
+    expect(box.getByText('This niche has 4 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('history · English')).toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Search again: history · English' })).toBeInTheDocument();
+    expect(within(box.getByLabelText('Language')).getAllByRole('option').map((o) => o.textContent)).toEqual(['English', 'Portuguese', 'Spanish']);
+
+    // The term is checked before anything is sent.
+    await userEvent.click(box.getByRole('button', { name: 'Find reference videos' }));
+    expect(box.getByText('Required.')).toBeInTheDocument();
+    await userEvent.type(box.getByLabelText('Search term'), 'a<b');
+    await userEvent.click(box.getByRole('button', { name: 'Find reference videos' }));
+    expect(box.getByText(/A plain topic/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+
+    await userEvent.clear(box.getByLabelText('Search term'));
+    await userEvent.type(box.getByLabelText('Search term'), '  ancient Rome ');
+    await userEvent.selectOptions(box.getByLabelText('Language'), 'pt');
+    await userEvent.click(box.getByRole('button', { name: 'Find reference videos' }));
+    expect(await box.findByText(/Searching YouTube/)).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: `/niches/${NICHE_ID}/reference-search`, body: { seed: 'ancient Rome', language: 'pt' } });
+    expect(box.getByRole('button', { name: 'Find reference videos' })).toBeDisabled();
+    expect(box.getByRole('button', { name: 'Search again: history · English' })).toBeDisabled();
+
+    // Still running: the card keeps waiting.
+    await poll();
+    expect(box.getByText(/Searching YouTube/)).toBeInTheDocument();
+    status = 'DONE';
+    references = { sources: [{ seed: 'ancient Rome', language: 'pt' }, { seed: 'history', language: 'en' }], videos: 7 };
+    await poll();
+    expect(await box.findByText('Found 3 new reference videos. This niche now has 7 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('This niche has 7 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('ancient Rome · Portuguese')).toBeInTheDocument();
+    expect(box.queryByText(/Searching YouTube/)).not.toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Find reference videos' })).toBeEnabled();
+    // The run ended: no further reads.
+    const reads = calls.filter((c) => c.path === '/discovery/runs').length;
+    await poll();
+    await poll();
+    expect(calls.filter((c) => c.path === '/discovery/runs').length).toBe(reads);
+  });
+
+  it('says when no video stood out, from the Search again button of a source', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
+      'GET /discovery/runs': { body: { latest: searchRun({ candidates: 0 }), recent: [searchRun({ candidates: 0 })] } },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const box = await findReferences();
+    expect(box.getByText('This niche has 1 reference video.')).toBeInTheDocument();
+    await userEvent.click(box.getByRole('button', { name: 'Search again: history · Spanish' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ seed: 'history', language: 'es' });
+    await poll();
+    expect(await box.findByText('No video stood out for this term. Try a broader term.')).toBeInTheDocument();
+    expect(box.getByText('This niche has 1 reference video.')).toBeInTheDocument();
+  });
+
+  it('explains a failed run, and a search refused because another one is running', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let busy = true;
+    mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: nicheBody({ sources: [], videos: 0 }) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'POST /niches/:id/reference-search': () => (busy ? { status: 409, body: { error: 'discovery_running' } } : { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) }),
+      'GET /discovery/runs': { body: { latest: null, recent: [searchRun({ status: 'FAILED', error: 'youtube_key_missing', candidates: 0 })] } },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const box = await findReferences();
+    expect(box.getByText('No reference videos yet.')).toBeInTheDocument();
+    await userEvent.type(box.getByLabelText('Search term'), 'stoicism');
+    await userEvent.click(box.getByRole('button', { name: 'Find reference videos' }));
+    expect(await box.findByText(/Another search is running/)).toBeInTheDocument();
+    expect(box.queryByText(/Searching YouTube/)).not.toBeInTheDocument();
+
+    busy = false;
+    await userEvent.click(box.getByRole('button', { name: 'Find reference videos' }));
+    expect(await box.findByText(/Searching YouTube/)).toBeInTheDocument();
+    expect(box.queryByText(/Another search is running/)).not.toBeInTheDocument();
+    await poll();
+    expect(await box.findByText(/No YouTube Data API key/)).toBeInTheDocument();
+    expect(box.getByText('No reference videos yet.')).toBeInTheDocument();
+  });
+
+  it('shows the count and the sources to a moderator, without the form', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'pt' }], videos: 12 }) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const box = await findReferences();
+    expect(box.getByText('This niche has 12 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('history · Portuguese')).toBeInTheDocument();
+    expect(box.queryByLabelText('Search term')).not.toBeInTheDocument();
+    expect(box.queryByRole('button', { name: 'Find reference videos' })).not.toBeInTheDocument();
+    expect(box.queryByRole('button', { name: /Search again/ })).not.toBeInTheDocument();
+  });
+
+  it('words the outcome of a search from its run and the counts', () => {
+    expect(searchOutcome(searchRun(), 0, 1)).toEqual({ tone: 'ok', text: 'Found 1 new reference video. This niche now has 1 reference video.', note: undefined });
+    expect(searchOutcome(searchRun({ candidates: 0 }), 5, 5).text).toBe('No video stood out for this term. Try a broader term.');
+    expect(searchOutcome(searchRun({ candidates: 1 }), 5, 5).text).toBe('This search found only videos the niche already has (5 reference videos). Try another term.');
+    expect(searchOutcome(searchRun({ status: 'FAILED', error: 'youtube_key_invalid', candidates: 0 }), 5, 5)).toMatchObject({ tone: 'danger', text: expect.stringMatching(/^YouTube rejected the key/) });
+    expect(searchOutcome(searchRun({ status: 'FAILED', error: 'odd', candidates: 0 }), 0, 0).text).toBe('The search failed (odd).');
+    expect(searchOutcome(searchRun({ note: 'youtube_quota_exceeded', candidates: 0 }), 2, 2)).toMatchObject({ text: 'No video stood out for this term. Try a broader term.', note: expect.stringMatching(/daily quota ran out/) });
+    expect(searchOutcome(searchRun({ note: 'budget_reached' }), 2, 4).note).toMatch(/quota budget of a run/);
+    // The run is no longer among the latest ones: the counts still tell.
+    expect(searchOutcome(null, 2, 4).tone).toBe('ok');
+    expect(searchOutcome(null, 2, 2).text).toBe('No video stood out for this term. Try a broader term.');
+  });
+
+  it('checks the search term like the API does', () => {
+    expect(seedError('')).toBe('Required.');
+    expect(seedError('a')).toMatch(/Between 2 and 60/);
+    expect(seedError('a'.repeat(61))).toMatch(/Between 2 and 60/);
+    expect(seedError('a{b}')).toMatch(/plain topic/);
+    expect(seedError('ancient Rome')).toBeUndefined();
   });
 });

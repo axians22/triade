@@ -9,16 +9,16 @@ import { type CandidateStatus, DISCOVERY_LANGUAGES, type DiscoveryRun, type Disc
 export const POLL_MS = 3000;
 
 const FLAGS: Record<string, string> = { en: '🇺🇸', pt: '🇧🇷', es: '🇲🇽' };
-const LANGUAGE_NAMES: Record<string, string> = { en: 'English', pt: 'Portuguese', es: 'Spanish' };
+export const LANGUAGE_NAMES: Record<string, string> = { en: 'English', pt: 'Portuguese', es: 'Spanish' };
 
-const RUN_ERRORS: Record<string, string> = {
+export const RUN_ERRORS: Record<string, string> = {
   youtube_key_missing: 'No YouTube Data API key. Add it in Settings › API keys, then run again.',
   youtube_key_invalid: 'YouTube rejected the key, or the YouTube Data API v3 is not enabled for it. Check it in Settings › API keys.',
   youtube_unavailable: 'YouTube did not answer. Try again later.',
   interrupted: 'The API restarted during the run. Run it again.',
   internal: 'The run failed. Check the API log.',
 };
-const RUN_NOTES: Record<string, string> = {
+export const RUN_NOTES: Record<string, string> = {
   budget_reached: 'Stopped at the quota budget of a run; the next run continues with the seeds not searched yet.',
   youtube_quota_exceeded: "YouTube's daily quota ran out; what was found is kept. The quota resets at midnight Pacific time.",
 };
@@ -30,7 +30,8 @@ const STATUS_FILTERS: { id: CandidateStatus | ''; label: string }[] = [
   { id: '', label: 'All' },
 ];
 
-const active = (run: DiscoveryRun | null | undefined) => run?.status === 'QUEUED' || run?.status === 'RUNNING';
+/** Whether a run is still going. */
+export const active = (run: DiscoveryRun | null | undefined) => run?.status === 'QUEUED' || run?.status === 'RUNNING';
 const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 const duration = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 
@@ -42,7 +43,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={tone}>{run.status === 'RUNNING' || run.status === 'QUEUED' ? 'Running' : run.status === 'DONE' ? 'Done' : 'Failed'}</Badge>
         <span className="text-muted">
-          {run.trigger === 'weekly' ? 'Weekly run' : 'Manual run'} · {formatDateTime(run.startedAt)}
+          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'niche' ? 'Search from a niche page' : 'Manual run'} · {formatDateTime(run.startedAt)}
         </span>
         {active(run) && <Spinner />}
       </div>
@@ -51,7 +52,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
         candidate{run.candidates === 1 ? '' : 's'}
       </p>
       {run.error && <Notice tone="danger">{RUN_ERRORS[run.error] ?? `The run failed (${run.error}).`}</Notice>}
-      {run.note && <Notice tone="warn">{RUN_NOTES[run.note] ?? run.note}</Notice>}
+      {run.note && <Notice tone="warn">{run.trigger === 'niche' && run.note === 'budget_reached' ? 'The search stopped at the quota budget of a run (Settings › Discovery).' : (RUN_NOTES[run.note] ?? run.note)}</Notice>}
     </div>
   );
 }
@@ -146,7 +147,9 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
           </>
         ) : (
           <p className="text-sm text-muted">
-            {c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} Creating the niche gives one without a north, to write by hand.
+            {c.draftStatus === 'skipped'
+              ? 'Found by “Find reference videos” on the niche page: these are reference videos of that niche, so no draft was written.'
+              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} Creating the niche gives one without a north, to write by hand.`}
           </p>
         )}
 

@@ -16,7 +16,7 @@ export const BLOCKED: Record<NonNullable<AutomationChannel['reason']>, string> =
   token: 'The YouTube token expired or was refused: reconnect the channel.',
   no_north: 'The niche has no content rules yet.',
   pending: 'A theme is waiting for your approval.',
-  no_outliers: 'No unused outlier videos left: the niche needs a Discovery run with its seed, or it was not created from Discovery.',
+  no_outliers: 'No unused reference (outlier) videos left: open the niche and use Find reference videos, or wait for the next Discovery run.',
   busy: 'A video is being made; the next theme comes after it.',
 };
 

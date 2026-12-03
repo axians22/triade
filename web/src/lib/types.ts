@@ -93,6 +93,7 @@ export type DiscoveryLanguage = (typeof DISCOVERY_LANGUAGES)[number];
 export interface DiscoveryRun {
   id: string;
   status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
+  /** 'manual', 'weekly', or 'niche': a search for the reference videos of one niche, started from the niche page. */
   trigger: string;
   startedAt: string;
   finishedAt: string | null;
@@ -229,6 +230,14 @@ export interface ChannelNameIdeas {
   createdAt: string;
 }
 
+/** The reference (outlier) videos the automatic videos of a niche are modelled on. */
+export interface NicheReferences {
+  /** The searches they come from: a term and a Discovery language, sorted. */
+  sources: { seed: string; language: string }[];
+  /** How many distinct reference videos the niche has in all, used or not. */
+  videos: number;
+}
+
 export interface Niche {
   id: string;
   name: string;
@@ -237,6 +246,7 @@ export interface Niche {
   north: North | null;
   /** AI ideas for a channel name, one entry per language, newest first. */
   channelNameIdeas: ChannelNameIdeas[];
+  references: NicheReferences;
 }
 
 export type TokenState = 'connected' | 'expiring' | 'expired' | 'error';
@@ -276,7 +286,31 @@ export interface ProductInput {
 export type ChannelProduct = ProductInput & { updatedAt: string };
 /** The product as the public page gets it: only when it can sell. */
 export type PublicProduct = ProductInput & { paymentUrl: string };
-export type ProductRequirement = 'paymentUrl' | 'seller.name' | 'seller.taxId' | 'seller.address' | 'seller.email';
+export type ProductRequirement = 'paymentUrl' | 'seller.name' | 'seller.taxId' | 'seller.address' | 'seller.email' | 'ebook';
+
+/** The e-book the AI writes for the product of a channel (ADR 0023), as the channel list carries it. */
+export interface EbookSummary {
+  /** Names the book: a new one has a new start. */
+  startedAt: string;
+  status: 'WRITING' | 'READY' | 'FAILED';
+  /** Why the writing stopped (an error code). */
+  error: string | null;
+  done: number;
+  total: number;
+  pages: number | null;
+  approved: boolean;
+}
+
+/** What the sales page can say about the book, taken from the book. */
+export type ProductDraft = Pick<ProductInput, 'title' | 'kicker' | 'headline' | 'subtitle' | 'format' | 'pages' | 'fitYes' | 'fitNo' | 'chapters' | 'sample' | 'plan' | 'gifts' | 'faq' | 'closing' | 'legalNotice'>;
+
+export interface Ebook extends EbookSummary {
+  brief: { topic: string; chapters: number; notes: string } | null;
+  /** 0 is the book; the gifts follow. */
+  files: { index: number; title: string; name: string }[];
+  productDraft: ProductDraft | null;
+  finishedAt: string | null;
+}
 
 export interface Channel {
   id: string;
@@ -298,6 +332,7 @@ export interface Channel {
   product: ChannelProduct | null;
   /** What still keeps the product off the public page. */
   productMissing: ProductRequirement[];
+  ebook: EbookSummary | null;
   active: boolean;
 }
 

@@ -1,10 +1,11 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
+import { outliersLeft } from '../automation/ideas.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas } from './channel-names.js';
-import { nextNorthVersion, type NorthInput, type NorthVariations, parseVariations, slugify } from './niches.domain.js';
+import { nextNorthVersion, type NorthInput, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
 
 export interface NorthView extends Omit<NorthInput, 'variations'> {
   id: string;
@@ -13,6 +14,14 @@ export interface NorthView extends Omit<NorthInput, 'variations'> {
   variations: NorthVariations;
   createdById: string | null;
   createdAt: string;
+}
+
+/** The reference (outlier) videos the automation models the niche's videos on. */
+export interface NicheReferences {
+  /** The searches they come from: the distinct term and language of the Discovery candidates attached to the niche, sorted. */
+  sources: ReferenceSource[];
+  /** How many distinct reference videos the niche has in all, used or not. */
+  videos: number;
 }
 
 export interface NicheView {
@@ -24,6 +33,7 @@ export interface NicheView {
   north: NorthView | null;
   /** AI ideas for a channel name, one entry per language, newest first. */
   channelNameIdeas: ChannelNameIdeas[];
+  references: NicheReferences;
 }
 
 export interface NicheSummary {
@@ -71,7 +81,20 @@ export class NichesService {
   async get(id: string): Promise<NicheView> {
     const row = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth } });
     if (!row) throw nicheNotFound();
-    return toNicheView(row, row.norths[0] ?? null);
+    return toNicheView(row, row.norths[0] ?? null, await this.references(id));
+  }
+
+  /**
+   * The niche's reference videos, counted the way the automation finds them (IdeasService.outliers): the samples of
+   * every candidate with the seed and language of a candidate attached to the niche, without duplicates. Small lists:
+   * a niche has a handful of sources, and each candidate keeps at most 10 samples.
+   */
+  private async references(nicheId: string): Promise<NicheReferences> {
+    const attached = await this.prisma.nicheCandidate.findMany({ where: { createdNicheId: nicheId }, distinct: ['seed', 'language'], select: { seed: true, language: true } });
+    const sources = referenceSources(attached);
+    if (sources.length === 0) return NO_REFERENCES;
+    const rows = await this.prisma.nicheCandidate.findMany({ where: { OR: sources.map((s) => ({ seed: s.seed, language: s.language })) }, select: { samples: true } });
+    return { sources, videos: outliersLeft(rows.map((r) => r.samples), new Set()).length };
   }
 
   async versions(id: string): Promise<NorthView[]> {
@@ -101,7 +124,8 @@ export class NichesService {
       }),
     );
     this.logger.log(`Niche ${niche.id} created by ${actorId}`);
-    return toNicheView(niche, niche.norths[0] ?? null);
+    // A niche just made has no candidate attached yet.
+    return toNicheView(niche, niche.norths[0] ?? null, NO_REFERENCES);
   }
 
   async rename(id: string, patch: { name?: string; slug?: string }): Promise<NicheView> {
@@ -179,6 +203,8 @@ export class NichesService {
   }
 }
 
+const NO_REFERENCES: NicheReferences = { sources: [], videos: 0 };
+
 function nicheNotFound(): AppException {
   return AppException.notFound('Niche not found');
 }
@@ -208,6 +234,6 @@ export function toNorthView(r: NicheNorth): NorthView {
   };
 }
 
-function toNicheView(n: Niche, north: NicheNorth | null): NicheView {
-  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null, channelNameIdeas: parseChannelNameIdeas(n.channelNameIdeas) };
+function toNicheView(n: Niche, north: NicheNorth | null, references: NicheReferences): NicheView {
+  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null, channelNameIdeas: parseChannelNameIdeas(n.channelNameIdeas), references };
 }

@@ -70,6 +70,7 @@ export function channel(over: Record<string, unknown> = {}) {
     publicSlug: null,
     product: null,
     productMissing: [],
+    ebook: null,
     active: true,
     ...over,
   };

@@ -250,7 +250,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           <Link to="/settings?tab=automation" className="text-brand underline">
             Settings › Automation
           </Link>
-          ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of the niche (the ones Discovery found) and writes an original theme that uses the same angle, in the language of the channel. In{' '}
+          ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of the niche (the ones Discovery found, or the ones you searched with <Ui>Find reference videos</Ui> on the page of a niche made by hand) and writes an original theme that uses the same angle, in the language of the channel. In{' '}
           <Ui>Suggest</Ui> mode the theme waits on the channel page until you press <Ui>Make this video</Ui>.
         </p>
         <p>

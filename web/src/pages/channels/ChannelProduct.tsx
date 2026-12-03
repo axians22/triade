@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from 'react';
 import { Badge, Button, Notice, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import type { Channel, ChannelProduct as Product, ProductInput, ProductRequirement } from '../../lib/types.ts';
+import type { Channel, ChannelProduct as Product, ProductDraft, ProductInput, ProductRequirement } from '../../lib/types.ts';
+import { ChannelEbook } from './ChannelEbook.tsx';
 
 /** "a | b" on each line -> rows of trimmed parts; empty lines are skipped and missing parts are empty. */
 export function splitRows(text: string, parts: number): string[][] {
@@ -28,6 +29,7 @@ const MISSING: Record<ProductRequirement, string> = {
   'seller.taxId': 'the seller CPF or CNPJ',
   'seller.address': 'the seller address',
   'seller.email': 'the contact e-mail',
+  ebook: 'your approval of the e-book',
 };
 
 interface Draft {
@@ -61,7 +63,7 @@ const EMPTY: Draft = {
   sampleTitle: '', sampleText: '', plan: '', gifts: '', faq: '', closing: '', legalNotice: '', sellerName: '', sellerTaxId: '', sellerAddress: '', sellerEmail: '',
 };
 
-function toDraft(p: Product): Draft {
+function toDraft(p: ProductInput): Draft {
   return {
     title: p.title, kicker: p.kicker, headline: p.headline, subtitle: p.subtitle, format: p.format, pages: p.pages === null ? '' : String(p.pages), price: p.price,
     withdrawalDays: String(p.withdrawalDays), paymentUrl: p.paymentUrl ?? '', fitYes: p.fitYes.join('\n'), fitNo: p.fitNo.join('\n'),
@@ -105,8 +107,16 @@ function errorUnder(errors: Record<string, string>, path: string): string | unde
   return key === undefined ? undefined : errors[key];
 }
 
-function ProductForm({ channel, product, onSaved, onCancel }: { channel: Channel; product: Product | null; onSaved: () => void; onCancel: () => void }) {
-  const [draft, setDraft] = useState<Draft>(() => (product ? toDraft(product) : EMPTY));
+const BLANK: ProductInput = { title: '', kicker: '', headline: '', subtitle: '', format: '', pages: null, price: '', withdrawalDays: 7, paymentUrl: null, fitYes: [], fitNo: [], chapters: [], sample: null, plan: [], gifts: [], faq: [], closing: '', legalNotice: '', seller: { name: '', taxId: '', address: '', email: '' } };
+
+/** What the form opens with: the saved product, with what the e-book says about itself on top when asked. */
+export function startDraft(product: ProductInput | null, fromEbook: ProductDraft | null): Draft {
+  if (!product && !fromEbook) return EMPTY;
+  return toDraft({ ...(product ?? BLANK), ...fromEbook });
+}
+
+function ProductForm({ channel, product, fromEbook, onSaved, onCancel }: { channel: Channel; product: Product | null; fromEbook: ProductDraft | null; onSaved: () => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState<Draft>(() => startDraft(product, fromEbook));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -134,6 +144,11 @@ function ProductForm({ channel, product, onSaved, onCancel }: { channel: Channel
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      {fromEbook && (
+        <Notice tone="info">
+          Filled from the e-book: every text about the product (title, headline, lists, chapters, pages, sample, gifts, questions and notice) is now the book’s. Price, days, payment link and seller were kept. Add the questions about payment and delivery again, then save.
+        </Notice>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Title" {...field('title')} maxLength={80} hint="The name of the product, on its cover." />
         <TextField label="Number and unit" {...field('kicker')} maxLength={40} hint="Such as “8 ideias” or “30 hábitos”." />
@@ -188,9 +203,14 @@ function ProductForm({ channel, product, onSaved, onCancel }: { channel: Channel
  */
 export function ChannelProduct({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
+  const [fromEbook, setFromEbook] = useState<ProductDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { product, productMissing: missing } = channel;
+  const close = () => {
+    setEditing(false);
+    setFromEbook(null);
+  };
   const live = product !== null && missing.length === 0 && channel.publicSlug !== null;
 
   const remove = async () => {
@@ -217,14 +237,24 @@ export function ChannelProduct({ channel, admin, onChanged }: { channel: Channel
         <ProductForm
           channel={channel}
           product={product}
-          onCancel={() => setEditing(false)}
+          fromEbook={fromEbook}
+          onCancel={close}
           onSaved={() => {
-            setEditing(false);
+            close();
             onChanged();
           }}
         />
       ) : (
         <>
+          <ChannelEbook
+            channel={channel}
+            admin={admin}
+            onChanged={onChanged}
+            onUse={(draft) => {
+              setFromEbook(draft);
+              setEditing(true);
+            }}
+          />
           {!product && <p className="text-sm text-muted">Nothing for sale: the public page shows only the videos. Describe a digital product (an e-book, a guide) and the page becomes its sales page.</p>}
           {product && (
             <p className="text-sm">

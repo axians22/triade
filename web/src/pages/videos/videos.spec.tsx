@@ -122,7 +122,7 @@ describe('Automation on the Videos page', () => {
     renderApp('/videos');
     expect(await screen.findByText(/^Automatic: each channel gets a new video by itself/)).toBeInTheDocument();
     expect(screen.getByText(/^Next video on /)).toBeInTheDocument();
-    expect(screen.getByText(/^No unused outlier videos left/)).toBeInTheDocument();
+    expect(screen.getByText(/^No unused reference \(outlier\) videos left: open the niche and use Find reference videos/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Change in Settings' })).toHaveAttribute('href', '/settings?tab=automation');
     await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
     expect(await screen.findByText('A video is being made; the next theme comes after it.')).toBeInTheDocument();

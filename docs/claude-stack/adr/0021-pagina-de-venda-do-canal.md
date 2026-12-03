@@ -26,4 +26,4 @@ Opção 1.
 - Entrega do arquivo, reembolso, nota fiscal e suporte ficam por conta de quem vende, fora do Tríade. A página só promete o que isso permite: diz que o pagamento abre em outra página e que o reembolso é pedido pelo e-mail do vendedor.
 - O texto do produto é responsabilidade do admin. A API só garante texto puro, tamanhos e o link `https`; ela não impede uma promessa de ganho escrita à mão. As dicas do formulário pedem para descrever o conteúdo e copiar o trecho do arquivo real.
 - Não há contagem de cliques nem de vendas: saber quanto vendeu depende do serviço de pagamento.
-- Ficou de fora: rascunho do produto pela IA, upload de capa, mais de um produto por canal.
+- Ficou de fora: rascunho do produto pela IA, upload de capa, mais de um produto por canal. *(Atualizado em 02/12/2026: o e-book e os presentes passaram a ser escritos pela IA e montados em PDF pelo Tríade, [ADR 0023](0023-ebook-escrito-pela-ia.md).)*

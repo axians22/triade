@@ -266,6 +266,7 @@ model YoutubeChannel {
 
   niche       Niche   @relation(fields: [nicheId], references: [id], onDelete: Restrict)
   ideas       VideoIdea[]
+  ebook       ChannelEbook?
   connectedBy User?   @relation(fields: [connectedById], references: [id], onDelete: SetNull)
   videos      Video[]
 
@@ -463,6 +464,34 @@ model ChannelStatsCache {
   fetchedAt   DateTime @map("fetched_at") @db.Timestamptz(3)
 
   @@map("channel_stats_cache")
+}
+
+/// The e-book the AI wrote for the product of a channel (ADR 0023). The text is kept here; the PDF files are built
+/// from it on every download. `status` is WRITING, READY or FAILED; at most one row is WRITING (a partial unique
+/// index in the migration).
+model ChannelEbook {
+  channelId  String    @id @map("channel_id") @db.Uuid
+  status     String    @db.VarChar(16)
+  /// Why the writing stopped (an error code such as ai_rate_limited); what was written until then is kept.
+  error      String?   @db.VarChar(60)
+  /// What the admin asked for: { topic, chapters, notes }. Read through parseBrief.
+  brief      Json
+  /// { outline, chapters[], gifts[] }, filled as the AI answers. Read through parseManuscript.
+  manuscript Json
+  /// AI answers received, out of `total` (the outline, each chapter and each gift).
+  done       Int       @default(0)
+  total      Int
+  /// Pages of the finished book, counted from the built PDF.
+  pages      Int?
+  /// When an admin said "I read it": until then the product stays off the public page.
+  approvedAt DateTime? @map("approved_at") @db.Timestamptz(3)
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@map("channel_ebooks")
 }
 
 /// SUGGESTED waits for staff (Suggest mode); ACCEPTED became a video; DISMISSED was refused (ADR 0017).

@@ -3,7 +3,7 @@ import { AiService } from '../ai/ai.service.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type DiscoveryRun, type NicheCandidate, type NicheCandidateStatus } from '../generated/prisma/client.js';
 import { ApiKeysService } from '../keys/api-keys.service.js';
-import { slugify } from '../niches/niches.domain.js';
+import { referenceSources, slugify, storedSeedSpelling } from '../niches/niches.domain.js';
 import { NichesService } from '../niches/niches.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
@@ -30,7 +30,15 @@ import {
 } from './discovery.domain.js';
 import { YoutubeDataClient, YoutubeKeyError, YoutubeQuotaError } from './youtube-data.client.js';
 
-export type RunTrigger = 'manual' | 'weekly';
+/** 'niche': a search for the reference videos of one niche, started from the niche page (one seed x language). */
+export type RunTrigger = 'manual' | 'weekly' | 'niche';
+
+/** What a 'niche' run searches, and the niche its candidate is attached to. Kept in memory: a run does not outlive the process. */
+export interface RunTarget {
+  nicheId: string;
+  seed: string;
+  language: DiscoveryLanguage;
+}
 
 export interface RunView {
   id: string;
@@ -107,8 +115,11 @@ export class DiscoveryService implements OnModuleInit {
     if (n.count > 0) this.logger.warn(`${n.count} Discovery run(s) were interrupted by a restart`);
   }
 
-  /** Creates a run and starts it in the background. 409 discovery_running while another one is active. */
-  async start(trigger: RunTrigger): Promise<RunView> {
+  /**
+   * Creates a run and starts it in the background. 409 discovery_running while another one is active. With a target
+   * the run searches only that seed x language and attaches what it finds to the niche.
+   */
+  async start(trigger: RunTrigger, target?: RunTarget): Promise<RunView> {
     let run: DiscoveryRun;
     try {
       run = await this.prisma.discoveryRun.create({ data: { trigger, scanned: [] } });
@@ -119,7 +130,7 @@ export class DiscoveryService implements OnModuleInit {
       throw err;
     }
     this.logger.log(`Discovery run ${run.id} started (${trigger})`);
-    const job: Promise<void> = this.execute(run.id)
+    const job: Promise<void> = this.execute(run.id, target)
       .catch(async (err: unknown) => {
         this.logger.error(`Discovery run ${run.id} crashed: ${err instanceof Error ? err.message : 'unknown error'}`);
         await this.finish(run.id, { status: 'FAILED', error: 'internal' }).catch(() => undefined);
@@ -129,6 +140,30 @@ export class DiscoveryService implements OnModuleInit {
       });
     this.current = job;
     return toRunView(run, 0);
+  }
+
+  /**
+   * Searches reference (outlier) videos for one niche: a run of a single term and language whose candidate is saved
+   * already attached to the niche, so a niche made by hand gets automatic videos too. 404 when the niche is unknown.
+   */
+  async startForNiche(nicheId: string, seed: string, language: DiscoveryLanguage): Promise<RunView> {
+    if ((await this.prisma.niche.count({ where: { id: nicheId } })) === 0) throw AppException.notFound('Niche not found');
+    // A handful of rows: one per distinct term and language the niche was searched with.
+    const attached = await this.prisma.nicheCandidate.findMany({ where: { createdNicheId: nicheId }, distinct: ['seed', 'language'], select: { seed: true, language: true } });
+    const spelled = storedSeedSpelling(referenceSources(attached), seed, language);
+    return this.start('niche', { nicheId, seed: spelled === seed ? await this.knownSpelling(seed, language) : spelled, language });
+  }
+
+  /**
+   * The spelling Discovery already uses for a term (Settings first, then any candidate of that language), so that a
+   * niche's search and the weekly runs fill the same pool: the automation matches terms letter for letter.
+   */
+  private async knownSpelling(seed: string, language: DiscoveryLanguage): Promise<string> {
+    const wanted = seed.toLowerCase();
+    const inSettings = (await this.settings.get()).discoverySeeds.find((s) => s.toLowerCase() === wanted);
+    if (inSettings) return inSettings;
+    const row = await this.prisma.nicheCandidate.findFirst({ where: { language, seed: { equals: seed, mode: 'insensitive' } }, select: { seed: true } });
+    return row?.seed ?? seed;
   }
 
   /** Resolves when the background run (if any) has finished. For tests and shutdown. */
@@ -211,7 +246,7 @@ export class DiscoveryService implements OnModuleInit {
 
   // ---- The run --------------------------------------------------------------------------------------------------
 
-  private async execute(runId: string): Promise<void> {
+  private async execute(runId: string, target?: RunTarget): Promise<void> {
     await this.prisma.discoveryRun.update({ where: { id: runId }, data: { status: 'RUNNING' } });
     const key = await this.keys.resolve('youtube');
     if (!key) {
@@ -221,11 +256,7 @@ export class DiscoveryService implements OnModuleInit {
     }
     const s = await this.settings.get();
     const now = this.now();
-    const recentRuns = await this.prisma.discoveryRun.findMany({
-      where: { startedAt: { gte: new Date(now.getTime() - PLANNING_LOOKBACK_DAYS * 86_400_000) }, id: { not: runId } },
-      select: { startedAt: true, scanned: true },
-    });
-    const pairs = planPairs(s.discoverySeeds, s.discoveryLanguages, lastScannedMap(recentRuns));
+    const pairs = target ? [{ seed: target.seed, language: target.language }] : await this.plannedPairs(runId, now, s);
     const budget = new QuotaBudget(s.discoveryQuotaUnits);
     const yt = new YoutubeDataClient(key, budget, this.fetchFn);
     const ctx: RunContext = { yt, budget, ratio: s.discoveryOutlierRatio, after: publishedAfter(now, s.discoveryWindowDays), channels: new Map() };
@@ -243,7 +274,7 @@ export class DiscoveryService implements OnModuleInit {
       try {
         const { outliers, budgetHit } = await this.scanPair(ctx, pair);
         scanned.push(pairKey(pair));
-        if (outliers.length > 0) saved.push(await this.saveCandidate(runId, pair, outliers));
+        if (outliers.length > 0) saved.push(await this.saveCandidate(runId, pair, outliers, target?.nicheId));
         await this.prisma.discoveryRun.update({ where: { id: runId }, data: { unitsUsed: budget.used, pairsDone: scanned.length, scanned } });
         if (budgetHit) {
           note = 'budget_reached';
@@ -261,9 +292,19 @@ export class DiscoveryService implements OnModuleInit {
       }
     }
     await this.prisma.discoveryRun.update({ where: { id: runId }, data: { unitsUsed: budget.used, pairsDone: scanned.length, scanned } });
-    for (const candidateId of saved) await this.draft(candidateId);
+    // A niche search drafts nothing: the niche exists already, and the term typed by the admin never reaches an AI.
+    if (!target) for (const candidateId of saved) await this.draft(candidateId);
     await this.finish(runId, error ? { status: 'FAILED', error, note } : { status: 'DONE', note });
     this.logger.log(`Discovery run ${runId} ${error ?? 'done'}: ${scanned.length}/${pairs.length} pairs, ${saved.length} candidates, ${budget.used} units${note ? ` (${note})` : ''}`);
+  }
+
+  /** Every seed x language of Settings, the pairs searched least recently first. */
+  private async plannedPairs(runId: string, now: Date, s: { discoverySeeds: string[]; discoveryLanguages: string[] }): Promise<DiscoveryPair[]> {
+    const recentRuns = await this.prisma.discoveryRun.findMany({
+      where: { startedAt: { gte: new Date(now.getTime() - PLANNING_LOOKBACK_DAYS * 86_400_000) }, id: { not: runId } },
+      select: { startedAt: true, scanned: true },
+    });
+    return planPairs(s.discoverySeeds, s.discoveryLanguages, lastScannedMap(recentRuns));
   }
 
   /** One seed x language: search, read the videos, measure each channel and keep the outliers. */
@@ -321,10 +362,12 @@ export class DiscoveryService implements OnModuleInit {
     }
   }
 
-  private async saveCandidate(runId: string, pair: DiscoveryPair, outliers: OutlierVideo[]): Promise<string> {
+  /** With a niche the candidate is born attached to it (CREATED) and gets no AI draft ('skipped'). */
+  private async saveCandidate(runId: string, pair: DiscoveryPair, outliers: OutlierVideo[], nicheId?: string): Promise<string> {
     const score = scoreOutliers(outliers);
+    const origin = nicheId ? { draftStatus: 'skipped', status: 'CREATED' as const, createdNicheId: nicheId } : { draftStatus: 'pending' };
     const row = await this.prisma.nicheCandidate.create({
-      data: { runId, seed: pair.seed.slice(0, 100), language: pair.language, ...score, samples: topSamples(outliers) as unknown as Prisma.InputJsonValue, draftStatus: 'pending' },
+      data: { runId, seed: pair.seed.slice(0, 100), language: pair.language, ...score, samples: topSamples(outliers) as unknown as Prisma.InputJsonValue, ...origin },
     });
     return row.id;
   }

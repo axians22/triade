@@ -81,17 +81,21 @@ export function parseProduct(value: unknown): ChannelProduct | null {
   return res.success ? res.data : null;
 }
 
-export const PRODUCT_REQUIREMENTS = ['paymentUrl', 'seller.name', 'seller.taxId', 'seller.address', 'seller.email'] as const;
+export const PRODUCT_REQUIREMENTS = ['paymentUrl', 'seller.name', 'seller.taxId', 'seller.address', 'seller.email', 'ebook'] as const;
 export type ProductRequirement = (typeof PRODUCT_REQUIREMENTS)[number];
 
-/** What still keeps the product off the public page; empty when it can sell. */
-export function productMissing(p: ProductInput): ProductRequirement[] {
+/**
+ * What still keeps the product off the public page; empty when it can sell. `ebookPending` is true while the channel
+ * has an e-book written by the AI that no admin has approved yet (ADR 0023): nobody sells a text nobody read.
+ */
+export function productMissing(p: ProductInput, ebookPending = false): ProductRequirement[] {
   const filled: Record<ProductRequirement, boolean> = {
     paymentUrl: p.paymentUrl !== null,
     'seller.name': p.seller.name !== '',
     'seller.taxId': p.seller.taxId !== '',
     'seller.address': p.seller.address !== '',
     'seller.email': p.seller.email !== '',
+    ebook: !ebookPending,
   };
   return PRODUCT_REQUIREMENTS.filter((k) => !filled[k]);
 }
@@ -99,9 +103,9 @@ export function productMissing(p: ProductInput): ProductRequirement[] {
 export type PublicProduct = Omit<ChannelProduct, 'paymentUrl' | 'updatedAt'> & { paymentUrl: string };
 
 /** The product as anyone may read it: only when it can sell (a payment link and an identified seller). */
-export function publicProduct(value: unknown): PublicProduct | null {
+export function publicProduct(value: unknown, ebookPending = false): PublicProduct | null {
   const p = parseProduct(value);
-  if (!p || p.paymentUrl === null || productMissing(p).length > 0) return null;
+  if (!p || p.paymentUrl === null || productMissing(p, ebookPending).length > 0) return null;
   const { updatedAt: _updatedAt, ...rest } = p;
   return { ...rest, paymentUrl: p.paymentUrl };
 }

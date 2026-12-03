@@ -117,7 +117,7 @@ export class BlogService {
     });
     // Outside the kept answer: saving or removing the product counts at once.
     // A disconnected channel keeps its page, but the panel no longer shows its product: it stops selling.
-    return { ...kept, product: row.active ? publicProduct(row.product) : null };
+    return { ...kept, product: row.active ? publicProduct(row.product, await this.ebookPending(row.id)) : null };
   }
 
   async post(slug: string, youtubeVideoId: string): Promise<BlogPost> {
@@ -152,6 +152,11 @@ export class BlogService {
       { path: `/blog/${c.publicSlug}`, updatedAt: (c.videos[0]?.uploadedAt ?? c.updatedAt).toISOString() },
       ...c.videos.map((v) => ({ path: `/blog/${c.publicSlug}/${v.youtubeVideoId}`, updatedAt: (v.uploadedAt ?? v.updatedAt).toISOString() })),
     ]);
+  }
+
+  /** True while the channel has an AI-written e-book that no admin approved (ADR 0023): its product stays off the page. */
+  private async ebookPending(channelId: string): Promise<boolean> {
+    return (await this.prisma.channelEbook.count({ where: { channelId, approvedAt: null } })) > 0;
   }
 
   private async find(slug: string): Promise<YoutubeChannel> {

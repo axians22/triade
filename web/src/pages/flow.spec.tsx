@@ -113,7 +113,7 @@ describe('Channel page', () => {
     );
     renderApp(`/channels/${CHANNEL_ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Generate new video' }));
-    expect(await screen.findByText(/No unused outlier videos left/)).toBeInTheDocument();
+    expect(await screen.findByText(/No unused reference \(outlier\) videos left/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete: The stapler story' }));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('It stays on YouTube'));

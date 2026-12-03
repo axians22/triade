@@ -13,6 +13,20 @@ import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SC
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
 
+export interface EbookSummary {
+  /** Names the book: a new one has a new start. */
+  startedAt: string;
+  status: string;
+  error: string | null;
+  done: number;
+  total: number;
+  pages: number | null;
+  approved: boolean;
+}
+
+const EBOOK = { select: { startedAt: true, status: true, error: true, done: true, total: true, pages: true, approvedAt: true } } as const;
+type EbookRow = { startedAt: Date; status: string; error: string | null; done: number; total: number; pages: number | null; approvedAt: Date | null } | null;
+
 export interface ChannelView {
   id: string;
   youtubeChannelId: string;
@@ -35,6 +49,8 @@ export interface ChannelView {
   product: ChannelProduct | null;
   /** What still keeps the product off the public page; empty when it is there (or when there is no product). */
   productMissing: ProductRequirement[];
+  /** The e-book the AI wrote for the product (ADR 0023), in short; null when the channel has none. */
+  ebook: EbookSummary | null;
   active: boolean;
 }
 
@@ -79,16 +95,16 @@ export class ChannelsService {
 
   async list(now = new Date()): Promise<ChannelView[]> {
     const rows = await this.prisma.youtubeChannel.findMany({
-      include: { niche: { select: { name: true } } },
+      include: { niche: { select: { name: true } }, ebook: EBOOK },
       orderBy: [{ active: 'desc' }, { niche: { name: 'asc' } }, { language: 'asc' }],
     });
-    return rows.map((r) => toChannelView(r, r.niche.name, now));
+    return rows.map((r) => toChannelView(r, r.niche.name, now, r.ebook));
   }
 
   async get(id: string, now = new Date()): Promise<ChannelView> {
-    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } } } });
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } }, ebook: EBOOK } });
     if (!row) throw channelNotFound();
-    return toChannelView(row, row.niche.name, now);
+    return toChannelView(row, row.niche.name, now, row.ebook);
   }
 
   /** The Google consent URL for a new channel of this niche and language. */
@@ -340,7 +356,7 @@ export function describe(err: unknown): string {
   return 'unknown error';
 }
 
-export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date): ChannelView {
+export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date, ebook: EbookRow = null): ChannelView {
   const product = parseProduct(r.product);
   return {
     id: r.id,
@@ -358,7 +374,8 @@ export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date): 
     voiceName: r.voiceName,
     publicSlug: r.publicSlug,
     product,
-    productMissing: product ? productMissing(product) : [],
+    productMissing: product ? productMissing(product, ebook !== null && ebook.approvedAt === null) : [],
+    ebook: ebook ? { startedAt: ebook.startedAt.toISOString(), status: ebook.status, error: ebook.error, done: ebook.done, total: ebook.total, pages: ebook.pages, approved: ebook.approvedAt !== null } : null,
     active: r.active,
   };
 }

@@ -1,12 +1,13 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { WalkthroughNext } from '../../components/Walkthrough.tsx';
 import { useNavigate, useParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import type { Channel, Niche, North } from '../../lib/types.ts';
+import type { Channel, Niche, NicheReferences, North } from '../../lib/types.ts';
 import { ChannelNamesCard } from './ChannelNames.tsx';
 import { NicheChannels } from './NicheChannels.tsx';
+import { ReferenceVideosCard } from './ReferenceVideos.tsx';
 import {
   apiPathToKey,
   draftToNorth,
@@ -105,7 +106,7 @@ function NorthForm({ nicheId, current, onSaved }: { nicheId: string; current: No
   );
 }
 
-/** One niche: its channels, its content rules (the north: admins edit it, each save is a new version) and the version history. */
+/** One niche: its channels, its reference videos, its content rules (the north: admins edit it, each save is a new version) and the version history. */
 export function NicheDetailPage() {
   const { id = '' } = useParams();
   const user = useUser();
@@ -133,6 +134,9 @@ export function NicheDetailPage() {
       cancelled = true;
     };
   }, [id]);
+
+  // Stable: the card polls a search with it, and a new function on every render would restart the wait.
+  const referencesChanged = useCallback((references: NicheReferences) => setNiche((old) => (old ? { ...old, references } : old)), []);
 
   const remove = async () => {
     if (!niche || !window.confirm(`Delete the niche “${niche.name}” and its content rules?`)) return;
@@ -169,6 +173,7 @@ export function NicheDetailPage() {
       </div>
       {deleteError && <Notice tone="danger">{deleteError}</Notice>}
       <NicheChannels niche={niche} admin={user.isAdmin} onLoaded={setChannels} />
+      <ReferenceVideosCard niche={niche} canEdit={canEdit} onChanged={referencesChanged} />
       <ChannelNamesCard niche={niche} canEdit={canEdit} onChanged={(n) => setNiche((old) => (old ? { ...old, channelNameIdeas: n.channelNameIdeas } : old))} />
       <WalkthroughNext to={channels[0] ? `/channels/${channels[0].id}` : null} label="Continue: open the channel" hint="Check the content below, then connect the channel above to continue." />
       <Card>

@@ -122,7 +122,9 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    Settings > AI for scripts sets the provider order and models.
 3. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
-4. **Discovery:** run it and press "Create niche" on a candidate (or create a niche by hand at the end of **Niches**).
+4. **Discovery:** run it and press "Create niche" on a candidate. Or create a niche by hand in **Niches** and, on its
+   page, use **Find reference videos** (a search term and a language) so that its channels get automatic videos too
+   ([ADR 0022](docs/claude-stack/adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)).
    Opening Discovery starts a four-step walkthrough (pick a niche, check the content, create the channel, first
    video) that follows you from page to page; **Exit walkthrough** or the menu leaves it.
 5. **The niche page:** review its **Content** (the rules every script follows, called `north` in the code and the
@@ -201,6 +203,13 @@ Tríade takes no payment: **Buy** opens the checkout link you paste (https only)
 that link and the seller's name, CPF or CNPJ, address and e-mail; until then the panel lists what is missing and the
 page keeps showing the videos. There is no field for a crossed-out price, a countdown, a testimonial or a pop-up.
 [ADR 0021](docs/claude-stack/adr/0021-pagina-de-venda-do-canal.md).
+
+**E-book**, in the same section, has the AI write the product: say what it is about and how many chapters, and Tríade
+writes it one chapter at a time (a failure keeps what was written; **Continue** picks up from there) and builds the
+PDF files of the book and of its gifts. **Fill the product from the e-book** copies the chapters, the page count, the
+gifts and a word-for-word sample into the sales page. The product stays off the public page until an admin reads the
+files and presses **I read it: approve for sale**. The files are downloaded by admins only; handing them to the buyer
+stays with whoever takes the payment. [ADR 0023](docs/claude-stack/adr/0023-ebook-escrito-pela-ia.md).
 
 **Before sharing a public address, turn local mode off** (`LOCAL_MODE=false`, Google sign-in): in local mode every
 visitor is the admin, so the whole panel would be open along with the pages. Set `PUBLIC_URL` to the site's address,

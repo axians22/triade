@@ -1,6 +1,6 @@
 # Arquitetura · Tríade (Fase 1 e Fase 2 em andamento)
 
-Decisões: [ADRs 0001–0021](adr/). Visão de produto: [docs/04-arquitetura.md](../04-arquitetura.md) e [docs/08-aplicacao.md](../08-aplicacao.md).
+Decisões: [ADRs 0001–0023](adr/). Visão de produto: [docs/04-arquitetura.md](../04-arquitetura.md) e [docs/08-aplicacao.md](../08-aplicacao.md).
 
 ```
                          Internet

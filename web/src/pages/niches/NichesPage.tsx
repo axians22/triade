@@ -37,7 +37,7 @@ function NewNicheForm({ onCancel }: { onCancel: () => void }) {
   return (
     <Card>
       <h2 className="text-lg font-semibold">New niche by hand</h2>
-      <p className="mt-1 text-sm text-muted">A niche made here has no outlier videos, so its channels get no automatic videos. Discovery creates niches with both.</p>
+      <p className="mt-1 text-sm text-muted">A niche made here starts without reference videos, so its channels get no automatic videos yet. Open the niche and use Find reference videos, or let Discovery create the niche with them.</p>
       <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
         <TextField label="Name" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
         <TextField label="Slug" name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} error={errors.slug} hint="Optional: made from the name." maxLength={60} />
