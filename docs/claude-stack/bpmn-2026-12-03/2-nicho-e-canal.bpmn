@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="n_defs" targetNamespace="http://triade.local/bpmn">
+<bpmn:collaboration id="n_collab">
+<bpmn:participant id="n_pool" name="Tríade" processRef="n_process"/>
+<bpmn:participant id="n_ai" name="Provedores de IA"/>
+<bpmn:participant id="n_yt" name="YouTube / Google"/>
+<bpmn:messageFlow id="n_msg0" sourceRef="n_srch" targetRef="n_yt" name="busca"/>
+<bpmn:messageFlow id="n_msg1" sourceRef="n_cand" targetRef="n_ai" name="rascunho"/>
+<bpmn:messageFlow id="n_msg2" sourceRef="n_ref" targetRef="n_yt" name="busca"/>
+<bpmn:messageFlow id="n_msg3" sourceRef="n_mkch" targetRef="n_yt" name="cria"/>
+<bpmn:messageFlow id="n_msg4" sourceRef="n_con" targetRef="n_yt" name="autoriza"/>
+<bpmn:messageFlow id="n_msg5" sourceRef="n_chk" targetRef="n_yt" name="tokens"/>
+<bpmn:messageFlow id="n_msg6" sourceRef="n_ident" targetRef="n_ai" name="textos"/>
+</bpmn:collaboration>
+<bpmn:process id="n_process" name="2. Nicho e canal" isExecutable="false">
+<bpmn:laneSet id="n_lanes">
+<bpmn:lane id="n_you" name="Você (no painel ou fora)"><bpmn:flowNodeRef>n_s</bpmn:flowNodeRef><bpmn:flowNodeRef>n_g1</bpmn:flowNodeRef><bpmn:flowNodeRef>n_newh</bpmn:flowNodeRef><bpmn:flowNodeRef>n_hw</bpmn:flowNodeRef><bpmn:flowNodeRef>n_ref</bpmn:flowNodeRef><bpmn:flowNodeRef>n_run</bpmn:flowNodeRef><bpmn:flowNodeRef>n_aval</bpmn:flowNodeRef><bpmn:flowNodeRef>n_g3</bpmn:flowNodeRef><bpmn:flowNodeRef>n_e1</bpmn:flowNodeRef><bpmn:flowNodeRef>n_wr</bpmn:flowNodeRef><bpmn:flowNodeRef>n_mkch</bpmn:flowNodeRef><bpmn:flowNodeRef>n_con</bpmn:flowNodeRef><bpmn:flowNodeRef>n_ident</bpmn:flowNodeRef><bpmn:flowNodeRef>n_art</bpmn:flowNodeRef><bpmn:flowNodeRef>n_e3</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="n_sys" name="Sistema (roda sozinho)"><bpmn:flowNodeRef>n_wk</bpmn:flowNodeRef><bpmn:flowNodeRef>n_gm</bpmn:flowNodeRef><bpmn:flowNodeRef>n_srch</bpmn:flowNodeRef><bpmn:flowNodeRef>n_g2</bpmn:flowNodeRef><bpmn:flowNodeRef>n_e0</bpmn:flowNodeRef><bpmn:flowNodeRef>n_cand</bpmn:flowNodeRef><bpmn:flowNodeRef>n_mk</bpmn:flowNodeRef><bpmn:flowNodeRef>n_g4</bpmn:flowNodeRef><bpmn:flowNodeRef>n_gj</bpmn:flowNodeRef><bpmn:flowNodeRef>n_chk</bpmn:flowNodeRef><bpmn:flowNodeRef>n_g5</bpmn:flowNodeRef><bpmn:flowNodeRef>n_e2</bpmn:flowNodeRef><bpmn:flowNodeRef>n_gi</bpmn:flowNodeRef></bpmn:lane>
+</bpmn:laneSet>
+<bpmn:startEvent id="n_s" name="Quero um nicho"><bpmn:outgoing>n_f0</bpmn:outgoing></bpmn:startEvent>
+<bpmn:exclusiveGateway id="n_g1" name="Qual caminho?"><bpmn:incoming>n_f0</bpmn:incoming><bpmn:outgoing>n_f1</bpmn:outgoing><bpmn:outgoing>n_f2</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="n_newh" name="New niche by hand"><bpmn:incoming>n_f1</bpmn:incoming><bpmn:outgoing>n_f3</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="n_hw" name="Escrever o conteúdo"><bpmn:incoming>n_f3</bpmn:incoming><bpmn:outgoing>n_f4</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="n_ref" name="Find reference videos (para vídeos automáticos)"><bpmn:incoming>n_f4</bpmn:incoming><bpmn:outgoing>n_f5</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="n_run" name="Run now no Discovery"><bpmn:incoming>n_f2</bpmn:incoming><bpmn:outgoing>n_f6</bpmn:outgoing></bpmn:userTask>
+<bpmn:startEvent id="n_wk" name="Segunda, 06:00 UTC (se ligado)"><bpmn:outgoing>n_f7</bpmn:outgoing><bpmn:timerEventDefinition id="n_wk_def"/></bpmn:startEvent>
+<bpmn:exclusiveGateway id="n_gm" name=""><bpmn:incoming>n_f6</bpmn:incoming><bpmn:incoming>n_f7</bpmn:incoming><bpmn:outgoing>n_f8</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="n_srch" name="Buscar vídeos e medir outliers"><bpmn:incoming>n_f8</bpmn:incoming><bpmn:outgoing>n_f9</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="n_g2" name="Achou outlier?"><bpmn:incoming>n_f9</bpmn:incoming><bpmn:outgoing>n_f10</bpmn:outgoing><bpmn:outgoing>n_f11</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="n_e0" name="Nenhum candidato: nada se destacou, ou a busca parou"><bpmn:incoming>n_f10</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="n_cand" name="Salvar o candidato e pedir rascunho à IA"><bpmn:incoming>n_f11</bpmn:incoming><bpmn:outgoing>n_f12</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:userTask id="n_aval" name="Avaliar o candidato"><bpmn:incoming>n_f12</bpmn:incoming><bpmn:outgoing>n_f13</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="n_g3" name=""><bpmn:incoming>n_f13</bpmn:incoming><bpmn:outgoing>n_f14</bpmn:outgoing><bpmn:outgoing>n_f15</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="n_e1" name="Dismiss: dispensado"><bpmn:incoming>n_f14</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="n_mk" name="Criar o nicho (com conteúdo, se há rascunho)"><bpmn:incoming>n_f15</bpmn:incoming><bpmn:outgoing>n_f16</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="n_g4" name="Tem conteúdo?"><bpmn:incoming>n_f16</bpmn:incoming><bpmn:outgoing>n_f17</bpmn:outgoing><bpmn:outgoing>n_f18</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="n_wr" name="Escrever o conteúdo"><bpmn:incoming>n_f17</bpmn:incoming><bpmn:outgoing>n_f19</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="n_gj" name=""><bpmn:incoming>n_f5</bpmn:incoming><bpmn:incoming>n_f18</bpmn:incoming><bpmn:incoming>n_f19</bpmn:incoming><bpmn:outgoing>n_f20</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:manualTask id="n_mkch" name="Criar o canal no YouTube (a IA sugere nomes)"><bpmn:incoming>n_f20</bpmn:incoming><bpmn:outgoing>n_f21</bpmn:outgoing></bpmn:manualTask>
+<bpmn:userTask id="n_con" name="Connect channel e autorizar no Google"><bpmn:incoming>n_f21</bpmn:incoming><bpmn:outgoing>n_f22</bpmn:outgoing></bpmn:userTask>
+<bpmn:serviceTask id="n_chk" name="Validar e guardar o acesso (7 dias)"><bpmn:incoming>n_f22</bpmn:incoming><bpmn:outgoing>n_f23</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="n_g5" name="Conectou?"><bpmn:incoming>n_f23</bpmn:incoming><bpmn:outgoing>n_f24</bpmn:outgoing><bpmn:outgoing>n_f25</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="n_e2" name="Recusado, com o motivo"><bpmn:incoming>n_f24</bpmn:incoming></bpmn:endEvent>
+<bpmn:exclusiveGateway id="n_gi" name="Criar identidade?"><bpmn:incoming>n_f25</bpmn:incoming><bpmn:outgoing>n_f26</bpmn:outgoing><bpmn:outgoing>n_f27</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="n_ident" name="Identidade e voz do canal"><bpmn:incoming>n_f26</bpmn:incoming><bpmn:outgoing>n_f28</bpmn:outgoing></bpmn:userTask>
+<bpmn:manualTask id="n_art" name="Subir avatar, banner e About no YouTube Studio"><bpmn:incoming>n_f28</bpmn:incoming><bpmn:outgoing>n_f29</bpmn:outgoing></bpmn:manualTask>
+<bpmn:endEvent id="n_e3" name="Canal conectado"><bpmn:incoming>n_f27</bpmn:incoming><bpmn:incoming>n_f29</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="n_f0" sourceRef="n_s" targetRef="n_g1" name=""/>
+<bpmn:sequenceFlow id="n_f1" sourceRef="n_g1" targetRef="n_newh" name="À mão"/>
+<bpmn:sequenceFlow id="n_f2" sourceRef="n_g1" targetRef="n_run" name="Discovery"/>
+<bpmn:sequenceFlow id="n_f3" sourceRef="n_newh" targetRef="n_hw" name=""/>
+<bpmn:sequenceFlow id="n_f4" sourceRef="n_hw" targetRef="n_ref" name=""/>
+<bpmn:sequenceFlow id="n_f5" sourceRef="n_ref" targetRef="n_gj" name=""/>
+<bpmn:sequenceFlow id="n_f6" sourceRef="n_run" targetRef="n_gm" name=""/>
+<bpmn:sequenceFlow id="n_f7" sourceRef="n_wk" targetRef="n_gm" name=""/>
+<bpmn:sequenceFlow id="n_f8" sourceRef="n_gm" targetRef="n_srch" name=""/>
+<bpmn:sequenceFlow id="n_f9" sourceRef="n_srch" targetRef="n_g2" name=""/>
+<bpmn:sequenceFlow id="n_f10" sourceRef="n_g2" targetRef="n_e0" name="Não"/>
+<bpmn:sequenceFlow id="n_f11" sourceRef="n_g2" targetRef="n_cand" name="Sim"/>
+<bpmn:sequenceFlow id="n_f12" sourceRef="n_cand" targetRef="n_aval" name=""/>
+<bpmn:sequenceFlow id="n_f13" sourceRef="n_aval" targetRef="n_g3" name=""/>
+<bpmn:sequenceFlow id="n_f14" sourceRef="n_g3" targetRef="n_e1" name="Não"/>
+<bpmn:sequenceFlow id="n_f15" sourceRef="n_g3" targetRef="n_mk" name="Create niche"/>
+<bpmn:sequenceFlow id="n_f16" sourceRef="n_mk" targetRef="n_g4" name=""/>
+<bpmn:sequenceFlow id="n_f17" sourceRef="n_g4" targetRef="n_wr" name="Não"/>
+<bpmn:sequenceFlow id="n_f18" sourceRef="n_g4" targetRef="n_gj" name="Sim"/>
+<bpmn:sequenceFlow id="n_f19" sourceRef="n_wr" targetRef="n_gj" name=""/>
+<bpmn:sequenceFlow id="n_f20" sourceRef="n_gj" targetRef="n_mkch" name=""/>
+<bpmn:sequenceFlow id="n_f21" sourceRef="n_mkch" targetRef="n_con" name=""/>
+<bpmn:sequenceFlow id="n_f22" sourceRef="n_con" targetRef="n_chk" name=""/>
+<bpmn:sequenceFlow id="n_f23" sourceRef="n_chk" targetRef="n_g5" name=""/>
+<bpmn:sequenceFlow id="n_f24" sourceRef="n_g5" targetRef="n_e2" name="Não"/>
+<bpmn:sequenceFlow id="n_f25" sourceRef="n_g5" targetRef="n_gi" name="Sim"/>
+<bpmn:sequenceFlow id="n_f26" sourceRef="n_gi" targetRef="n_ident" name="Sim"/>
+<bpmn:sequenceFlow id="n_f27" sourceRef="n_gi" targetRef="n_e3" name="Não"/>
+<bpmn:sequenceFlow id="n_f28" sourceRef="n_ident" targetRef="n_art" name=""/>
+<bpmn:sequenceFlow id="n_f29" sourceRef="n_art" targetRef="n_e3" name=""/>
+<bpmn:textAnnotation id="n_n1"><bpmn:text>A busca pode não achar nada: tente outro termo. Sem vídeos de referência, o canal só faz temas escritos à mão.</bpmn:text></bpmn:textAnnotation>
+<bpmn:textAnnotation id="n_n2"><bpmn:text>O acesso ao canal vence em 7 dias: reconectar toda semana.</bpmn:text></bpmn:textAnnotation>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="n_diagram"><bpmndi:BPMNPlane id="n_plane" bpmnElement="n_collab">
+<bpmndi:BPMNShape id="n_pool_di" bpmnElement="n_pool" isHorizontal="true"><dc:Bounds x="20" y="70" width="2828" height="540"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_you_di" bpmnElement="n_you" isHorizontal="true"><dc:Bounds x="50" y="70" width="2798" height="270"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_sys_di" bpmnElement="n_sys" isHorizontal="true"><dc:Bounds x="50" y="340" width="2798" height="270"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_ai_di" bpmnElement="n_ai" isHorizontal="true"><dc:Bounds x="20" y="650" width="2828" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_yt_di" bpmnElement="n_yt" isHorizontal="true"><dc:Bounds x="20" y="732" width="2828" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_s_di" bpmnElement="n_s"><dc:Bounds x="212" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_g1_di" bpmnElement="n_g1" isMarkerVisible="true"><dc:Bounds x="358" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_newh_di" bpmnElement="n_newh"><dc:Bounds x="467" y="103" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_hw_di" bpmnElement="n_hw"><dc:Bounds x="617" y="103" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_ref_di" bpmnElement="n_ref"><dc:Bounds x="767" y="103" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_run_di" bpmnElement="n_run"><dc:Bounds x="467" y="228" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_wk_di" bpmnElement="n_wk"><dc:Bounds x="362" y="517" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_gm_di" bpmnElement="n_gm" isMarkerVisible="true"><dc:Bounds x="508" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_srch_di" bpmnElement="n_srch"><dc:Bounds x="617" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_g2_di" bpmnElement="n_g2" isMarkerVisible="true"><dc:Bounds x="808" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_e0_di" bpmnElement="n_e0"><dc:Bounds x="812" y="535" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_cand_di" bpmnElement="n_cand"><dc:Bounds x="917" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_aval_di" bpmnElement="n_aval"><dc:Bounds x="917" y="208" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_g3_di" bpmnElement="n_g3" isMarkerVisible="true"><dc:Bounds x="1108" y="223" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_e1_di" bpmnElement="n_e1"><dc:Bounds x="1112" y="132" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_mk_di" bpmnElement="n_mk"><dc:Bounds x="1067" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_g4_di" bpmnElement="n_g4" isMarkerVisible="true"><dc:Bounds x="1258" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_wr_di" bpmnElement="n_wr"><dc:Bounds x="1367" y="208" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_gj_di" bpmnElement="n_gj" isMarkerVisible="true"><dc:Bounds x="1558" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_mkch_di" bpmnElement="n_mkch"><dc:Bounds x="1667" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_con_di" bpmnElement="n_con"><dc:Bounds x="1817" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_chk_di" bpmnElement="n_chk"><dc:Bounds x="1967" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_g5_di" bpmnElement="n_g5" isMarkerVisible="true"><dc:Bounds x="2158" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_e2_di" bpmnElement="n_e2"><dc:Bounds x="2162" y="535" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_gi_di" bpmnElement="n_gi" isMarkerVisible="true"><dc:Bounds x="2308" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_ident_di" bpmnElement="n_ident"><dc:Bounds x="2417" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_art_di" bpmnElement="n_art"><dc:Bounds x="2567" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_e3_di" bpmnElement="n_e3"><dc:Bounds x="2762" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_n1_di" bpmnElement="n_n1"><dc:Bounds x="1277" y="100" width="270" height="54"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="n_n2_di" bpmnElement="n_n2"><dc:Bounds x="2027" y="90" width="250" height="40"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="n_f0_di" bpmnElement="n_f0"><di:waypoint x="248" y="205"/><di:waypoint x="358" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f1_di" bpmnElement="n_f1"><di:waypoint x="380" y="183"/><di:waypoint x="380" y="140"/><di:waypoint x="467" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f2_di" bpmnElement="n_f2"><di:waypoint x="380" y="227"/><di:waypoint x="380" y="265"/><di:waypoint x="467" y="265"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f3_di" bpmnElement="n_f3"><di:waypoint x="593" y="140"/><di:waypoint x="617" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f4_di" bpmnElement="n_f4"><di:waypoint x="743" y="140"/><di:waypoint x="767" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f5_di" bpmnElement="n_f5"><di:waypoint x="830" y="103"/><di:waypoint x="830" y="82"/><di:waypoint x="1580" y="82"/><di:waypoint x="1580" y="453"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f6_di" bpmnElement="n_f6"><di:waypoint x="530" y="302"/><di:waypoint x="530" y="453"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f7_di" bpmnElement="n_f7"><di:waypoint x="398" y="535"/><di:waypoint x="530" y="535"/><di:waypoint x="530" y="497"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f8_di" bpmnElement="n_f8"><di:waypoint x="552" y="475"/><di:waypoint x="617" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f9_di" bpmnElement="n_f9"><di:waypoint x="743" y="475"/><di:waypoint x="808" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f10_di" bpmnElement="n_f10"><di:waypoint x="830" y="497"/><di:waypoint x="830" y="535"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f11_di" bpmnElement="n_f11"><di:waypoint x="852" y="475"/><di:waypoint x="917" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f12_di" bpmnElement="n_f12"><di:waypoint x="980" y="438"/><di:waypoint x="980" y="282"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f13_di" bpmnElement="n_f13"><di:waypoint x="1043" y="245"/><di:waypoint x="1108" y="245"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f14_di" bpmnElement="n_f14"><di:waypoint x="1130" y="223"/><di:waypoint x="1130" y="168"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f15_di" bpmnElement="n_f15"><di:waypoint x="1130" y="267"/><di:waypoint x="1130" y="438"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f16_di" bpmnElement="n_f16"><di:waypoint x="1193" y="475"/><di:waypoint x="1258" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f17_di" bpmnElement="n_f17"><di:waypoint x="1280" y="453"/><di:waypoint x="1280" y="245"/><di:waypoint x="1367" y="245"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f18_di" bpmnElement="n_f18"><di:waypoint x="1302" y="475"/><di:waypoint x="1558" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f19_di" bpmnElement="n_f19"><di:waypoint x="1493" y="245"/><di:waypoint x="1580" y="245"/><di:waypoint x="1580" y="453"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f20_di" bpmnElement="n_f20"><di:waypoint x="1602" y="475"/><di:waypoint x="1730" y="475"/><di:waypoint x="1730" y="242"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f21_di" bpmnElement="n_f21"><di:waypoint x="1793" y="205"/><di:waypoint x="1817" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f22_di" bpmnElement="n_f22"><di:waypoint x="1943" y="205"/><di:waypoint x="2030" y="205"/><di:waypoint x="2030" y="438"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f23_di" bpmnElement="n_f23"><di:waypoint x="2093" y="475"/><di:waypoint x="2158" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f24_di" bpmnElement="n_f24"><di:waypoint x="2180" y="497"/><di:waypoint x="2180" y="535"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f25_di" bpmnElement="n_f25"><di:waypoint x="2202" y="475"/><di:waypoint x="2308" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f26_di" bpmnElement="n_f26"><di:waypoint x="2330" y="453"/><di:waypoint x="2330" y="205"/><di:waypoint x="2417" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f27_di" bpmnElement="n_f27"><di:waypoint x="2352" y="475"/><di:waypoint x="2780" y="475"/><di:waypoint x="2780" y="223"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f28_di" bpmnElement="n_f28"><di:waypoint x="2543" y="205"/><di:waypoint x="2567" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_f29_di" bpmnElement="n_f29"><di:waypoint x="2693" y="205"/><di:waypoint x="2762" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg0_di" bpmnElement="n_msg0"><di:waypoint x="680" y="512"/><di:waypoint x="680" y="732"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg1_di" bpmnElement="n_msg1"><di:waypoint x="980" y="512"/><di:waypoint x="980" y="650"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg2_di" bpmnElement="n_msg2"><di:waypoint x="875" y="177"/><di:waypoint x="875" y="732"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg3_di" bpmnElement="n_msg3"><di:waypoint x="1765" y="242"/><di:waypoint x="1765" y="732"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg4_di" bpmnElement="n_msg4"><di:waypoint x="1880" y="242"/><di:waypoint x="1880" y="732"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg5_di" bpmnElement="n_msg5"><di:waypoint x="2030" y="512"/><di:waypoint x="2030" y="732"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="n_msg6_di" bpmnElement="n_msg6"><di:waypoint x="2515" y="242"/><di:waypoint x="2515" y="650"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

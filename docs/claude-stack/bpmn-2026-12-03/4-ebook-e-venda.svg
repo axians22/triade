@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3187 906" width="3187" height="906" font-family="system-ui,Segoe UI,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#303846"/></marker><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="#fff" stroke="#5b6472"/></marker></defs>
+<rect width="3187" height="906" fill="#fff"/>
+<text font-size="18" font-weight="700" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="24.0">4. E-book e venda</tspan></text>
+<text font-size="12" font-weight="400" fill="#5b6472" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="49.0">Do e-book até a venda, que acontece fora do Tríade.</tspan></text>
+<rect x="20" y="70" width="3147" height="540" fill="none" stroke="#303846" stroke-width="1.4"/>
+<line x1="50" y1="70" x2="50" y2="610" stroke="#303846"/>
+<text transform="translate(35,340.0) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle">Tríade</text>
+<rect x="50" y="70" width="3117" height="270" fill="#fffaf0" stroke="#8a93a0"/>
+<text transform="translate(64,205.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Você (no painel ou fora)</text>
+<rect x="50" y="340" width="3117" height="270" fill="#f4f9ff" stroke="#8a93a0"/>
+<text transform="translate(64,475.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Sistema (roda sozinho)</text>
+<rect x="20" y="650" width="3147" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="678.0">Provedores de IA</tspan></text>
+<rect x="20" y="732" width="3147" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="760.0">Comprador</tspan></text>
+<rect x="20" y="814" width="3147" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="842.0">Serviço de pagamento (fora do Tríade)</tspan></text>
+<polyline points="830,512.0 830,650" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m)"/>
+<circle cx="830" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2630,512.0 2630,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m)"/>
+<circle cx="2630" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="3057,788 3057,814" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m)"/>
+<circle cx="3057" cy="788" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2780,814 2780,223.0" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m)"/>
+<circle cx="2780" cy="814" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="248.0,205.0 358.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="402.0,205.0 467.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="380,183.0 380,84 1880,84 1880,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="593.0,205.0 680,205.0 680,453.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="680,497.0 680,527.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="702.0,475.0 767.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="893.0,475.0 958.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="980,453.0 980,242.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="917.0,205.0 830,205.0 830,438.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1002.0,475.0 1067.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1193.0,475.0 1280,475.0 1280,242.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1343.0,205.0 1408.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1430,183.0 1430,124 530,124 530,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1452.0,205.0 1517.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1643.0,205.0 1667.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1793.0,205.0 1817.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="1943.0,205.0 1967.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2093.0,205.0 2117.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2180,242.0 2180,475.0 2308.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2330,453.0 2330,205.0 2417.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2480,168.0 2480,108 2030,108 2030,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2352.0,475.0 2567.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2693.0,475.0 2730,475.0 2730,205.0 2762.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2798.0,205.0 2867.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="2993.0,205.0 3062.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a)"/>
+<circle cx="230" cy="205.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<path d="M380,183.0 L402.0,205.0 L380,227.0 L358.0,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="206.0">×</tspan></text>
+<rect x="467.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="473.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="197.2">Pedir o e-book:</tspan><tspan x="530" y="211.0">assunto e</tspan><tspan x="530" y="224.8">capítulos</tspan></text>
+<path d="M680,453.0 L702.0,475.0 L680,497.0 L658.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="476.0">×</tspan></text>
+<circle cx="680" cy="545.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="767.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="773.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="467.2">Escrever roteiro,</tspan><tspan x="830" y="481.0">capítulos e</tspan><tspan x="830" y="494.8">presentes</tspan></text>
+<path d="M980,453.0 L1002.0,475.0 L980,497.0 L958.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="476.0">×</tspan></text>
+<rect x="917.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="923.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="204.1">Ver o motivo e</tspan><tspan x="980" y="217.9">clicar Continue</tspan></text>
+<rect x="1067.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1073.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="474.1">Contar páginas e</tspan><tspan x="1130" y="487.9">marcar Ready</tspan></text>
+<rect x="1217.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1223.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1280" y="204.1">Baixar os PDFs e</tspan><tspan x="1280" y="217.9">ler</tspan></text>
+<path d="M1430,183.0 L1452.0,205.0 L1430,227.0 L1408.0,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1430" y="206.0">×</tspan></text>
+<rect x="1517.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1523.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1580" y="211.0">Aprovar para venda</tspan></text>
+<rect x="1667.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1673.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="204.1">Fill the product</tspan><tspan x="1730" y="217.9">from the e-book</tspan></text>
+<rect x="1817.0" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="1823.0" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1880" y="190.3">Criar a cobrança</tspan><tspan x="1880" y="204.1">fora (e subir os</tspan><tspan x="1880" y="217.9">PDFs, se ela</tspan><tspan x="1880" y="231.7">entrega)</tspan></text>
+<rect x="1967.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1973.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="204.1">Colar link, preço</tspan><tspan x="2030" y="217.9">e vendedor; salvar</tspan></text>
+<rect x="2117.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2123.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2180" y="197.2">Publish page (se a</tspan><tspan x="2180" y="211.0">página ainda não</tspan><tspan x="2180" y="224.8">está no ar)</tspan></text>
+<path d="M2330,453.0 L2352.0,475.0 L2330,497.0 L2308.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="476.0">×</tspan></text>
+<rect x="2417.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2423.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2480" y="204.1">Completar o que</tspan><tspan x="2480" y="217.9">falta</tspan></text>
+<rect x="2567.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="2573.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2630" y="467.2">Página do canal</tspan><tspan x="2630" y="481.0">vira página de</tspan><tspan x="2630" y="494.8">venda</tspan></text>
+<circle cx="2780" cy="205.0" r="18" fill="#fff" stroke="#a96400" stroke-width="1.5"/>
+<circle cx="2780" cy="205.0" r="14" fill="none" stroke="#a96400" stroke-width="1.2"/>
+<rect x="2771" y="199.0" width="18" height="12" fill="#fff" stroke="#a96400"/><path d="M2771,199.0 L2780,206.0 L2789,199.0" fill="none" stroke="#a96400"/>
+<rect x="2867.0" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="2873.0" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2930" y="190.3">Entregar o PDF (se</tspan><tspan x="2930" y="204.1">a cobrança não</tspan><tspan x="2930" y="217.9">entrega) e atender</tspan><tspan x="2930" y="231.7">desistência</tspan></text>
+<circle cx="3080" cy="205.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M1229.0,470 H1217.0 V536.8 H1229.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1226.0" y="483.6">Um e-book novo tira a página de venda do ar até ser aprovado. Ao</tspan><tspan x="1226.0" y="496.8">aprovar, um produto já completo volta na hora, com o texto antigo,</tspan><tspan x="1226.0" y="510.0">até usar Fill e salvar. Apagar um e-book não aprovado também apaga</tspan><tspan x="1226.0" y="523.2">o link de pagamento.</tspan></text>
+<path d="M2879.0,470 H2867.0 V523.6 H2879.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2876.0" y="483.6">O Tríade não recebe pagamento, não</tspan><tspan x="2876.0" y="496.8">entrega o arquivo e não registra a</tspan><tspan x="2876.0" y="510.0">venda.</tspan></text>
+<rect x="833.0" y="629.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="836" y="637.0">texto</tspan></text>
+<rect x="2633.0" y="711.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2636" y="719.0">página</tspan></text>
+<rect x="3060.0" y="793.7" width="28.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="3063" y="801.0">paga</tspan></text>
+<rect x="2783.0" y="793.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2786" y="801.0">avisa</tspan></text>
+<rect x="414.4" y="187.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="426.0" y="195.0">Sim</tspan></text>
+<rect x="784.2" y="70.4" width="91.5" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="77.7">Não: já tenho o</tspan><tspan x="830" y="90.3">arquivo</tspan></text>
+<rect x="688.5" y="505.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="700" y="513.0">Não</tspan></text>
+<rect x="714.5" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="726.0" y="465.0">Sim</tspan></text>
+<rect x="988.5" y="429.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1000" y="437.0">Não</tspan></text>
+<rect x="1014.5" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1026.0" y="465.0">Sim</tspan></text>
+<rect x="1072.8" y="116.7" width="114.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="124.0">Não: escrever outro</tspan></text>
+<rect x="1464.5" y="187.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1476.0" y="195.0">Sim</tspan></text>
+<rect x="2338.4" y="429.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2350" y="437.0">Não</tspan></text>
+<rect x="2364.4" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2376.0" y="465.0">Sim</tspan></text>
+<rect x="167.2" y="232.0" width="125.7" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="239.3">Quero vender no canal</tspan></text>
+<rect x="334.2" y="229.7" width="91.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="237.0">E-book pela IA?</tspan></text>
+<rect x="583.2" y="439.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="end" dominant-baseline="middle"><tspan x="666" y="447.0">Pode escrever?</tspan></text>
+<rect x="614.3" y="572.0" width="131.4" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="579.3">Recusado, com o motivo</tspan></text>
+<rect x="951.4" y="499.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="507.0">Terminou?</tspan></text>
+<rect x="1401.3" y="229.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1430" y="237.0">Está bom?</tspan></text>
+<rect x="2275.7" y="500.0" width="108.6" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="507.3">Produto completo e</tspan><tspan x="2330" y="519.9">canal conectado?</tspan></text>
+<rect x="2737.1" y="225.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2780" y="233.0">Aviso de venda</tspan></text>
+<rect x="3037.1" y="225.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="3080" y="233.0">Venda atendida</tspan></text>
+</svg>

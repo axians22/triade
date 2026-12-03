@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="p_defs" targetNamespace="http://triade.local/bpmn">
+<bpmn:collaboration id="p_collab">
+<bpmn:participant id="p_pool" name="Tríade" processRef="p_process"/>
+<bpmn:participant id="p_ai" name="Provedores de IA"/>
+<bpmn:participant id="p_fab" name="Fábrica de vídeo (MoneyPrinterTurbo)"/>
+<bpmn:participant id="p_yt" name="YouTube / Google"/>
+<bpmn:messageFlow id="p_msg0" sourceRef="p_theme" targetRef="p_ai" name="tema"/>
+<bpmn:messageFlow id="p_msg1" sourceRef="p_script" targetRef="p_ai" name="roteiro"/>
+<bpmn:messageFlow id="p_msg2" sourceRef="p_render" targetRef="p_fab" name="MP4"/>
+<bpmn:messageFlow id="p_msg3" sourceRef="p_up" targetRef="p_yt" name="upload"/>
+<bpmn:messageFlow id="p_msg4" sourceRef="p_pubm" targetRef="p_yt" name="publica"/>
+<bpmn:messageFlow id="p_msg5" sourceRef="p_yt" targetRef="p_vis" name="status"/>
+</bpmn:collaboration>
+<bpmn:process id="p_process" name="3. Produção de um vídeo" isExecutable="false">
+<bpmn:laneSet id="p_lanes">
+<bpmn:lane id="p_you" name="Você (no painel ou fora)"><bpmn:flowNodeRef>p_gen</bpmn:flowNodeRef><bpmn:flowNodeRef>p_hand</bpmn:flowNodeRef><bpmn:flowNodeRef>p_appr</bpmn:flowNodeRef><bpmn:flowNodeRef>p_g6</bpmn:flowNodeRef><bpmn:flowNodeRef>p_ed</bpmn:flowNodeRef><bpmn:flowNodeRef>p_watch</bpmn:flowNodeRef><bpmn:flowNodeRef>p_g3</bpmn:flowNodeRef><bpmn:flowNodeRef>p_ep</bpmn:flowNodeRef><bpmn:flowNodeRef>p_pubm</bpmn:flowNodeRef><bpmn:flowNodeRef>p_retry</bpmn:flowNodeRef><bpmn:flowNodeRef>p_g4</bpmn:flowNodeRef><bpmn:flowNodeRef>p_er</bpmn:flowNodeRef><bpmn:flowNodeRef>p_ec</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="p_sys" name="Sistema (roda sozinho)"><bpmn:flowNodeRef>p_t</bpmn:flowNodeRef><bpmn:flowNodeRef>p_chk</bpmn:flowNodeRef><bpmn:flowNodeRef>p_g1</bpmn:flowNodeRef><bpmn:flowNodeRef>p_e0</bpmn:flowNodeRef><bpmn:flowNodeRef>p_theme</bpmn:flowNodeRef><bpmn:flowNodeRef>p_eth</bpmn:flowNodeRef><bpmn:flowNodeRef>p_g2</bpmn:flowNodeRef><bpmn:flowNodeRef>p_q</bpmn:flowNodeRef><bpmn:flowNodeRef>p_script</bpmn:flowNodeRef><bpmn:flowNodeRef>p_render</bpmn:flowNodeRef><bpmn:flowNodeRef>p_cap</bpmn:flowNodeRef><bpmn:flowNodeRef>p_wait</bpmn:flowNodeRef><bpmn:flowNodeRef>p_up</bpmn:flowNodeRef><bpmn:flowNodeRef>p_vis</bpmn:flowNodeRef><bpmn:flowNodeRef>p_show</bpmn:flowNodeRef><bpmn:flowNodeRef>p_eok</bpmn:flowNodeRef><bpmn:flowNodeRef>p_x0</bpmn:flowNodeRef><bpmn:flowNodeRef>p_x1</bpmn:flowNodeRef><bpmn:flowNodeRef>p_x2</bpmn:flowNodeRef><bpmn:flowNodeRef>p_x3</bpmn:flowNodeRef><bpmn:flowNodeRef>p_x4</bpmn:flowNodeRef><bpmn:flowNodeRef>p_fail</bpmn:flowNodeRef></bpmn:lane>
+</bpmn:laneSet>
+<bpmn:startEvent id="p_gen" name="Generate new video"><bpmn:outgoing>p_f1</bpmn:outgoing></bpmn:startEvent>
+<bpmn:startEvent id="p_hand" name="Escrever o tema à mão"><bpmn:outgoing>p_f12</bpmn:outgoing></bpmn:startEvent>
+<bpmn:startEvent id="p_t" name="A cada 10 min (modos Suggest e Auto)"><bpmn:outgoing>p_f0</bpmn:outgoing><bpmn:timerEventDefinition id="p_t_def"/></bpmn:startEvent>
+<bpmn:serviceTask id="p_chk" name="Checar o canal (na passada, também o ritmo)"><bpmn:incoming>p_f0</bpmn:incoming><bpmn:incoming>p_f1</bpmn:incoming><bpmn:outgoing>p_f2</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="p_g1" name="Liberado?"><bpmn:incoming>p_f2</bpmn:incoming><bpmn:outgoing>p_f3</bpmn:outgoing><bpmn:outgoing>p_f4</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="p_e0" name="Não gera: espera ou mostra o motivo"><bpmn:incoming>p_f3</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="p_theme" name="Pegar o melhor outlier e escrever o tema"><bpmn:incoming>p_f4</bpmn:incoming><bpmn:outgoing>p_f5</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:endEvent id="p_eth" name="Sem tema: tenta depois ou mostra o erro"><bpmn:incoming>p_f6</bpmn:incoming></bpmn:endEvent>
+<bpmn:exclusiveGateway id="p_g2" name="Veio da passada em modo Suggest?"><bpmn:incoming>p_f5</bpmn:incoming><bpmn:outgoing>p_f7</bpmn:outgoing><bpmn:outgoing>p_f8</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="p_appr" name="Avaliar o tema sugerido"><bpmn:incoming>p_f7</bpmn:incoming><bpmn:outgoing>p_f9</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="p_g6" name=""><bpmn:incoming>p_f9</bpmn:incoming><bpmn:outgoing>p_f10</bpmn:outgoing><bpmn:outgoing>p_f11</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="p_ed" name="Dismiss: tema dispensado"><bpmn:incoming>p_f10</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="p_q" name="Pôr o vídeo na fila"><bpmn:incoming>p_f8</bpmn:incoming><bpmn:incoming>p_f11</bpmn:incoming><bpmn:incoming>p_f12</bpmn:incoming><bpmn:outgoing>p_f13</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="p_script" name="Escrever o roteiro"><bpmn:incoming>p_f13</bpmn:incoming><bpmn:outgoing>p_f14</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="p_render" name="Narrar e montar o MP4"><bpmn:incoming>p_f14</bpmn:incoming><bpmn:outgoing>p_f15</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="p_cap" name="Há cota de envio hoje?"><bpmn:incoming>p_f15</bpmn:incoming><bpmn:incoming>p_f17</bpmn:incoming><bpmn:outgoing>p_f16</bpmn:outgoing><bpmn:outgoing>p_f19</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:intermediateCatchEvent id="p_wait" name=""><bpmn:incoming>p_f16</bpmn:incoming><bpmn:incoming>p_f18</bpmn:incoming><bpmn:outgoing>p_f17</bpmn:outgoing><bpmn:timerEventDefinition id="p_wait_def"/></bpmn:intermediateCatchEvent>
+<bpmn:serviceTask id="p_up" name="Enviar ao YouTube como privado"><bpmn:incoming>p_f19</bpmn:incoming><bpmn:outgoing>p_f20</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:manualTask id="p_watch" name="Assistir no YouTube"><bpmn:incoming>p_f20</bpmn:incoming><bpmn:outgoing>p_f21</bpmn:outgoing></bpmn:manualTask>
+<bpmn:exclusiveGateway id="p_g3" name="Publicar?"><bpmn:incoming>p_f21</bpmn:incoming><bpmn:outgoing>p_f22</bpmn:outgoing><bpmn:outgoing>p_f23</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="p_ep" name="Fica privado"><bpmn:incoming>p_f22</bpmn:incoming></bpmn:endEvent>
+<bpmn:manualTask id="p_pubm" name="Tornar público no YouTube Studio"><bpmn:incoming>p_f23</bpmn:incoming><bpmn:outgoing>p_f24</bpmn:outgoing></bpmn:manualTask>
+<bpmn:serviceTask id="p_vis" name="A cada 30 min: ver o que está público"><bpmn:incoming>p_f24</bpmn:incoming><bpmn:outgoing>p_f25</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="p_show" name="Mostrar na página pública (se publicada)"><bpmn:incoming>p_f25</bpmn:incoming><bpmn:outgoing>p_f26</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:endEvent id="p_eok" name="Vídeo no ar"><bpmn:incoming>p_f26</bpmn:incoming></bpmn:endEvent>
+<bpmn:boundaryEvent id="p_x0" name="" attachedToRef="p_theme"><bpmn:outgoing>p_f6</bpmn:outgoing><bpmn:errorEventDefinition id="p_x0_def"/></bpmn:boundaryEvent>
+<bpmn:boundaryEvent id="p_x1" name="" attachedToRef="p_script"><bpmn:outgoing>p_f27</bpmn:outgoing><bpmn:errorEventDefinition id="p_x1_def"/></bpmn:boundaryEvent>
+<bpmn:boundaryEvent id="p_x2" name="" attachedToRef="p_render"><bpmn:outgoing>p_f28</bpmn:outgoing><bpmn:errorEventDefinition id="p_x2_def"/></bpmn:boundaryEvent>
+<bpmn:boundaryEvent id="p_x3" name="" attachedToRef="p_up"><bpmn:outgoing>p_f29</bpmn:outgoing><bpmn:errorEventDefinition id="p_x3_def"/></bpmn:boundaryEvent>
+<bpmn:boundaryEvent id="p_x4" name="" attachedToRef="p_up"><bpmn:outgoing>p_f18</bpmn:outgoing><bpmn:errorEventDefinition id="p_x4_def"/></bpmn:boundaryEvent>
+<bpmn:serviceTask id="p_fail" name="Marcar o vídeo como Failed"><bpmn:incoming>p_f27</bpmn:incoming><bpmn:incoming>p_f28</bpmn:incoming><bpmn:incoming>p_f29</bpmn:incoming><bpmn:outgoing>p_f30</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:userTask id="p_retry" name="Ver o erro no vídeo"><bpmn:incoming>p_f30</bpmn:incoming><bpmn:outgoing>p_f31</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="p_g4" name="Retry?"><bpmn:incoming>p_f31</bpmn:incoming><bpmn:outgoing>p_f32</bpmn:outgoing><bpmn:outgoing>p_f33</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="p_er" name="O passo que falhou volta à fila (roteiro, montagem ou envio)"><bpmn:incoming>p_f32</bpmn:incoming></bpmn:endEvent>
+<bpmn:endEvent id="p_ec" name="Fica Failed ou é cancelado"><bpmn:incoming>p_f33</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="p_f0" sourceRef="p_t" targetRef="p_chk" name=""/>
+<bpmn:sequenceFlow id="p_f1" sourceRef="p_gen" targetRef="p_chk" name=""/>
+<bpmn:sequenceFlow id="p_f2" sourceRef="p_chk" targetRef="p_g1" name=""/>
+<bpmn:sequenceFlow id="p_f3" sourceRef="p_g1" targetRef="p_e0" name="Não"/>
+<bpmn:sequenceFlow id="p_f4" sourceRef="p_g1" targetRef="p_theme" name="Sim"/>
+<bpmn:sequenceFlow id="p_f5" sourceRef="p_theme" targetRef="p_g2" name=""/>
+<bpmn:sequenceFlow id="p_f6" sourceRef="p_x0" targetRef="p_eth" name=""/>
+<bpmn:sequenceFlow id="p_f7" sourceRef="p_g2" targetRef="p_appr" name="Sim"/>
+<bpmn:sequenceFlow id="p_f8" sourceRef="p_g2" targetRef="p_q" name="Não"/>
+<bpmn:sequenceFlow id="p_f9" sourceRef="p_appr" targetRef="p_g6" name=""/>
+<bpmn:sequenceFlow id="p_f10" sourceRef="p_g6" targetRef="p_ed" name="Não"/>
+<bpmn:sequenceFlow id="p_f11" sourceRef="p_g6" targetRef="p_q" name="Make this video"/>
+<bpmn:sequenceFlow id="p_f12" sourceRef="p_hand" targetRef="p_q" name=""/>
+<bpmn:sequenceFlow id="p_f13" sourceRef="p_q" targetRef="p_script" name=""/>
+<bpmn:sequenceFlow id="p_f14" sourceRef="p_script" targetRef="p_render" name=""/>
+<bpmn:sequenceFlow id="p_f15" sourceRef="p_render" targetRef="p_cap" name=""/>
+<bpmn:sequenceFlow id="p_f16" sourceRef="p_cap" targetRef="p_wait" name="Não"/>
+<bpmn:sequenceFlow id="p_f17" sourceRef="p_wait" targetRef="p_cap" name="meia-noite (Pacífico)"/>
+<bpmn:sequenceFlow id="p_f18" sourceRef="p_x4" targetRef="p_wait" name="YouTube recusa por cota"/>
+<bpmn:sequenceFlow id="p_f19" sourceRef="p_cap" targetRef="p_up" name="Sim"/>
+<bpmn:sequenceFlow id="p_f20" sourceRef="p_up" targetRef="p_watch" name=""/>
+<bpmn:sequenceFlow id="p_f21" sourceRef="p_watch" targetRef="p_g3" name=""/>
+<bpmn:sequenceFlow id="p_f22" sourceRef="p_g3" targetRef="p_ep" name="Não"/>
+<bpmn:sequenceFlow id="p_f23" sourceRef="p_g3" targetRef="p_pubm" name="Sim"/>
+<bpmn:sequenceFlow id="p_f24" sourceRef="p_pubm" targetRef="p_vis" name=""/>
+<bpmn:sequenceFlow id="p_f25" sourceRef="p_vis" targetRef="p_show" name=""/>
+<bpmn:sequenceFlow id="p_f26" sourceRef="p_show" targetRef="p_eok" name=""/>
+<bpmn:sequenceFlow id="p_f27" sourceRef="p_x1" targetRef="p_fail" name=""/>
+<bpmn:sequenceFlow id="p_f28" sourceRef="p_x2" targetRef="p_fail" name=""/>
+<bpmn:sequenceFlow id="p_f29" sourceRef="p_x3" targetRef="p_fail" name=""/>
+<bpmn:sequenceFlow id="p_f30" sourceRef="p_fail" targetRef="p_retry" name=""/>
+<bpmn:sequenceFlow id="p_f31" sourceRef="p_retry" targetRef="p_g4" name=""/>
+<bpmn:sequenceFlow id="p_f32" sourceRef="p_g4" targetRef="p_er" name="Sim"/>
+<bpmn:sequenceFlow id="p_f33" sourceRef="p_g4" targetRef="p_ec" name="Não"/>
+<bpmn:textAnnotation id="p_n1"><bpmn:text>O tema escrito à mão entra direto na fila: sem ritmo e sem outlier.</bpmn:text></bpmn:textAnnotation>
+<bpmn:textAnnotation id="p_n2"><bpmn:text>Esperando a cota, o vídeo fica Uploading: não dá para cancelar e segura o próximo tema do canal.</bpmn:text></bpmn:textAnnotation>
+<bpmn:textAnnotation id="p_n3"><bpmn:text>Com o acesso ao canal vencido, nada novo aparece como público até reconectar.</bpmn:text></bpmn:textAnnotation>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="p_diagram"><bpmndi:BPMNPlane id="p_plane" bpmnElement="p_collab">
+<bpmndi:BPMNShape id="p_pool_di" bpmnElement="p_pool" isHorizontal="true"><dc:Bounds x="20" y="70" width="2678" height="600"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_you_di" bpmnElement="p_you" isHorizontal="true"><dc:Bounds x="50" y="70" width="2648" height="280"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_sys_di" bpmnElement="p_sys" isHorizontal="true"><dc:Bounds x="50" y="350" width="2648" height="320"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_ai_di" bpmnElement="p_ai" isHorizontal="true"><dc:Bounds x="20" y="710" width="2678" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_fab_di" bpmnElement="p_fab" isHorizontal="true"><dc:Bounds x="20" y="792" width="2678" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_yt_di" bpmnElement="p_yt" isHorizontal="true"><dc:Bounds x="20" y="874" width="2678" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_gen_di" bpmnElement="p_gen"><dc:Bounds x="212" y="117" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_hand_di" bpmnElement="p_hand"><dc:Bounds x="212" y="237" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_t_di" bpmnElement="p_t"><dc:Bounds x="212" y="492" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_chk_di" bpmnElement="p_chk"><dc:Bounds x="317" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_g1_di" bpmnElement="p_g1" isMarkerVisible="true"><dc:Bounds x="508" y="488" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_e0_di" bpmnElement="p_e0"><dc:Bounds x="512" y="577" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_theme_di" bpmnElement="p_theme"><dc:Bounds x="617" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_eth_di" bpmnElement="p_eth"><dc:Bounds x="827" y="592" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_g2_di" bpmnElement="p_g2" isMarkerVisible="true"><dc:Bounds x="808" y="488" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_appr_di" bpmnElement="p_appr"><dc:Bounds x="767" y="173" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_g6_di" bpmnElement="p_g6" isMarkerVisible="true"><dc:Bounds x="958" y="188" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_ed_di" bpmnElement="p_ed"><dc:Bounds x="962" y="112" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_q_di" bpmnElement="p_q"><dc:Bounds x="1067" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_script_di" bpmnElement="p_script"><dc:Bounds x="1217" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_render_di" bpmnElement="p_render"><dc:Bounds x="1367" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_cap_di" bpmnElement="p_cap" isMarkerVisible="true"><dc:Bounds x="1558" y="488" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_wait_di" bpmnElement="p_wait"><dc:Bounds x="1562" y="392" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_up_di" bpmnElement="p_up"><dc:Bounds x="1667" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_watch_di" bpmnElement="p_watch"><dc:Bounds x="1817" y="138" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_g3_di" bpmnElement="p_g3" isMarkerVisible="true"><dc:Bounds x="2008" y="153" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_ep_di" bpmnElement="p_ep"><dc:Bounds x="2012" y="87" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_pubm_di" bpmnElement="p_pubm"><dc:Bounds x="2117" y="138" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_vis_di" bpmnElement="p_vis"><dc:Bounds x="2267" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_show_di" bpmnElement="p_show"><dc:Bounds x="2417" y="473" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_eok_di" bpmnElement="p_eok"><dc:Bounds x="2612" y="492" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_x0_di" bpmnElement="p_x0"><dc:Bounds x="695" y="532" width="30" height="30"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_x1_di" bpmnElement="p_x1"><dc:Bounds x="1295" y="532" width="30" height="30"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_x2_di" bpmnElement="p_x2"><dc:Bounds x="1445" y="532" width="30" height="30"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_x3_di" bpmnElement="p_x3"><dc:Bounds x="1745" y="532" width="30" height="30"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_x4_di" bpmnElement="p_x4"><dc:Bounds x="1745" y="458" width="30" height="30"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_fail_di" bpmnElement="p_fail"><dc:Bounds x="1967" y="588" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_retry_di" bpmnElement="p_retry"><dc:Bounds x="1967" y="248" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_g4_di" bpmnElement="p_g4" isMarkerVisible="true"><dc:Bounds x="1708" y="263" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_er_di" bpmnElement="p_er"><dc:Bounds x="1457" y="267" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_ec_di" bpmnElement="p_ec"><dc:Bounds x="1712" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_n1_di" bpmnElement="p_n1"><dc:Bounds x="347" y="372" width="240" height="40"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_n2_di" bpmnElement="p_n2"><dc:Bounds x="2057" y="362" width="250" height="54"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="p_n3_di" bpmnElement="p_n3"><dc:Bounds x="2267" y="580" width="260" height="40"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="p_f0_di" bpmnElement="p_f0"><di:waypoint x="248" y="510"/><di:waypoint x="317" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f1_di" bpmnElement="p_f1"><di:waypoint x="248" y="135"/><di:waypoint x="380" y="135"/><di:waypoint x="380" y="473"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f2_di" bpmnElement="p_f2"><di:waypoint x="443" y="510"/><di:waypoint x="508" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f3_di" bpmnElement="p_f3"><di:waypoint x="530" y="532"/><di:waypoint x="530" y="577"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f4_di" bpmnElement="p_f4"><di:waypoint x="552" y="510"/><di:waypoint x="617" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f5_di" bpmnElement="p_f5"><di:waypoint x="743" y="510"/><di:waypoint x="808" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f6_di" bpmnElement="p_f6"><di:waypoint x="710" y="562"/><di:waypoint x="710" y="610"/><di:waypoint x="827" y="610"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f7_di" bpmnElement="p_f7"><di:waypoint x="830" y="488"/><di:waypoint x="830" y="247"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f8_di" bpmnElement="p_f8"><di:waypoint x="852" y="510"/><di:waypoint x="1067" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f9_di" bpmnElement="p_f9"><di:waypoint x="893" y="210"/><di:waypoint x="958" y="210"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f10_di" bpmnElement="p_f10"><di:waypoint x="980" y="188"/><di:waypoint x="980" y="148"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f11_di" bpmnElement="p_f11"><di:waypoint x="1002" y="210"/><di:waypoint x="1130" y="210"/><di:waypoint x="1130" y="473"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f12_di" bpmnElement="p_f12"><di:waypoint x="230" y="273"/><di:waypoint x="230" y="330"/><di:waypoint x="1130" y="330"/><di:waypoint x="1130" y="473"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f13_di" bpmnElement="p_f13"><di:waypoint x="1193" y="510"/><di:waypoint x="1217" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f14_di" bpmnElement="p_f14"><di:waypoint x="1343" y="510"/><di:waypoint x="1367" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f15_di" bpmnElement="p_f15"><di:waypoint x="1493" y="510"/><di:waypoint x="1558" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f16_di" bpmnElement="p_f16"><di:waypoint x="1580" y="488"/><di:waypoint x="1580" y="428"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f17_di" bpmnElement="p_f17"><di:waypoint x="1562" y="410"/><di:waypoint x="1530" y="410"/><di:waypoint x="1530" y="510"/><di:waypoint x="1558" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f18_di" bpmnElement="p_f18"><di:waypoint x="1760" y="458"/><di:waypoint x="1760" y="410"/><di:waypoint x="1598" y="410"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f19_di" bpmnElement="p_f19"><di:waypoint x="1602" y="510"/><di:waypoint x="1667" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f20_di" bpmnElement="p_f20"><di:waypoint x="1793" y="510"/><di:waypoint x="1880" y="510"/><di:waypoint x="1880" y="212"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f21_di" bpmnElement="p_f21"><di:waypoint x="1943" y="175"/><di:waypoint x="2008" y="175"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f22_di" bpmnElement="p_f22"><di:waypoint x="2030" y="153"/><di:waypoint x="2030" y="123"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f23_di" bpmnElement="p_f23"><di:waypoint x="2052" y="175"/><di:waypoint x="2117" y="175"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f24_di" bpmnElement="p_f24"><di:waypoint x="2243" y="175"/><di:waypoint x="2330" y="175"/><di:waypoint x="2330" y="473"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f25_di" bpmnElement="p_f25"><di:waypoint x="2393" y="510"/><di:waypoint x="2417" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f26_di" bpmnElement="p_f26"><di:waypoint x="2543" y="510"/><di:waypoint x="2612" y="510"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f27_di" bpmnElement="p_f27"><di:waypoint x="1310" y="562"/><di:waypoint x="1310" y="625"/><di:waypoint x="1967" y="625"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f28_di" bpmnElement="p_f28"><di:waypoint x="1460" y="562"/><di:waypoint x="1460" y="625"/><di:waypoint x="1967" y="625"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f29_di" bpmnElement="p_f29"><di:waypoint x="1760" y="562"/><di:waypoint x="1760" y="625"/><di:waypoint x="1967" y="625"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f30_di" bpmnElement="p_f30"><di:waypoint x="2030" y="588"/><di:waypoint x="2030" y="322"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f31_di" bpmnElement="p_f31"><di:waypoint x="1967" y="285"/><di:waypoint x="1752" y="285"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f32_di" bpmnElement="p_f32"><di:waypoint x="1708" y="285"/><di:waypoint x="1493" y="285"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_f33_di" bpmnElement="p_f33"><di:waypoint x="1730" y="263"/><di:waypoint x="1730" y="223"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_msg0_di" bpmnElement="p_msg0"><di:waypoint x="645" y="547"/><di:waypoint x="645" y="710"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_msg1_di" bpmnElement="p_msg1"><di:waypoint x="1245" y="547"/><di:waypoint x="1245" y="710"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_msg2_di" bpmnElement="p_msg2"><di:waypoint x="1395" y="547"/><di:waypoint x="1395" y="792"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_msg3_di" bpmnElement="p_msg3"><di:waypoint x="1695" y="547"/><di:waypoint x="1695" y="874"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_msg4_di" bpmnElement="p_msg4"><di:waypoint x="2180" y="212"/><di:waypoint x="2180" y="874"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="p_msg5_di" bpmnElement="p_msg5"><di:waypoint x="2330" y="874"/><di:waypoint x="2330" y="547"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

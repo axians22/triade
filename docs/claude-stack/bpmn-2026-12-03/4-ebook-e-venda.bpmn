@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="e_defs" targetNamespace="http://triade.local/bpmn">
+<bpmn:collaboration id="e_collab">
+<bpmn:participant id="e_pool" name="Tríade" processRef="e_process"/>
+<bpmn:participant id="e_ai" name="Provedores de IA"/>
+<bpmn:participant id="e_buy" name="Comprador"/>
+<bpmn:participant id="e_pay" name="Serviço de pagamento (fora do Tríade)"/>
+<bpmn:messageFlow id="e_msg0" sourceRef="e_wr" targetRef="e_ai" name="texto"/>
+<bpmn:messageFlow id="e_msg1" sourceRef="e_live" targetRef="e_buy" name="página"/>
+<bpmn:messageFlow id="e_msg2" sourceRef="e_buy" targetRef="e_pay" name="paga"/>
+<bpmn:messageFlow id="e_msg3" sourceRef="e_pay" targetRef="e_sold" name="avisa"/>
+</bpmn:collaboration>
+<bpmn:process id="e_process" name="4. E-book e venda" isExecutable="false">
+<bpmn:laneSet id="e_lanes">
+<bpmn:lane id="e_you" name="Você (no painel ou fora)"><bpmn:flowNodeRef>e_s</bpmn:flowNodeRef><bpmn:flowNodeRef>e_gq</bpmn:flowNodeRef><bpmn:flowNodeRef>e_ask</bpmn:flowNodeRef><bpmn:flowNodeRef>e_cont</bpmn:flowNodeRef><bpmn:flowNodeRef>e_read</bpmn:flowNodeRef><bpmn:flowNodeRef>e_g3</bpmn:flowNodeRef><bpmn:flowNodeRef>e_appr</bpmn:flowNodeRef><bpmn:flowNodeRef>e_fill</bpmn:flowNodeRef><bpmn:flowNodeRef>e_payl</bpmn:flowNodeRef><bpmn:flowNodeRef>e_save</bpmn:flowNodeRef><bpmn:flowNodeRef>e_pubp</bpmn:flowNodeRef><bpmn:flowNodeRef>e_fix</bpmn:flowNodeRef><bpmn:flowNodeRef>e_sold</bpmn:flowNodeRef><bpmn:flowNodeRef>e_deliv</bpmn:flowNodeRef><bpmn:flowNodeRef>e_e1</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="e_sys" name="Sistema (roda sozinho)"><bpmn:flowNodeRef>e_g1</bpmn:flowNodeRef><bpmn:flowNodeRef>e_e0</bpmn:flowNodeRef><bpmn:flowNodeRef>e_wr</bpmn:flowNodeRef><bpmn:flowNodeRef>e_g2</bpmn:flowNodeRef><bpmn:flowNodeRef>e_pdf</bpmn:flowNodeRef><bpmn:flowNodeRef>e_g4</bpmn:flowNodeRef><bpmn:flowNodeRef>e_live</bpmn:flowNodeRef></bpmn:lane>
+</bpmn:laneSet>
+<bpmn:startEvent id="e_s" name="Quero vender no canal"><bpmn:outgoing>e_f0</bpmn:outgoing></bpmn:startEvent>
+<bpmn:exclusiveGateway id="e_gq" name="E-book pela IA?"><bpmn:incoming>e_f0</bpmn:incoming><bpmn:outgoing>e_f1</bpmn:outgoing><bpmn:outgoing>e_f2</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="e_ask" name="Pedir o e-book: assunto e capítulos"><bpmn:incoming>e_f1</bpmn:incoming><bpmn:incoming>e_f12</bpmn:incoming><bpmn:outgoing>e_f3</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="e_g1" name="Pode escrever?"><bpmn:incoming>e_f3</bpmn:incoming><bpmn:outgoing>e_f4</bpmn:outgoing><bpmn:outgoing>e_f5</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="e_e0" name="Recusado, com o motivo"><bpmn:incoming>e_f4</bpmn:incoming></bpmn:endEvent>
+<bpmn:serviceTask id="e_wr" name="Escrever roteiro, capítulos e presentes"><bpmn:incoming>e_f5</bpmn:incoming><bpmn:incoming>e_f8</bpmn:incoming><bpmn:outgoing>e_f6</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="e_g2" name="Terminou?"><bpmn:incoming>e_f6</bpmn:incoming><bpmn:outgoing>e_f7</bpmn:outgoing><bpmn:outgoing>e_f9</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="e_cont" name="Ver o motivo e clicar Continue"><bpmn:incoming>e_f7</bpmn:incoming><bpmn:outgoing>e_f8</bpmn:outgoing></bpmn:userTask>
+<bpmn:serviceTask id="e_pdf" name="Contar páginas e marcar Ready"><bpmn:incoming>e_f9</bpmn:incoming><bpmn:outgoing>e_f10</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:userTask id="e_read" name="Baixar os PDFs e ler"><bpmn:incoming>e_f10</bpmn:incoming><bpmn:outgoing>e_f11</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="e_g3" name="Está bom?"><bpmn:incoming>e_f11</bpmn:incoming><bpmn:outgoing>e_f12</bpmn:outgoing><bpmn:outgoing>e_f13</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="e_appr" name="Aprovar para venda"><bpmn:incoming>e_f13</bpmn:incoming><bpmn:outgoing>e_f14</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="e_fill" name="Fill the product from the e-book"><bpmn:incoming>e_f14</bpmn:incoming><bpmn:outgoing>e_f15</bpmn:outgoing></bpmn:userTask>
+<bpmn:manualTask id="e_payl" name="Criar a cobrança fora (e subir os PDFs, se ela entrega)"><bpmn:incoming>e_f2</bpmn:incoming><bpmn:incoming>e_f15</bpmn:incoming><bpmn:outgoing>e_f16</bpmn:outgoing></bpmn:manualTask>
+<bpmn:userTask id="e_save" name="Colar link, preço e vendedor; salvar"><bpmn:incoming>e_f16</bpmn:incoming><bpmn:incoming>e_f20</bpmn:incoming><bpmn:outgoing>e_f17</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="e_pubp" name="Publish page (se a página ainda não está no ar)"><bpmn:incoming>e_f17</bpmn:incoming><bpmn:outgoing>e_f18</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="e_g4" name="Produto completo e canal conectado?"><bpmn:incoming>e_f18</bpmn:incoming><bpmn:outgoing>e_f19</bpmn:outgoing><bpmn:outgoing>e_f21</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="e_fix" name="Completar o que falta"><bpmn:incoming>e_f19</bpmn:incoming><bpmn:outgoing>e_f20</bpmn:outgoing></bpmn:userTask>
+<bpmn:serviceTask id="e_live" name="Página do canal vira página de venda"><bpmn:incoming>e_f21</bpmn:incoming><bpmn:outgoing>e_f22</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:intermediateCatchEvent id="e_sold" name="Aviso de venda"><bpmn:incoming>e_f22</bpmn:incoming><bpmn:outgoing>e_f23</bpmn:outgoing><bpmn:messageEventDefinition id="e_sold_def"/></bpmn:intermediateCatchEvent>
+<bpmn:manualTask id="e_deliv" name="Entregar o PDF (se a cobrança não entrega) e atender desistência"><bpmn:incoming>e_f23</bpmn:incoming><bpmn:outgoing>e_f24</bpmn:outgoing></bpmn:manualTask>
+<bpmn:endEvent id="e_e1" name="Venda atendida"><bpmn:incoming>e_f24</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="e_f0" sourceRef="e_s" targetRef="e_gq" name=""/>
+<bpmn:sequenceFlow id="e_f1" sourceRef="e_gq" targetRef="e_ask" name="Sim"/>
+<bpmn:sequenceFlow id="e_f2" sourceRef="e_gq" targetRef="e_payl" name="Não: já tenho o arquivo"/>
+<bpmn:sequenceFlow id="e_f3" sourceRef="e_ask" targetRef="e_g1" name=""/>
+<bpmn:sequenceFlow id="e_f4" sourceRef="e_g1" targetRef="e_e0" name="Não"/>
+<bpmn:sequenceFlow id="e_f5" sourceRef="e_g1" targetRef="e_wr" name="Sim"/>
+<bpmn:sequenceFlow id="e_f6" sourceRef="e_wr" targetRef="e_g2" name=""/>
+<bpmn:sequenceFlow id="e_f7" sourceRef="e_g2" targetRef="e_cont" name="Não"/>
+<bpmn:sequenceFlow id="e_f8" sourceRef="e_cont" targetRef="e_wr" name=""/>
+<bpmn:sequenceFlow id="e_f9" sourceRef="e_g2" targetRef="e_pdf" name="Sim"/>
+<bpmn:sequenceFlow id="e_f10" sourceRef="e_pdf" targetRef="e_read" name=""/>
+<bpmn:sequenceFlow id="e_f11" sourceRef="e_read" targetRef="e_g3" name=""/>
+<bpmn:sequenceFlow id="e_f12" sourceRef="e_g3" targetRef="e_ask" name="Não: escrever outro"/>
+<bpmn:sequenceFlow id="e_f13" sourceRef="e_g3" targetRef="e_appr" name="Sim"/>
+<bpmn:sequenceFlow id="e_f14" sourceRef="e_appr" targetRef="e_fill" name=""/>
+<bpmn:sequenceFlow id="e_f15" sourceRef="e_fill" targetRef="e_payl" name=""/>
+<bpmn:sequenceFlow id="e_f16" sourceRef="e_payl" targetRef="e_save" name=""/>
+<bpmn:sequenceFlow id="e_f17" sourceRef="e_save" targetRef="e_pubp" name=""/>
+<bpmn:sequenceFlow id="e_f18" sourceRef="e_pubp" targetRef="e_g4" name=""/>
+<bpmn:sequenceFlow id="e_f19" sourceRef="e_g4" targetRef="e_fix" name="Não"/>
+<bpmn:sequenceFlow id="e_f20" sourceRef="e_fix" targetRef="e_save" name=""/>
+<bpmn:sequenceFlow id="e_f21" sourceRef="e_g4" targetRef="e_live" name="Sim"/>
+<bpmn:sequenceFlow id="e_f22" sourceRef="e_live" targetRef="e_sold" name=""/>
+<bpmn:sequenceFlow id="e_f23" sourceRef="e_sold" targetRef="e_deliv" name=""/>
+<bpmn:sequenceFlow id="e_f24" sourceRef="e_deliv" targetRef="e_e1" name=""/>
+<bpmn:textAnnotation id="e_n1"><bpmn:text>Um e-book novo tira a página de venda do ar até ser aprovado. Ao aprovar, um produto já completo volta na hora, com o texto antigo, até usar Fill e salvar. Apagar um e-book não aprovado também apaga o link de pagamento.</bpmn:text></bpmn:textAnnotation>
+<bpmn:textAnnotation id="e_n2"><bpmn:text>O Tríade não recebe pagamento, não entrega o arquivo e não registra a venda.</bpmn:text></bpmn:textAnnotation>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="e_diagram"><bpmndi:BPMNPlane id="e_plane" bpmnElement="e_collab">
+<bpmndi:BPMNShape id="e_pool_di" bpmnElement="e_pool" isHorizontal="true"><dc:Bounds x="20" y="70" width="3147" height="540"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_you_di" bpmnElement="e_you" isHorizontal="true"><dc:Bounds x="50" y="70" width="3117" height="270"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_sys_di" bpmnElement="e_sys" isHorizontal="true"><dc:Bounds x="50" y="340" width="3117" height="270"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_ai_di" bpmnElement="e_ai" isHorizontal="true"><dc:Bounds x="20" y="650" width="3147" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_buy_di" bpmnElement="e_buy" isHorizontal="true"><dc:Bounds x="20" y="732" width="3147" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_pay_di" bpmnElement="e_pay" isHorizontal="true"><dc:Bounds x="20" y="814" width="3147" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_s_di" bpmnElement="e_s"><dc:Bounds x="212" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_gq_di" bpmnElement="e_gq" isMarkerVisible="true"><dc:Bounds x="358" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_ask_di" bpmnElement="e_ask"><dc:Bounds x="467" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_g1_di" bpmnElement="e_g1" isMarkerVisible="true"><dc:Bounds x="658" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_e0_di" bpmnElement="e_e0"><dc:Bounds x="662" y="527" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_wr_di" bpmnElement="e_wr"><dc:Bounds x="767" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_g2_di" bpmnElement="e_g2" isMarkerVisible="true"><dc:Bounds x="958" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_cont_di" bpmnElement="e_cont"><dc:Bounds x="917" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_pdf_di" bpmnElement="e_pdf"><dc:Bounds x="1067" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_read_di" bpmnElement="e_read"><dc:Bounds x="1217" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_g3_di" bpmnElement="e_g3" isMarkerVisible="true"><dc:Bounds x="1408" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_appr_di" bpmnElement="e_appr"><dc:Bounds x="1517" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_fill_di" bpmnElement="e_fill"><dc:Bounds x="1667" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_payl_di" bpmnElement="e_payl"><dc:Bounds x="1817" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_save_di" bpmnElement="e_save"><dc:Bounds x="1967" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_pubp_di" bpmnElement="e_pubp"><dc:Bounds x="2117" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_g4_di" bpmnElement="e_g4" isMarkerVisible="true"><dc:Bounds x="2308" y="453" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_fix_di" bpmnElement="e_fix"><dc:Bounds x="2417" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_live_di" bpmnElement="e_live"><dc:Bounds x="2567" y="438" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_sold_di" bpmnElement="e_sold"><dc:Bounds x="2762" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_deliv_di" bpmnElement="e_deliv"><dc:Bounds x="2867" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_e1_di" bpmnElement="e_e1"><dc:Bounds x="3062" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_n1_di" bpmnElement="e_n1"><dc:Bounds x="1217" y="470" width="420" height="67"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_n2_di" bpmnElement="e_n2"><dc:Bounds x="2867" y="470" width="250" height="54"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="e_f0_di" bpmnElement="e_f0"><di:waypoint x="248" y="205"/><di:waypoint x="358" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f1_di" bpmnElement="e_f1"><di:waypoint x="402" y="205"/><di:waypoint x="467" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f2_di" bpmnElement="e_f2"><di:waypoint x="380" y="183"/><di:waypoint x="380" y="84"/><di:waypoint x="1880" y="84"/><di:waypoint x="1880" y="168"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f3_di" bpmnElement="e_f3"><di:waypoint x="593" y="205"/><di:waypoint x="680" y="205"/><di:waypoint x="680" y="453"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f4_di" bpmnElement="e_f4"><di:waypoint x="680" y="497"/><di:waypoint x="680" y="527"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f5_di" bpmnElement="e_f5"><di:waypoint x="702" y="475"/><di:waypoint x="767" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f6_di" bpmnElement="e_f6"><di:waypoint x="893" y="475"/><di:waypoint x="958" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f7_di" bpmnElement="e_f7"><di:waypoint x="980" y="453"/><di:waypoint x="980" y="242"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f8_di" bpmnElement="e_f8"><di:waypoint x="917" y="205"/><di:waypoint x="830" y="205"/><di:waypoint x="830" y="438"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f9_di" bpmnElement="e_f9"><di:waypoint x="1002" y="475"/><di:waypoint x="1067" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f10_di" bpmnElement="e_f10"><di:waypoint x="1193" y="475"/><di:waypoint x="1280" y="475"/><di:waypoint x="1280" y="242"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f11_di" bpmnElement="e_f11"><di:waypoint x="1343" y="205"/><di:waypoint x="1408" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f12_di" bpmnElement="e_f12"><di:waypoint x="1430" y="183"/><di:waypoint x="1430" y="124"/><di:waypoint x="530" y="124"/><di:waypoint x="530" y="168"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f13_di" bpmnElement="e_f13"><di:waypoint x="1452" y="205"/><di:waypoint x="1517" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f14_di" bpmnElement="e_f14"><di:waypoint x="1643" y="205"/><di:waypoint x="1667" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f15_di" bpmnElement="e_f15"><di:waypoint x="1793" y="205"/><di:waypoint x="1817" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f16_di" bpmnElement="e_f16"><di:waypoint x="1943" y="205"/><di:waypoint x="1967" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f17_di" bpmnElement="e_f17"><di:waypoint x="2093" y="205"/><di:waypoint x="2117" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f18_di" bpmnElement="e_f18"><di:waypoint x="2180" y="242"/><di:waypoint x="2180" y="475"/><di:waypoint x="2308" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f19_di" bpmnElement="e_f19"><di:waypoint x="2330" y="453"/><di:waypoint x="2330" y="205"/><di:waypoint x="2417" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f20_di" bpmnElement="e_f20"><di:waypoint x="2480" y="168"/><di:waypoint x="2480" y="108"/><di:waypoint x="2030" y="108"/><di:waypoint x="2030" y="168"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f21_di" bpmnElement="e_f21"><di:waypoint x="2352" y="475"/><di:waypoint x="2567" y="475"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f22_di" bpmnElement="e_f22"><di:waypoint x="2693" y="475"/><di:waypoint x="2730" y="475"/><di:waypoint x="2730" y="205"/><di:waypoint x="2762" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f23_di" bpmnElement="e_f23"><di:waypoint x="2798" y="205"/><di:waypoint x="2867" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_f24_di" bpmnElement="e_f24"><di:waypoint x="2993" y="205"/><di:waypoint x="3062" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_msg0_di" bpmnElement="e_msg0"><di:waypoint x="830" y="512"/><di:waypoint x="830" y="650"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_msg1_di" bpmnElement="e_msg1"><di:waypoint x="2630" y="512"/><di:waypoint x="2630" y="732"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_msg2_di" bpmnElement="e_msg2"><di:waypoint x="3057" y="788"/><di:waypoint x="3057" y="814"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="e_msg3_di" bpmnElement="e_msg3"><di:waypoint x="2780" y="814"/><di:waypoint x="2780" y="223"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="v_defs" targetNamespace="http://triade.local/bpmn">
+<bpmn:collaboration id="v_collab">
+<bpmn:participant id="v_pool" name="Tríade" processRef="v_process"/>
+<bpmn:participant id="v_ai" name="Provedores de IA"/>
+<bpmn:participant id="v_fab" name="Fábrica de vídeo (MoneyPrinterTurbo)"/>
+<bpmn:participant id="v_yt" name="YouTube / Google"/>
+<bpmn:participant id="v_buy" name="Comprador"/>
+<bpmn:participant id="v_pay" name="Serviço de pagamento e entrega (fora do Tríade)"/>
+<bpmn:messageFlow id="v_msg0" sourceRef="v_disc" targetRef="v_yt" name="busca"/>
+<bpmn:messageFlow id="v_msg1" sourceRef="v_conn" targetRef="v_yt" name="autoriza"/>
+<bpmn:messageFlow id="v_msg2" sourceRef="v_theme" targetRef="v_ai" name="texto"/>
+<bpmn:messageFlow id="v_msg3" sourceRef="v_vid" targetRef="v_fab" name="MP4"/>
+<bpmn:messageFlow id="v_msg4" sourceRef="v_up" targetRef="v_yt" name="upload"/>
+<bpmn:messageFlow id="v_msg5" sourceRef="v_watch" targetRef="v_yt" name="publica"/>
+<bpmn:messageFlow id="v_msg6" sourceRef="v_yt" targetRef="v_pub" name="status"/>
+<bpmn:messageFlow id="v_msg7" sourceRef="v_book" targetRef="v_ai" name="texto"/>
+<bpmn:messageFlow id="v_msg8" sourceRef="v_sale" targetRef="v_buy" name="página"/>
+<bpmn:messageFlow id="v_msg9" sourceRef="v_buy" targetRef="v_pay" name="paga"/>
+</bpmn:collaboration>
+<bpmn:process id="v_process" name="1. Visão geral: do nicho à venda" isExecutable="false">
+<bpmn:laneSet id="v_lanes">
+<bpmn:lane id="v_you" name="Você (no painel ou fora)"><bpmn:flowNodeRef>v_s</bpmn:flowNodeRef><bpmn:flowNodeRef>v_cfg</bpmn:flowNodeRef><bpmn:flowNodeRef>v_g1</bpmn:flowNodeRef><bpmn:flowNodeRef>v_hand</bpmn:flowNodeRef><bpmn:flowNodeRef>v_disc</bpmn:flowNodeRef><bpmn:flowNodeRef>v_g2</bpmn:flowNodeRef><bpmn:flowNodeRef>v_conn</bpmn:flowNodeRef><bpmn:flowNodeRef>v_page</bpmn:flowNodeRef><bpmn:flowNodeRef>v_watch</bpmn:flowNodeRef><bpmn:flowNodeRef>v_g3</bpmn:flowNodeRef><bpmn:flowNodeRef>v_e1</bpmn:flowNodeRef><bpmn:flowNodeRef>v_g5</bpmn:flowNodeRef><bpmn:flowNodeRef>v_book</bpmn:flowNodeRef><bpmn:flowNodeRef>v_prod</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="v_sys" name="Sistema (roda sozinho)"><bpmn:flowNodeRef>v_theme</bpmn:flowNodeRef><bpmn:flowNodeRef>v_vid</bpmn:flowNodeRef><bpmn:flowNodeRef>v_up</bpmn:flowNodeRef><bpmn:flowNodeRef>v_pub</bpmn:flowNodeRef><bpmn:flowNodeRef>v_sale</bpmn:flowNodeRef><bpmn:flowNodeRef>v_e2</bpmn:flowNodeRef></bpmn:lane>
+</bpmn:laneSet>
+<bpmn:startEvent id="v_s" name="Começar"><bpmn:outgoing>v_f0</bpmn:outgoing></bpmn:startEvent>
+<bpmn:userTask id="v_cfg" name="Settings: chaves de IA, YouTube, vídeos e Google"><bpmn:incoming>v_f0</bpmn:incoming><bpmn:outgoing>v_f1</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="v_g1" name="Qual caminho?"><bpmn:incoming>v_f1</bpmn:incoming><bpmn:outgoing>v_f2</bpmn:outgoing><bpmn:outgoing>v_f3</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="v_hand" name="Nicho à mão: conteúdo e vídeos de referência"><bpmn:incoming>v_f2</bpmn:incoming><bpmn:outgoing>v_f4</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="v_disc" name="Discovery: buscar, avaliar e criar o nicho"><bpmn:incoming>v_f3</bpmn:incoming><bpmn:outgoing>v_f5</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="v_g2" name=""><bpmn:incoming>v_f4</bpmn:incoming><bpmn:incoming>v_f5</bpmn:incoming><bpmn:outgoing>v_f6</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="v_conn" name="Criar o canal no YouTube e conectar"><bpmn:incoming>v_f6</bpmn:incoming><bpmn:outgoing>v_f7</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="v_page" name="Publish page: publicar a página do canal"><bpmn:incoming>v_f7</bpmn:incoming><bpmn:outgoing>v_f8</bpmn:outgoing></bpmn:userTask>
+<bpmn:serviceTask id="v_theme" name="Escolher outlier, escrever tema e roteiro"><bpmn:incoming>v_f8</bpmn:incoming><bpmn:outgoing>v_f9</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="v_vid" name="Narrar e montar o vídeo"><bpmn:incoming>v_f9</bpmn:incoming><bpmn:outgoing>v_f10</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="v_up" name="Enviar ao YouTube como privado"><bpmn:incoming>v_f10</bpmn:incoming><bpmn:outgoing>v_f11</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:manualTask id="v_watch" name="Assistir e tornar público no YouTube Studio"><bpmn:incoming>v_f11</bpmn:incoming><bpmn:outgoing>v_f12</bpmn:outgoing></bpmn:manualTask>
+<bpmn:serviceTask id="v_pub" name="Conferir o que está público e mostrar na página"><bpmn:incoming>v_f12</bpmn:incoming><bpmn:outgoing>v_f13</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="v_g3" name="Vender um produto?"><bpmn:incoming>v_f13</bpmn:incoming><bpmn:outgoing>v_f14</bpmn:outgoing><bpmn:outgoing>v_f15</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="v_e1" name="Canal só com vídeos"><bpmn:incoming>v_f14</bpmn:incoming></bpmn:endEvent>
+<bpmn:exclusiveGateway id="v_g5" name="E-book pela IA?"><bpmn:incoming>v_f15</bpmn:incoming><bpmn:outgoing>v_f16</bpmn:outgoing><bpmn:outgoing>v_f17</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="v_book" name="E-book escrito pela IA: ler e aprovar"><bpmn:incoming>v_f16</bpmn:incoming><bpmn:outgoing>v_f18</bpmn:outgoing></bpmn:userTask>
+<bpmn:userTask id="v_prod" name="Produto: link de pagamento e vendedor"><bpmn:incoming>v_f17</bpmn:incoming><bpmn:incoming>v_f18</bpmn:incoming><bpmn:outgoing>v_f19</bpmn:outgoing></bpmn:userTask>
+<bpmn:serviceTask id="v_sale" name="Página do canal vira página de venda"><bpmn:incoming>v_f19</bpmn:incoming><bpmn:outgoing>v_f20</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:endEvent id="v_e2" name="Produto à venda"><bpmn:incoming>v_f20</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="v_f0" sourceRef="v_s" targetRef="v_cfg" name=""/>
+<bpmn:sequenceFlow id="v_f1" sourceRef="v_cfg" targetRef="v_g1" name=""/>
+<bpmn:sequenceFlow id="v_f2" sourceRef="v_g1" targetRef="v_hand" name="À mão"/>
+<bpmn:sequenceFlow id="v_f3" sourceRef="v_g1" targetRef="v_disc" name="Discovery"/>
+<bpmn:sequenceFlow id="v_f4" sourceRef="v_hand" targetRef="v_g2" name=""/>
+<bpmn:sequenceFlow id="v_f5" sourceRef="v_disc" targetRef="v_g2" name=""/>
+<bpmn:sequenceFlow id="v_f6" sourceRef="v_g2" targetRef="v_conn" name=""/>
+<bpmn:sequenceFlow id="v_f7" sourceRef="v_conn" targetRef="v_page" name=""/>
+<bpmn:sequenceFlow id="v_f8" sourceRef="v_page" targetRef="v_theme" name=""/>
+<bpmn:sequenceFlow id="v_f9" sourceRef="v_theme" targetRef="v_vid" name=""/>
+<bpmn:sequenceFlow id="v_f10" sourceRef="v_vid" targetRef="v_up" name=""/>
+<bpmn:sequenceFlow id="v_f11" sourceRef="v_up" targetRef="v_watch" name=""/>
+<bpmn:sequenceFlow id="v_f12" sourceRef="v_watch" targetRef="v_pub" name=""/>
+<bpmn:sequenceFlow id="v_f13" sourceRef="v_pub" targetRef="v_g3" name=""/>
+<bpmn:sequenceFlow id="v_f14" sourceRef="v_g3" targetRef="v_e1" name="Não"/>
+<bpmn:sequenceFlow id="v_f15" sourceRef="v_g3" targetRef="v_g5" name="Sim"/>
+<bpmn:sequenceFlow id="v_f16" sourceRef="v_g5" targetRef="v_book" name="Sim"/>
+<bpmn:sequenceFlow id="v_f17" sourceRef="v_g5" targetRef="v_prod" name="Não: já tenho o arquivo"/>
+<bpmn:sequenceFlow id="v_f18" sourceRef="v_book" targetRef="v_prod" name=""/>
+<bpmn:sequenceFlow id="v_f19" sourceRef="v_prod" targetRef="v_sale" name=""/>
+<bpmn:sequenceFlow id="v_f20" sourceRef="v_sale" targetRef="v_e2" name=""/>
+<bpmn:textAnnotation id="v_n1"><bpmn:text>Tema, vídeo e envio se repetem no ritmo do canal. Nada é aprovado antes do envio (no modo Suggest, só o tema).</bpmn:text></bpmn:textAnnotation>
+<bpmn:textAnnotation id="v_n2"><bpmn:text>O acesso ao canal vence em 7 dias: reconectar toda semana.</bpmn:text></bpmn:textAnnotation>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="v_diagram"><bpmndi:BPMNPlane id="v_plane" bpmnElement="v_collab">
+<bpmndi:BPMNShape id="v_pool_di" bpmnElement="v_pool" isHorizontal="true"><dc:Bounds x="20" y="70" width="2895" height="520"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_you_di" bpmnElement="v_you" isHorizontal="true"><dc:Bounds x="50" y="70" width="2865" height="270"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_sys_di" bpmnElement="v_sys" isHorizontal="true"><dc:Bounds x="50" y="340" width="2865" height="250"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_ai_di" bpmnElement="v_ai" isHorizontal="true"><dc:Bounds x="20" y="630" width="2895" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_fab_di" bpmnElement="v_fab" isHorizontal="true"><dc:Bounds x="20" y="712" width="2895" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_yt_di" bpmnElement="v_yt" isHorizontal="true"><dc:Bounds x="20" y="794" width="2895" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_buy_di" bpmnElement="v_buy" isHorizontal="true"><dc:Bounds x="20" y="876" width="2895" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_pay_di" bpmnElement="v_pay" isHorizontal="true"><dc:Bounds x="20" y="958" width="2895" height="56"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_s_di" bpmnElement="v_s"><dc:Bounds x="212" y="187" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_cfg_di" bpmnElement="v_cfg"><dc:Bounds x="317" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_g1_di" bpmnElement="v_g1" isMarkerVisible="true"><dc:Bounds x="560" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_hand_di" bpmnElement="v_hand"><dc:Bounds x="684" y="110" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_disc_di" bpmnElement="v_disc"><dc:Bounds x="684" y="226" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_g2_di" bpmnElement="v_g2" isMarkerVisible="true"><dc:Bounds x="876" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_conn_di" bpmnElement="v_conn"><dc:Bounds x="984" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_page_di" bpmnElement="v_page"><dc:Bounds x="1134" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_theme_di" bpmnElement="v_theme"><dc:Bounds x="1284" y="428" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_vid_di" bpmnElement="v_vid"><dc:Bounds x="1434" y="428" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_up_di" bpmnElement="v_up"><dc:Bounds x="1584" y="428" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_watch_di" bpmnElement="v_watch"><dc:Bounds x="1734" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_pub_di" bpmnElement="v_pub"><dc:Bounds x="1884" y="428" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_g3_di" bpmnElement="v_g3" isMarkerVisible="true"><dc:Bounds x="2076" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_e1_di" bpmnElement="v_e1"><dc:Bounds x="2080" y="112" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_g5_di" bpmnElement="v_g5" isMarkerVisible="true"><dc:Bounds x="2226" y="183" width="44" height="44"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_book_di" bpmnElement="v_book"><dc:Bounds x="2334" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_prod_di" bpmnElement="v_prod"><dc:Bounds x="2484" y="168" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_sale_di" bpmnElement="v_sale"><dc:Bounds x="2634" y="428" width="126" height="74"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_e2_di" bpmnElement="v_e2"><dc:Bounds x="2830" y="447" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_n1_di" bpmnElement="v_n1"><dc:Bounds x="1277" y="90" width="380" height="40"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="v_n2_di" bpmnElement="v_n2"><dc:Bounds x="167" y="480" width="230" height="40"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="v_f0_di" bpmnElement="v_f0"><di:waypoint x="248" y="205"/><di:waypoint x="317" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f1_di" bpmnElement="v_f1"><di:waypoint x="443" y="205"/><di:waypoint x="560" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f2_di" bpmnElement="v_f2"><di:waypoint x="582" y="183"/><di:waypoint x="582" y="147"/><di:waypoint x="684" y="147"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f3_di" bpmnElement="v_f3"><di:waypoint x="582" y="227"/><di:waypoint x="582" y="263"/><di:waypoint x="684" y="263"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f4_di" bpmnElement="v_f4"><di:waypoint x="810" y="147"/><di:waypoint x="898" y="147"/><di:waypoint x="898" y="183"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f5_di" bpmnElement="v_f5"><di:waypoint x="810" y="263"/><di:waypoint x="898" y="263"/><di:waypoint x="898" y="227"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f6_di" bpmnElement="v_f6"><di:waypoint x="920" y="205"/><di:waypoint x="984" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f7_di" bpmnElement="v_f7"><di:waypoint x="1110" y="205"/><di:waypoint x="1134" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f8_di" bpmnElement="v_f8"><di:waypoint x="1260" y="205"/><di:waypoint x="1348" y="205"/><di:waypoint x="1348" y="428"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f9_di" bpmnElement="v_f9"><di:waypoint x="1410" y="465"/><di:waypoint x="1434" y="465"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f10_di" bpmnElement="v_f10"><di:waypoint x="1560" y="465"/><di:waypoint x="1584" y="465"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f11_di" bpmnElement="v_f11"><di:waypoint x="1710" y="465"/><di:waypoint x="1798" y="465"/><di:waypoint x="1798" y="242"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f12_di" bpmnElement="v_f12"><di:waypoint x="1860" y="205"/><di:waypoint x="1948" y="205"/><di:waypoint x="1948" y="428"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f13_di" bpmnElement="v_f13"><di:waypoint x="2010" y="465"/><di:waypoint x="2098" y="465"/><di:waypoint x="2098" y="227"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f14_di" bpmnElement="v_f14"><di:waypoint x="2098" y="183"/><di:waypoint x="2098" y="148"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f15_di" bpmnElement="v_f15"><di:waypoint x="2120" y="205"/><di:waypoint x="2226" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f16_di" bpmnElement="v_f16"><di:waypoint x="2270" y="205"/><di:waypoint x="2334" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f17_di" bpmnElement="v_f17"><di:waypoint x="2248" y="183"/><di:waypoint x="2248" y="100"/><di:waypoint x="2548" y="100"/><di:waypoint x="2548" y="168"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f18_di" bpmnElement="v_f18"><di:waypoint x="2460" y="205"/><di:waypoint x="2484" y="205"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f19_di" bpmnElement="v_f19"><di:waypoint x="2610" y="205"/><di:waypoint x="2698" y="205"/><di:waypoint x="2698" y="428"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_f20_di" bpmnElement="v_f20"><di:waypoint x="2760" y="465"/><di:waypoint x="2830" y="465"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg0_di" bpmnElement="v_msg0"><di:waypoint x="748" y="300"/><di:waypoint x="748" y="794"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg1_di" bpmnElement="v_msg1"><di:waypoint x="1048" y="242"/><di:waypoint x="1048" y="794"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg2_di" bpmnElement="v_msg2"><di:waypoint x="1348" y="502"/><di:waypoint x="1348" y="630"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg3_di" bpmnElement="v_msg3"><di:waypoint x="1498" y="502"/><di:waypoint x="1498" y="712"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg4_di" bpmnElement="v_msg4"><di:waypoint x="1648" y="502"/><di:waypoint x="1648" y="794"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg5_di" bpmnElement="v_msg5"><di:waypoint x="1832" y="242"/><di:waypoint x="1832" y="794"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg6_di" bpmnElement="v_msg6"><di:waypoint x="1968" y="794"/><di:waypoint x="1968" y="502"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg7_di" bpmnElement="v_msg7"><di:waypoint x="2398" y="242"/><di:waypoint x="2398" y="630"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg8_di" bpmnElement="v_msg8"><di:waypoint x="2698" y="502"/><di:waypoint x="2698" y="876"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="v_msg9_di" bpmnElement="v_msg9"><di:waypoint x="2735" y="932"/><di:waypoint x="2735" y="958"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

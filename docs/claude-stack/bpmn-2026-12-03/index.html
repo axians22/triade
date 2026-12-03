@@ -1,0 +1,722 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tríade · BPMN</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;padding:24px;color:#1b1f24;background:#fff}nav a{margin-right:16px}a{color:#1f5fae}.box{overflow:auto;border:1px solid #d7dbe0;border-radius:8px}section{margin-top:36px}p{max-width:900px;line-height:1.5}.dl{font-size:14px}.key span{display:inline-block;border:1.5px solid;border-radius:6px;padding:3px 9px;margin-right:8px;font-size:13px}</style>
+<h1>Tríade · como a aplicação funciona hoje (BPMN)</h1>
+<p>Desenhado a partir do código em 03/12/2026. A faixa “Você” é o que depende de uma pessoa; a faixa “Sistema” roda sozinha. Caixas cinzas embaixo são de fora do Tríade; linhas tracejadas são trocas de mensagem com elas.</p>
+<p class="key"><span style="background:#fff1d6;border-color:#a96400">na tela</span><span style="background:#deedff;border-color:#1f5fae">automático</span><span style="background:#ffe4e1;border-color:#b3261e">fora do Tríade</span></p>
+<nav><a href="#1-visao-geral">1. Visão geral: do nicho à venda</a><a href="#2-nicho-e-canal">2. Nicho e canal</a><a href="#3-producao-de-video">3. Produção de um vídeo</a><a href="#4-ebook-e-venda">4. E-book e venda</a></nav><section id="1-visao-geral"><h2>1. Visão geral: do nicho à venda</h2><p>O caminho inteiro numa tela. Entrada de usuários e papéis ficam de fora.</p><p class="dl"><a href="1-visao-geral.bpmn" download>Arquivo .bpmn</a> · <a href="1-visao-geral.svg">Imagem em tamanho real</a></p><div class="box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2935 1050" width="2935" height="1050" font-family="system-ui,Segoe UI,Arial,sans-serif">
+<defs><marker id="a-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#303846"/></marker><marker id="m-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="#fff" stroke="#5b6472"/></marker></defs>
+<rect width="2935" height="1050" fill="#fff"/>
+<text font-size="18" font-weight="700" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="24.0">1. Visão geral: do nicho à venda</tspan></text>
+<text font-size="12" font-weight="400" fill="#5b6472" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="49.0">O caminho inteiro; cada bloco é detalhado nos diagramas 2 a 4.</tspan></text>
+<rect x="20" y="70" width="2895" height="520" fill="none" stroke="#303846" stroke-width="1.4"/>
+<line x1="50" y1="70" x2="50" y2="590" stroke="#303846"/>
+<text transform="translate(35,330.0) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle">Tríade</text>
+<rect x="50" y="70" width="2865" height="270" fill="#fffaf0" stroke="#8a93a0"/>
+<text transform="translate(64,205.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Você (no painel ou fora)</text>
+<rect x="50" y="340" width="2865" height="250" fill="#f4f9ff" stroke="#8a93a0"/>
+<text transform="translate(64,465.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Sistema (roda sozinho)</text>
+<rect x="20" y="630" width="2895" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="658.0">Provedores de IA</tspan></text>
+<rect x="20" y="712" width="2895" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="740.0">Fábrica de vídeo (MoneyPrinterTurbo)</tspan></text>
+<rect x="20" y="794" width="2895" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="822.0">YouTube / Google</tspan></text>
+<rect x="20" y="876" width="2895" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="904.0">Comprador</tspan></text>
+<rect x="20" y="958" width="2895" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="986.0">Serviço de pagamento e entrega (fora do Tríade)</tspan></text>
+<polyline points="747.5,300.0 747.5,794" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="747.5" cy="300.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1047.5,242.0 1047.5,794" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="1047.5" cy="242.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1347.5,502.0 1347.5,630" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="1347.5" cy="502.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1497.5,502.0 1497.5,712" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="1497.5" cy="502.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1647.5,502.0 1647.5,794" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="1647.5" cy="502.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1832.5,242.0 1832.5,794" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="1832.5" cy="242.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1967.5,794 1967.5,502.0" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="1967.5" cy="794" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2397.5,242.0 2397.5,630" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="2397.5" cy="242.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2697.5,502.0 2697.5,876" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="2697.5" cy="502.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2735,932 2735,958" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-v)"/>
+<circle cx="2735" cy="932" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="248.0,205.0 317.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="443.0,205.0 560.5,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="582.5,183.0 582.5,147.0 684.5,147.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="582.5,227.0 582.5,263.0 684.5,263.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="810.5,147.0 897.5,147.0 897.5,183.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="810.5,263.0 897.5,263.0 897.5,227.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="919.5,205.0 984.5,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="1110.5,205.0 1134.5,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="1260.5,205.0 1347.5,205.0 1347.5,428.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="1410.5,465.0 1434.5,465.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="1560.5,465.0 1584.5,465.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="1710.5,465.0 1797.5,465.0 1797.5,242.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="1860.5,205.0 1947.5,205.0 1947.5,428.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2010.5,465.0 2097.5,465.0 2097.5,227.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2097.5,183.0 2097.5,148.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2119.5,205.0 2225.5,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2269.5,205.0 2334.5,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2247.5,183.0 2247.5,100 2547.5,100 2547.5,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2460.5,205.0 2484.5,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2610.5,205.0 2697.5,205.0 2697.5,428.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<polyline points="2760.5,465.0 2829.5,465.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-v)"/>
+<circle cx="230" cy="205.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<rect x="317.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="323.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="197.2">Settings: chaves</tspan><tspan x="380" y="211.0">de IA, YouTube,</tspan><tspan x="380" y="224.8">vídeos e Google</tspan></text>
+<path d="M582.5,183.0 L604.5,205.0 L582.5,227.0 L560.5,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="582.5" y="206.0">×</tspan></text>
+<rect x="684.5" y="110.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="690.5" y="119.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="747.5" y="139.2">Nicho à mão:</tspan><tspan x="747.5" y="153.0">conteúdo e vídeos</tspan><tspan x="747.5" y="166.8">de referência</tspan></text>
+<rect x="684.5" y="226.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="690.5" y="235.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="747.5" y="255.2">Discovery: buscar,</tspan><tspan x="747.5" y="269.0">avaliar e criar o</tspan><tspan x="747.5" y="282.8">nicho</tspan></text>
+<path d="M897.5,183.0 L919.5,205.0 L897.5,227.0 L875.5,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="897.5" y="206.0">×</tspan></text>
+<rect x="984.5" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="990.5" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1047.5" y="204.1">Criar o canal no</tspan><tspan x="1047.5" y="217.9">YouTube e conectar</tspan></text>
+<rect x="1134.5" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1140.5" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1197.5" y="197.2">Publish page:</tspan><tspan x="1197.5" y="211.0">publicar a página</tspan><tspan x="1197.5" y="224.8">do canal</tspan></text>
+<rect x="1284.5" y="428.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1290.5" y="437.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1347.5" y="457.2">Escolher outlier,</tspan><tspan x="1347.5" y="471.0">escrever tema e</tspan><tspan x="1347.5" y="484.8">roteiro</tspan></text>
+<rect x="1434.5" y="428.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1440.5" y="437.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1497.5" y="464.1">Narrar e montar o</tspan><tspan x="1497.5" y="477.9">vídeo</tspan></text>
+<rect x="1584.5" y="428.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1590.5" y="437.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1647.5" y="464.1">Enviar ao YouTube</tspan><tspan x="1647.5" y="477.9">como privado</tspan></text>
+<rect x="1734.5" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="1740.5" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1797.5" y="197.2">Assistir e tornar</tspan><tspan x="1797.5" y="211.0">público no YouTube</tspan><tspan x="1797.5" y="224.8">Studio</tspan></text>
+<rect x="1884.5" y="428.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1890.5" y="437.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1947.5" y="457.2">Conferir o que</tspan><tspan x="1947.5" y="471.0">está público e</tspan><tspan x="1947.5" y="484.8">mostrar na página</tspan></text>
+<path d="M2097.5,183.0 L2119.5,205.0 L2097.5,227.0 L2075.5,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2097.5" y="206.0">×</tspan></text>
+<circle cx="2097.5" cy="130.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M2247.5,183.0 L2269.5,205.0 L2247.5,227.0 L2225.5,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2247.5" y="206.0">×</tspan></text>
+<rect x="2334.5" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2340.5" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2397.5" y="197.2">E-book escrito</tspan><tspan x="2397.5" y="211.0">pela IA: ler e</tspan><tspan x="2397.5" y="224.8">aprovar</tspan></text>
+<rect x="2484.5" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2490.5" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2547.5" y="197.2">Produto: link de</tspan><tspan x="2547.5" y="211.0">pagamento e</tspan><tspan x="2547.5" y="224.8">vendedor</tspan></text>
+<rect x="2634.5" y="428.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="2640.5" y="437.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2697.5" y="457.2">Página do canal</tspan><tspan x="2697.5" y="471.0">vira página de</tspan><tspan x="2697.5" y="484.8">venda</tspan></text>
+<circle cx="2847.5" cy="465.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M1289.0,90 H1277.0 V130.4 H1289.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1286.0" y="103.6">Tema, vídeo e envio se repetem no ritmo do canal. Nada é</tspan><tspan x="1286.0" y="116.8">aprovado antes do envio (no modo Suggest, só o tema).</tspan></text>
+<path d="M179.0,480 H167.0 V520.4 H179.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="176.0" y="493.6">O acesso ao canal vence em 7 dias:</tspan><tspan x="176.0" y="506.8">reconectar toda semana.</tspan></text>
+<rect x="750.5" y="773.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="753.5" y="781.0">busca</tspan></text>
+<rect x="1050.5" y="773.7" width="51.6" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1053.5" y="781.0">autoriza</tspan></text>
+<rect x="1350.5" y="609.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1353.5" y="617.0">texto</tspan></text>
+<rect x="1500.5" y="691.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1503.5" y="699.0">MP4</tspan></text>
+<rect x="1650.5" y="773.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1653.5" y="781.0">upload</tspan></text>
+<rect x="1835.5" y="773.7" width="45.9" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1838.5" y="781.0">publica</tspan></text>
+<rect x="1970.5" y="773.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1973.5" y="781.0">status</tspan></text>
+<rect x="2400.5" y="609.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2403.5" y="617.0">texto</tspan></text>
+<rect x="2700.5" y="855.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2703.5" y="863.0">página</tspan></text>
+<rect x="2738.0" y="937.7" width="28.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2741" y="945.0">paga</tspan></text>
+<rect x="585.2" y="159.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="602.5" y="167.0">À mão</tspan></text>
+<rect x="573.9" y="235.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="602.5" y="243.0">Discovery</tspan></text>
+<rect x="2105.9" y="159.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2117.5" y="167.0">Não</tspan></text>
+<rect x="2131.9" y="187.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2143.5" y="195.0">Sim</tspan></text>
+<rect x="2281.9" y="187.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2293.5" y="195.0">Sim</tspan></text>
+<rect x="2351.8" y="86.4" width="91.5" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2397.5" y="93.7">Não: já tenho o</tspan><tspan x="2397.5" y="106.3">arquivo</tspan></text>
+<rect x="207.1" y="225.7" width="45.9" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="233.0">Começar</tspan></text>
+<rect x="491.4" y="169.7" width="80.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="end" dominant-baseline="middle"><tspan x="568.5" y="177.0">Qual caminho?</tspan></text>
+<rect x="1977.9" y="169.7" width="108.6" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="end" dominant-baseline="middle"><tspan x="2083.5" y="177.0">Vender um produto?</tspan></text>
+<rect x="2040.3" y="94.7" width="114.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2097.5" y="102.0">Canal só com vídeos</tspan></text>
+<rect x="2201.8" y="229.7" width="91.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2247.5" y="237.0">E-book pela IA?</tspan></text>
+<rect x="2801.8" y="485.7" width="91.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2847.5" y="493.0">Produto à venda</tspan></text>
+</svg></div></section><section id="2-nicho-e-canal"><h2>2. Nicho e canal</h2><p>Discovery (manual ou semanal) ou nicho à mão, até o canal conectado.</p><p class="dl"><a href="2-nicho-e-canal.bpmn" download>Arquivo .bpmn</a> · <a href="2-nicho-e-canal.svg">Imagem em tamanho real</a></p><div class="box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2868 824" width="2868" height="824" font-family="system-ui,Segoe UI,Arial,sans-serif">
+<defs><marker id="a-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#303846"/></marker><marker id="m-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="#fff" stroke="#5b6472"/></marker></defs>
+<rect width="2868" height="824" fill="#fff"/>
+<text font-size="18" font-weight="700" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="24.0">2. Nicho e canal</tspan></text>
+<text font-size="12" font-weight="400" fill="#5b6472" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="49.0">Os dois jeitos de criar um nicho e a conexão do canal.</tspan></text>
+<rect x="20" y="70" width="2828" height="540" fill="none" stroke="#303846" stroke-width="1.4"/>
+<line x1="50" y1="70" x2="50" y2="610" stroke="#303846"/>
+<text transform="translate(35,340.0) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle">Tríade</text>
+<rect x="50" y="70" width="2798" height="270" fill="#fffaf0" stroke="#8a93a0"/>
+<text transform="translate(64,205.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Você (no painel ou fora)</text>
+<rect x="50" y="340" width="2798" height="270" fill="#f4f9ff" stroke="#8a93a0"/>
+<text transform="translate(64,475.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Sistema (roda sozinho)</text>
+<rect x="20" y="650" width="2828" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="678.0">Provedores de IA</tspan></text>
+<rect x="20" y="732" width="2828" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="760.0">YouTube / Google</tspan></text>
+<polyline points="680,512.0 680,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="680" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="980,512.0 980,650" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="980" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="875,177.0 875,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="875" cy="177.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1765,242.0 1765,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="1765" cy="242.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1880,242.0 1880,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="1880" cy="242.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2030,512.0 2030,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="2030" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2515,242.0 2515,650" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-n)"/>
+<circle cx="2515" cy="242.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="248.0,205.0 358.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="380,183.0 380,140.0 467.0,140.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="380,227.0 380,265.0 467.0,265.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="593.0,140.0 617.0,140.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="743.0,140.0 767.0,140.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="830,103.0 830,82 1580,82 1580,453.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="530,302.0 530,453.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="398.0,535.0 530,535.0 530,497.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="552.0,475.0 617.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="743.0,475.0 808.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="830,497.0 830,535.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="852.0,475.0 917.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="980,438.0 980,282.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1043.0,245.0 1108.0,245.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1130,223.0 1130,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1130,267.0 1130,438.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1193.0,475.0 1258.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1280,453.0 1280,245.0 1367.0,245.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1302.0,475.0 1558.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1493.0,245.0 1580,245.0 1580,453.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1602.0,475.0 1730,475.0 1730,242.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1793.0,205.0 1817.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="1943.0,205.0 2030,205.0 2030,438.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2093.0,475.0 2158.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2180,497.0 2180,535.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2202.0,475.0 2308.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2330,453.0 2330,205.0 2417.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2352.0,475.0 2780,475.0 2780,223.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2543.0,205.0 2567.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<polyline points="2693.0,205.0 2762.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-n)"/>
+<circle cx="230" cy="205.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<path d="M380,183.0 L402.0,205.0 L380,227.0 L358.0,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="206.0">×</tspan></text>
+<rect x="467.0" y="103.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="473.0" y="112.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="146.0">New niche by hand</tspan></text>
+<rect x="617.0" y="103.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="623.0" y="112.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="139.1">Escrever o</tspan><tspan x="680" y="152.9">conteúdo</tspan></text>
+<rect x="767.0" y="103.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="773.0" y="112.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="125.3">Find reference</tspan><tspan x="830" y="139.1">videos (para</tspan><tspan x="830" y="152.9">vídeos</tspan><tspan x="830" y="166.7">automáticos)</tspan></text>
+<rect x="467.0" y="228.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="473.0" y="237.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="264.1">Run now no</tspan><tspan x="530" y="277.9">Discovery</tspan></text>
+<circle cx="380" cy="535.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<circle cx="380" cy="535.0" r="9" fill="#fff" stroke="#2e7d32"/><path d="M380,529.0 V535.0 H385" fill="none" stroke="#2e7d32" stroke-width="1.4"/>
+<path d="M530,453.0 L552.0,475.0 L530,497.0 L508.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="476.0">×</tspan></text>
+<rect x="617.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="623.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="474.1">Buscar vídeos e</tspan><tspan x="680" y="487.9">medir outliers</tspan></text>
+<path d="M830,453.0 L852.0,475.0 L830,497.0 L808.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="476.0">×</tspan></text>
+<circle cx="830" cy="553.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="917.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="923.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="467.2">Salvar o candidato</tspan><tspan x="980" y="481.0">e pedir rascunho à</tspan><tspan x="980" y="494.8">IA</tspan></text>
+<rect x="917.0" y="208.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="923.0" y="217.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="244.1">Avaliar o</tspan><tspan x="980" y="257.9">candidato</tspan></text>
+<path d="M1130,223.0 L1152.0,245.0 L1130,267.0 L1108.0,245.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="246.0">×</tspan></text>
+<circle cx="1130" cy="150.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="1067.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1073.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="467.2">Criar o nicho (com</tspan><tspan x="1130" y="481.0">conteúdo, se há</tspan><tspan x="1130" y="494.8">rascunho)</tspan></text>
+<path d="M1280,453.0 L1302.0,475.0 L1280,497.0 L1258.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1280" y="476.0">×</tspan></text>
+<rect x="1367.0" y="208.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1373.0" y="217.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1430" y="244.1">Escrever o</tspan><tspan x="1430" y="257.9">conteúdo</tspan></text>
+<path d="M1580,453.0 L1602.0,475.0 L1580,497.0 L1558.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1580" y="476.0">×</tspan></text>
+<rect x="1667.0" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="1673.0" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="197.2">Criar o canal no</tspan><tspan x="1730" y="211.0">YouTube (a IA</tspan><tspan x="1730" y="224.8">sugere nomes)</tspan></text>
+<rect x="1817.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1823.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1880" y="197.2">Connect channel e</tspan><tspan x="1880" y="211.0">autorizar no</tspan><tspan x="1880" y="224.8">Google</tspan></text>
+<rect x="1967.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1973.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="474.1">Validar e guardar</tspan><tspan x="2030" y="487.9">o acesso (7 dias)</tspan></text>
+<path d="M2180,453.0 L2202.0,475.0 L2180,497.0 L2158.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2180" y="476.0">×</tspan></text>
+<circle cx="2180" cy="553.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M2330,453.0 L2352.0,475.0 L2330,497.0 L2308.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="476.0">×</tspan></text>
+<rect x="2417.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2423.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2480" y="204.1">Identidade e voz</tspan><tspan x="2480" y="217.9">do canal</tspan></text>
+<rect x="2567.0" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="2573.0" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2630" y="197.2">Subir avatar,</tspan><tspan x="2630" y="211.0">banner e About no</tspan><tspan x="2630" y="224.8">YouTube Studio</tspan></text>
+<circle cx="2780" cy="205.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M1289.0,100 H1277.0 V153.6 H1289.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1286.0" y="113.6">A busca pode não achar nada: tente outro</tspan><tspan x="1286.0" y="126.8">termo. Sem vídeos de referência, o canal</tspan><tspan x="1286.0" y="140.0">só faz temas escritos à mão.</tspan></text>
+<path d="M2039.0,90 H2027.0 V130.4 H2039.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2036.0" y="103.6">O acesso ao canal vence em 7 dias:</tspan><tspan x="2036.0" y="116.8">reconectar toda semana.</tspan></text>
+<rect x="683.0" y="711.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="686" y="719.0">busca</tspan></text>
+<rect x="983.0" y="629.7" width="51.6" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="986" y="637.0">rascunho</tspan></text>
+<rect x="878.0" y="711.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="881" y="719.0">busca</tspan></text>
+<rect x="1768.0" y="711.7" width="28.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1771" y="719.0">cria</tspan></text>
+<rect x="1883.0" y="711.7" width="51.6" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1886" y="719.0">autoriza</tspan></text>
+<rect x="2033.0" y="711.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2036" y="719.0">tokens</tspan></text>
+<rect x="2518.0" y="629.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2521" y="637.0">textos</tspan></text>
+<rect x="382.8" y="159.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="400" y="167.0">À mão</tspan></text>
+<rect x="371.4" y="235.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="400" y="243.0">Discovery</tspan></text>
+<rect x="838.5" y="505.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="850" y="513.0">Não</tspan></text>
+<rect x="864.5" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="876.0" y="465.0">Sim</tspan></text>
+<rect x="1138.5" y="199.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1150" y="207.0">Não</tspan></text>
+<rect x="1112.8" y="275.7" width="74.4" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1150" y="283.0">Create niche</tspan></text>
+<rect x="1288.5" y="429.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1300" y="437.0">Não</tspan></text>
+<rect x="1314.5" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1326.0" y="465.0">Sim</tspan></text>
+<rect x="2188.4" y="505.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2200" y="513.0">Não</tspan></text>
+<rect x="2214.4" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2226.0" y="465.0">Sim</tspan></text>
+<rect x="2338.4" y="429.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2350" y="437.0">Sim</tspan></text>
+<rect x="2364.4" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2376.0" y="465.0">Não</tspan></text>
+<rect x="187.1" y="225.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="233.0">Quero um nicho</tspan></text>
+<rect x="288.9" y="169.7" width="80.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="end" dominant-baseline="middle"><tspan x="366" y="177.0">Qual caminho?</tspan></text>
+<rect x="314.3" y="555.7" width="131.4" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="563.0">Segunda, 06:00 UTC (se</tspan><tspan x="380" y="575.6">ligado)</tspan></text>
+<rect x="787.1" y="437.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="445.0">Achou outlier?</tspan></text>
+<rect x="764.3" y="573.7" width="131.4" height="39.8" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="581.0">Nenhum candidato: nada</tspan><tspan x="830" y="593.6">se destacou, ou a</tspan><tspan x="830" y="606.2">busca parou</tspan></text>
+<rect x="1072.8" y="114.7" width="114.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="122.0">Dismiss: dispensado</tspan></text>
+<rect x="1240.0" y="499.7" width="80.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1280" y="507.0">Tem conteúdo?</tspan></text>
+<rect x="2151.3" y="437.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2180" y="445.0">Conectou?</tspan></text>
+<rect x="2114.3" y="580.0" width="131.4" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2180" y="587.3">Recusado, com o motivo</tspan></text>
+<rect x="2278.6" y="499.7" width="102.9" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="507.0">Criar identidade?</tspan></text>
+<rect x="2734.2" y="225.7" width="91.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2780" y="233.0">Canal conectado</tspan></text>
+</svg></div></section><section id="3-producao-de-video"><h2>3. Produção de um vídeo</h2><p>Três formas de começar um vídeo, a fila, o envio privado e a publicação feita por você.</p><p class="dl"><a href="3-producao-de-video.bpmn" download>Arquivo .bpmn</a> · <a href="3-producao-de-video.svg">Imagem em tamanho real</a></p><div class="box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2718 966" width="2718" height="966" font-family="system-ui,Segoe UI,Arial,sans-serif">
+<defs><marker id="a-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#303846"/></marker><marker id="m-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="#fff" stroke="#5b6472"/></marker></defs>
+<rect width="2718" height="966" fill="#fff"/>
+<text font-size="18" font-weight="700" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="24.0">3. Produção de um vídeo</tspan></text>
+<text font-size="12" font-weight="400" fill="#5b6472" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="49.0">Roteiro, montagem e envio tentam até 5 vezes; erros sem conserto (chave, token, recusa) falham na hora.</tspan></text>
+<rect x="20" y="70" width="2678" height="600" fill="none" stroke="#303846" stroke-width="1.4"/>
+<line x1="50" y1="70" x2="50" y2="670" stroke="#303846"/>
+<text transform="translate(35,370.0) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle">Tríade</text>
+<rect x="50" y="70" width="2648" height="280" fill="#fffaf0" stroke="#8a93a0"/>
+<text transform="translate(64,210.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Você (no painel ou fora)</text>
+<rect x="50" y="350" width="2648" height="320" fill="#f4f9ff" stroke="#8a93a0"/>
+<text transform="translate(64,510.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Sistema (roda sozinho)</text>
+<rect x="20" y="710" width="2678" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="738.0">Provedores de IA</tspan></text>
+<rect x="20" y="792" width="2678" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="820.0">Fábrica de vídeo (MoneyPrinterTurbo)</tspan></text>
+<rect x="20" y="874" width="2678" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="902.0">YouTube / Google</tspan></text>
+<polyline points="645,547.0 645,710" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-p)"/>
+<circle cx="645" cy="547.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1245,547.0 1245,710" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-p)"/>
+<circle cx="1245" cy="547.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1395,547.0 1395,792" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-p)"/>
+<circle cx="1395" cy="547.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="1695,547.0 1695,874" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-p)"/>
+<circle cx="1695" cy="547.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2180,212.0 2180,874" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-p)"/>
+<circle cx="2180" cy="212.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2330,874 2330,547.0" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-p)"/>
+<circle cx="2330" cy="874" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="248.0,510.0 317.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="248.0,135.0 380,135.0 380,473.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="443.0,510.0 508.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="530,532.0 530,577.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="552.0,510.0 617.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="743.0,510.0 808.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="710,562.0 710,610.0 827.0,610.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="830,488.0 830,247.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="852.0,510.0 1067.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="893.0,210.0 958.0,210.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="980,188.0 980,148.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1002.0,210.0 1130,210.0 1130,473.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="230,273.0 230,330 1130,330 1130,473.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1193.0,510.0 1217.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1343.0,510.0 1367.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1493.0,510.0 1558.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1580,488.0 1580,428.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1562.0,410.0 1530,410.0 1530,510.0 1558.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1760,458.0 1760,410.0 1598.0,410.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1602.0,510.0 1667.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1793.0,510.0 1880,510.0 1880,212.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1943.0,175.0 2008.0,175.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="2030,153.0 2030,123.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="2052.0,175.0 2117.0,175.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="2243.0,175.0 2330,175.0 2330,473.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="2393.0,510.0 2417.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="2543.0,510.0 2612.0,510.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1310,562.0 1310,625.0 1967.0,625.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1460,562.0 1460,625.0 1967.0,625.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1760,562.0 1760,625.0 1967.0,625.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="2030,588.0 2030,322.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1967.0,285.0 1752.0,285.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1708.0,285.0 1493.0,285.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<polyline points="1730,263.0 1730,223.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-p)"/>
+<circle cx="230" cy="135.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<circle cx="230" cy="255.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<circle cx="230" cy="510.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<circle cx="230" cy="510.0" r="9" fill="#fff" stroke="#2e7d32"/><path d="M230,504.0 V510.0 H235" fill="none" stroke="#2e7d32" stroke-width="1.4"/>
+<rect x="317.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="323.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="502.2">Checar o canal (na</tspan><tspan x="380" y="516.0">passada, também o</tspan><tspan x="380" y="529.8">ritmo)</tspan></text>
+<path d="M530,488.0 L552.0,510.0 L530,532.0 L508.0,510.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="511.0">×</tspan></text>
+<circle cx="530" cy="595.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="617.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="623.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="502.2">Pegar o melhor</tspan><tspan x="680" y="516.0">outlier e escrever</tspan><tspan x="680" y="529.8">o tema</tspan></text>
+<circle cx="845.0" cy="610.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M830,488.0 L852.0,510.0 L830,532.0 L808.0,510.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="511.0">×</tspan></text>
+<rect x="767.0" y="173.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="773.0" y="182.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="209.1">Avaliar o tema</tspan><tspan x="830" y="222.9">sugerido</tspan></text>
+<path d="M980,188.0 L1002.0,210.0 L980,232.0 L958.0,210.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="211.0">×</tspan></text>
+<circle cx="980" cy="130.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="1067.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1073.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="509.1">Pôr o vídeo na</tspan><tspan x="1130" y="522.9">fila</tspan></text>
+<rect x="1217.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1223.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1280" y="516.0">Escrever o roteiro</tspan></text>
+<rect x="1367.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1373.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1430" y="509.1">Narrar e montar o</tspan><tspan x="1430" y="522.9">MP4</tspan></text>
+<path d="M1580,488.0 L1602.0,510.0 L1580,532.0 L1558.0,510.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1580" y="511.0">×</tspan></text>
+<circle cx="1580" cy="410.0" r="18" fill="#fff" stroke="#a96400" stroke-width="1.5"/>
+<circle cx="1580" cy="410.0" r="14" fill="none" stroke="#a96400" stroke-width="1.2"/>
+<circle cx="1580" cy="410.0" r="9" fill="#fff" stroke="#a96400"/><path d="M1580,404.0 V410.0 H1585" fill="none" stroke="#a96400" stroke-width="1.4"/>
+<rect x="1667.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1673.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="509.1">Enviar ao YouTube</tspan><tspan x="1730" y="522.9">como privado</tspan></text>
+<rect x="1817.0" y="138.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="1823.0" y="147.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1880" y="174.1">Assistir no</tspan><tspan x="1880" y="187.9">YouTube</tspan></text>
+<path d="M2030,153.0 L2052.0,175.0 L2030,197.0 L2008.0,175.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="176.0">×</tspan></text>
+<circle cx="2030" cy="105.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="2117.0" y="138.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="2123.0" y="147.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2180" y="174.1">Tornar público no</tspan><tspan x="2180" y="187.9">YouTube Studio</tspan></text>
+<rect x="2267.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="2273.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="509.1">A cada 30 min: ver</tspan><tspan x="2330" y="522.9">o que está público</tspan></text>
+<rect x="2417.0" y="473.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="2423.0" y="482.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2480" y="502.2">Mostrar na página</tspan><tspan x="2480" y="516.0">pública (se</tspan><tspan x="2480" y="529.8">publicada)</tspan></text>
+<circle cx="2630" cy="510.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<circle cx="710" cy="547.0" r="15" fill="#fff" stroke="#b3261e" stroke-width="1.4"/><circle cx="710" cy="547.0" r="11.5" fill="none" stroke="#b3261e"/><path d="M704,553.0 L708,541.0 L712,548.0 L716,541.0" fill="none" stroke="#b3261e" stroke-width="1.5"/>
+<circle cx="1310" cy="547.0" r="15" fill="#fff" stroke="#b3261e" stroke-width="1.4"/><circle cx="1310" cy="547.0" r="11.5" fill="none" stroke="#b3261e"/><path d="M1304,553.0 L1308,541.0 L1312,548.0 L1316,541.0" fill="none" stroke="#b3261e" stroke-width="1.5"/>
+<circle cx="1460" cy="547.0" r="15" fill="#fff" stroke="#b3261e" stroke-width="1.4"/><circle cx="1460" cy="547.0" r="11.5" fill="none" stroke="#b3261e"/><path d="M1454,553.0 L1458,541.0 L1462,548.0 L1466,541.0" fill="none" stroke="#b3261e" stroke-width="1.5"/>
+<circle cx="1760" cy="547.0" r="15" fill="#fff" stroke="#b3261e" stroke-width="1.4"/><circle cx="1760" cy="547.0" r="11.5" fill="none" stroke="#b3261e"/><path d="M1754,553.0 L1758,541.0 L1762,548.0 L1766,541.0" fill="none" stroke="#b3261e" stroke-width="1.5"/>
+<circle cx="1760" cy="473.0" r="15" fill="#fff" stroke="#b3261e" stroke-width="1.4"/><circle cx="1760" cy="473.0" r="11.5" fill="none" stroke="#b3261e"/><path d="M1754,479.0 L1758,467.0 L1762,474.0 L1766,467.0" fill="none" stroke="#b3261e" stroke-width="1.5"/>
+<rect x="1967.0" y="588.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1973.0" y="597.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="624.1">Marcar o vídeo</tspan><tspan x="2030" y="637.9">como Failed</tspan></text>
+<rect x="1967.0" y="248.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1973.0" y="257.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="284.1">Ver o erro no</tspan><tspan x="2030" y="297.9">vídeo</tspan></text>
+<path d="M1730,263.0 L1752.0,285.0 L1730,307.0 L1708.0,285.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="286.0">×</tspan></text>
+<circle cx="1475.0" cy="285.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<circle cx="1730" cy="205.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M359.0,372 H347.0 V412.4 H359.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="356.0" y="385.6">O tema escrito à mão entra direto na</tspan><tspan x="356.0" y="398.8">fila: sem ritmo e sem outlier.</tspan></text>
+<path d="M2069.0,362 H2057.0 V415.6 H2069.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2066.0" y="375.6">Esperando a cota, o vídeo fica</tspan><tspan x="2066.0" y="388.8">Uploading: não dá para cancelar e</tspan><tspan x="2066.0" y="402.0">segura o próximo tema do canal.</tspan></text>
+<path d="M2279.0,580 H2267.0 V620.4 H2279.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2276.0" y="593.6">Com o acesso ao canal vencido, nada novo</tspan><tspan x="2276.0" y="606.8">aparece como público até reconectar.</tspan></text>
+<rect x="648.0" y="689.7" width="28.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="651" y="697.0">tema</tspan></text>
+<rect x="1248.0" y="689.7" width="45.9" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1251" y="697.0">roteiro</tspan></text>
+<rect x="1398.0" y="771.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1401" y="779.0">MP4</tspan></text>
+<rect x="1698.0" y="853.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1701" y="861.0">upload</tspan></text>
+<rect x="2183.0" y="853.7" width="45.9" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2186" y="861.0">publica</tspan></text>
+<rect x="2333.0" y="853.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2336" y="861.0">status</tspan></text>
+<rect x="538.5" y="540.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="550" y="548.0">Não</tspan></text>
+<rect x="564.5" y="492.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="576.0" y="500.0">Sim</tspan></text>
+<rect x="838.5" y="464.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="850" y="472.0">Sim</tspan></text>
+<rect x="864.5" y="492.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="876.0" y="500.0">Não</tspan></text>
+<rect x="988.5" y="164.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1000" y="172.0">Não</tspan></text>
+<rect x="996.2" y="192.7" width="91.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1042" y="200.0">Make this video</tspan></text>
+<rect x="1588.5" y="464.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1600" y="472.0">Não</tspan></text>
+<rect x="1399.2" y="432.7" width="125.7" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1462" y="440.0">meia-noite (Pacífico)</tspan></text>
+<rect x="1615.7" y="396.4" width="108.6" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1670" y="403.7">YouTube recusa por</tspan><tspan x="1670" y="416.3">cota</tspan></text>
+<rect x="1614.5" y="492.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1626.0" y="500.0">Sim</tspan></text>
+<rect x="2038.5" y="129.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2050" y="137.0">Não</tspan></text>
+<rect x="2064.4" y="157.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2076.0" y="165.0">Sim</tspan></text>
+<rect x="1672.5" y="267.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1684.0" y="275.0">Sim</tspan></text>
+<rect x="1738.5" y="239.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1750" y="247.0">Não</tspan></text>
+<rect x="175.7" y="155.7" width="108.6" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="163.0">Generate new video</tspan></text>
+<rect x="167.2" y="282.0" width="125.7" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="289.3">Escrever o tema à mão</tspan></text>
+<rect x="170.0" y="537.0" width="120.0" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="544.3">A cada 10 min (modos</tspan><tspan x="230" y="556.9">Suggest e Auto)</tspan></text>
+<rect x="501.4" y="472.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="480.0">Liberado?</tspan></text>
+<rect x="472.9" y="615.7" width="114.3" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="623.0">Não gera: espera ou</tspan><tspan x="530" y="635.6">mostra o motivo</tspan></text>
+<rect x="779.3" y="637.0" width="131.4" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="845.0" y="644.3">Sem tema: tenta depois</tspan><tspan x="845.0" y="656.9">ou mostra o erro</tspan></text>
+<rect x="775.7" y="535.0" width="108.6" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="542.3">Veio da passada em</tspan><tspan x="830" y="554.9">modo Suggest?</tspan></text>
+<rect x="940.0" y="82.1" width="80.1" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="89.4">Dismiss: tema</tspan><tspan x="980" y="102.0">dispensado</tspan></text>
+<rect x="1514.3" y="541.3" width="131.4" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1580" y="548.6">Há cota de envio hoje?</tspan></text>
+<rect x="1961.7" y="139.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="end" dominant-baseline="middle"><tspan x="2016" y="147.0">Publicar?</tspan></text>
+<rect x="1992.8" y="69.7" width="74.4" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="77.0">Fica privado</tspan></text>
+<rect x="2595.7" y="530.7" width="68.7" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2630" y="538.0">Vídeo no ar</tspan></text>
+<rect x="1709.9" y="309.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="317.0">Retry?</tspan></text>
+<rect x="1409.3" y="312.0" width="131.4" height="39.8" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1475.0" y="319.3">O passo que falhou</tspan><tspan x="1475.0" y="331.9">volta à fila (roteiro,</tspan><tspan x="1475.0" y="344.5">montagem ou envio)</tspan></text>
+<rect x="1681.4" y="157.1" width="97.2" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="164.4">Fica Failed ou é</tspan><tspan x="1730" y="177.0">cancelado</tspan></text>
+</svg></div></section><section id="4-ebook-e-venda"><h2>4. E-book e venda</h2><p>E-book em PDF, produto no canal e o que continua fora do Tríade.</p><p class="dl"><a href="4-ebook-e-venda.bpmn" download>Arquivo .bpmn</a> · <a href="4-ebook-e-venda.svg">Imagem em tamanho real</a></p><div class="box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3187 906" width="3187" height="906" font-family="system-ui,Segoe UI,Arial,sans-serif">
+<defs><marker id="a-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#303846"/></marker><marker id="m-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L9,5 L1,9 z" fill="#fff" stroke="#5b6472"/></marker></defs>
+<rect width="3187" height="906" fill="#fff"/>
+<text font-size="18" font-weight="700" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="24.0">4. E-book e venda</tspan></text>
+<text font-size="12" font-weight="400" fill="#5b6472" text-anchor="start" dominant-baseline="middle"><tspan x="20" y="49.0">Do e-book até a venda, que acontece fora do Tríade.</tspan></text>
+<rect x="20" y="70" width="3147" height="540" fill="none" stroke="#303846" stroke-width="1.4"/>
+<line x1="50" y1="70" x2="50" y2="610" stroke="#303846"/>
+<text transform="translate(35,340.0) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle">Tríade</text>
+<rect x="50" y="70" width="3117" height="270" fill="#fffaf0" stroke="#8a93a0"/>
+<text transform="translate(64,205.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Você (no painel ou fora)</text>
+<rect x="50" y="340" width="3117" height="270" fill="#f4f9ff" stroke="#8a93a0"/>
+<text transform="translate(64,475.0) rotate(-90)" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">Sistema (roda sozinho)</text>
+<rect x="20" y="650" width="3147" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="678.0">Provedores de IA</tspan></text>
+<rect x="20" y="732" width="3147" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="760.0">Comprador</tspan></text>
+<rect x="20" y="814" width="3147" height="56" fill="#f3f4f6" stroke="#303846" stroke-width="1.2"/>
+<text font-size="12.5" font-weight="600" fill="#1b1f24" text-anchor="start" dominant-baseline="middle"><tspan x="34" y="842.0">Serviço de pagamento (fora do Tríade)</tspan></text>
+<polyline points="830,512.0 830,650" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-e)"/>
+<circle cx="830" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2630,512.0 2630,732" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-e)"/>
+<circle cx="2630" cy="512.0" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="3057,788 3057,814" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-e)"/>
+<circle cx="3057" cy="788" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="2780,814 2780,223.0" fill="none" stroke="#5b6472" stroke-width="1.1" stroke-dasharray="6 4" marker-end="url(#m-e)"/>
+<circle cx="2780" cy="814" r="3.5" fill="#fff" stroke="#5b6472"/>
+<polyline points="248.0,205.0 358.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="402.0,205.0 467.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="380,183.0 380,84 1880,84 1880,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="593.0,205.0 680,205.0 680,453.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="680,497.0 680,527.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="702.0,475.0 767.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="893.0,475.0 958.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="980,453.0 980,242.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="917.0,205.0 830,205.0 830,438.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1002.0,475.0 1067.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1193.0,475.0 1280,475.0 1280,242.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1343.0,205.0 1408.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1430,183.0 1430,124 530,124 530,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1452.0,205.0 1517.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1643.0,205.0 1667.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1793.0,205.0 1817.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="1943.0,205.0 1967.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2093.0,205.0 2117.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2180,242.0 2180,475.0 2308.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2330,453.0 2330,205.0 2417.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2480,168.0 2480,108 2030,108 2030,168.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2352.0,475.0 2567.0,475.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2693.0,475.0 2730,475.0 2730,205.0 2762.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2798.0,205.0 2867.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<polyline points="2993.0,205.0 3062.0,205.0" fill="none" stroke="#303846" stroke-width="1.4" marker-end="url(#a-e)"/>
+<circle cx="230" cy="205.0" r="18" fill="#e6f6e6" stroke="#2e7d32" stroke-width="1.5"/>
+<path d="M380,183.0 L402.0,205.0 L380,227.0 L358.0,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="206.0">×</tspan></text>
+<rect x="467.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="473.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="530" y="197.2">Pedir o e-book:</tspan><tspan x="530" y="211.0">assunto e</tspan><tspan x="530" y="224.8">capítulos</tspan></text>
+<path d="M680,453.0 L702.0,475.0 L680,497.0 L658.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="476.0">×</tspan></text>
+<circle cx="680" cy="545.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<rect x="767.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="773.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="467.2">Escrever roteiro,</tspan><tspan x="830" y="481.0">capítulos e</tspan><tspan x="830" y="494.8">presentes</tspan></text>
+<path d="M980,453.0 L1002.0,475.0 L980,497.0 L958.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="476.0">×</tspan></text>
+<rect x="917.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="923.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="204.1">Ver o motivo e</tspan><tspan x="980" y="217.9">clicar Continue</tspan></text>
+<rect x="1067.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="1073.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="474.1">Contar páginas e</tspan><tspan x="1130" y="487.9">marcar Ready</tspan></text>
+<rect x="1217.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1223.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1280" y="204.1">Baixar os PDFs e</tspan><tspan x="1280" y="217.9">ler</tspan></text>
+<path d="M1430,183.0 L1452.0,205.0 L1430,227.0 L1408.0,205.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1430" y="206.0">×</tspan></text>
+<rect x="1517.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1523.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1580" y="211.0">Aprovar para venda</tspan></text>
+<rect x="1667.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1673.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1730" y="204.1">Fill the product</tspan><tspan x="1730" y="217.9">from the e-book</tspan></text>
+<rect x="1817.0" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="1823.0" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="1880" y="190.3">Criar a cobrança</tspan><tspan x="1880" y="204.1">fora (e subir os</tspan><tspan x="1880" y="217.9">PDFs, se ela</tspan><tspan x="1880" y="231.7">entrega)</tspan></text>
+<rect x="1967.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="1973.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2030" y="204.1">Colar link, preço</tspan><tspan x="2030" y="217.9">e vendedor; salvar</tspan></text>
+<rect x="2117.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2123.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2180" y="197.2">Publish page (se a</tspan><tspan x="2180" y="211.0">página ainda não</tspan><tspan x="2180" y="224.8">está no ar)</tspan></text>
+<path d="M2330,453.0 L2352.0,475.0 L2330,497.0 L2308.0,475.0 z" fill="#fff" stroke="#303846" stroke-width="1.5"/>
+<text font-size="20" font-weight="600" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="476.0">×</tspan></text>
+<rect x="2417.0" y="168.0" width="126" height="74" rx="9" fill="#fff1d6" stroke="#a96400" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#a96400" text-anchor="start" dominant-baseline="middle"><tspan x="2423.0" y="177.0">na tela</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2480" y="204.1">Completar o que</tspan><tspan x="2480" y="217.9">falta</tspan></text>
+<rect x="2567.0" y="438.0" width="126" height="74" rx="9" fill="#deedff" stroke="#1f5fae" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#1f5fae" text-anchor="start" dominant-baseline="middle"><tspan x="2573.0" y="447.0">automático</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2630" y="467.2">Página do canal</tspan><tspan x="2630" y="481.0">vira página de</tspan><tspan x="2630" y="494.8">venda</tspan></text>
+<circle cx="2780" cy="205.0" r="18" fill="#fff" stroke="#a96400" stroke-width="1.5"/>
+<circle cx="2780" cy="205.0" r="14" fill="none" stroke="#a96400" stroke-width="1.2"/>
+<rect x="2771" y="199.0" width="18" height="12" fill="#fff" stroke="#a96400"/><path d="M2771,199.0 L2780,206.0 L2789,199.0" fill="none" stroke="#a96400"/>
+<rect x="2867.0" y="168.0" width="126" height="74" rx="9" fill="#ffe4e1" stroke="#b3261e" stroke-width="1.5"/>
+<text font-size="8.5" font-weight="600" fill="#b3261e" text-anchor="start" dominant-baseline="middle"><tspan x="2873.0" y="177.0">fora do Tríade</tspan></text>
+<text font-size="11.5" font-weight="400" fill="#1b1f24" text-anchor="middle" dominant-baseline="middle"><tspan x="2930" y="190.3">Entregar o PDF (se</tspan><tspan x="2930" y="204.1">a cobrança não</tspan><tspan x="2930" y="217.9">entrega) e atender</tspan><tspan x="2930" y="231.7">desistência</tspan></text>
+<circle cx="3080" cy="205.0" r="18" fill="#fde7e7" stroke="#b3261e" stroke-width="3.5"/>
+<path d="M1229.0,470 H1217.0 V536.8 H1229.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="1226.0" y="483.6">Um e-book novo tira a página de venda do ar até ser aprovado. Ao</tspan><tspan x="1226.0" y="496.8">aprovar, um produto já completo volta na hora, com o texto antigo,</tspan><tspan x="1226.0" y="510.0">até usar Fill e salvar. Apagar um e-book não aprovado também apaga</tspan><tspan x="1226.0" y="523.2">o link de pagamento.</tspan></text>
+<path d="M2879.0,470 H2867.0 V523.6 H2879.0" fill="none" stroke="#5b6472" stroke-width="1.3"/>
+<text font-size="11" font-weight="400" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2876.0" y="483.6">O Tríade não recebe pagamento, não</tspan><tspan x="2876.0" y="496.8">entrega o arquivo e não registra a</tspan><tspan x="2876.0" y="510.0">venda.</tspan></text>
+<rect x="833.0" y="629.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="836" y="637.0">texto</tspan></text>
+<rect x="2633.0" y="711.7" width="40.2" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2636" y="719.0">página</tspan></text>
+<rect x="3060.0" y="793.7" width="28.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="3063" y="801.0">paga</tspan></text>
+<rect x="2783.0" y="793.7" width="34.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="start" dominant-baseline="middle"><tspan x="2786" y="801.0">avisa</tspan></text>
+<rect x="414.4" y="187.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="426.0" y="195.0">Sim</tspan></text>
+<rect x="784.2" y="70.4" width="91.5" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="830" y="77.7">Não: já tenho o</tspan><tspan x="830" y="90.3">arquivo</tspan></text>
+<rect x="688.5" y="505.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="700" y="513.0">Não</tspan></text>
+<rect x="714.5" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="726.0" y="465.0">Sim</tspan></text>
+<rect x="988.5" y="429.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1000" y="437.0">Não</tspan></text>
+<rect x="1014.5" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1026.0" y="465.0">Sim</tspan></text>
+<rect x="1072.8" y="116.7" width="114.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1130" y="124.0">Não: escrever outro</tspan></text>
+<rect x="1464.5" y="187.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1476.0" y="195.0">Sim</tspan></text>
+<rect x="2338.4" y="429.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2350" y="437.0">Não</tspan></text>
+<rect x="2364.4" y="457.7" width="23.1" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2376.0" y="465.0">Sim</tspan></text>
+<rect x="167.2" y="232.0" width="125.7" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="230" y="239.3">Quero vender no canal</tspan></text>
+<rect x="334.2" y="229.7" width="91.5" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="380" y="237.0">E-book pela IA?</tspan></text>
+<rect x="583.2" y="439.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="end" dominant-baseline="middle"><tspan x="666" y="447.0">Pode escrever?</tspan></text>
+<rect x="614.3" y="572.0" width="131.4" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="680" y="579.3">Recusado, com o motivo</tspan></text>
+<rect x="951.4" y="499.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="980" y="507.0">Terminou?</tspan></text>
+<rect x="1401.3" y="229.7" width="57.3" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="1430" y="237.0">Está bom?</tspan></text>
+<rect x="2275.7" y="500.0" width="108.6" height="27.2" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2330" y="507.3">Produto completo e</tspan><tspan x="2330" y="519.9">canal conectado?</tspan></text>
+<rect x="2737.1" y="225.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="2780" y="233.0">Aviso de venda</tspan></text>
+<rect x="3037.1" y="225.7" width="85.8" height="14.6" fill="#fff" opacity="0.88"/>
+<text font-size="10.5" font-weight="600" fill="#303846" text-anchor="middle" dominant-baseline="middle"><tspan x="3080" y="233.0">Venda atendida</tspan></text>
+</svg></div></section></html>

@@ -26,7 +26,7 @@ browser ──▶ web (SPA + /api proxy) ──▶ api (NestJS + in-process work
 | `web/` | React 19 + Vite + React Router + Tailwind 4 panel, in English. `web/server/server.mjs` serves the build and proxies `/api` in the container. |
 | `factory/` | The MoneyPrinterTurbo image (tag `v1.3.11`, commit checked at build time), API only, non-root. |
 | `docker/` | Postgres init script (creates the `triade_test` database). |
-| `docs/claude-stack/` | Engineering docs in Portuguese: [architecture](docs/claude-stack/arquitetura.md), [ADRs](docs/claude-stack/adr/), [plan](docs/claude-stack/plano-2026-11-29-triade-fase1.md), [progress](docs/claude-stack/progresso.md). |
+| `docs/claude-stack/` | Engineering docs in Portuguese: [architecture](docs/claude-stack/arquitetura.md), [ADRs](docs/claude-stack/adr/), [plan](docs/claude-stack/plano-2026-11-29-triade-fase1.md), [progress](docs/claude-stack/progresso.md), [BPMN of the application](docs/claude-stack/bpmn-2026-12-03/README.md). |
 
 Roles: **user** (signed in, waiting for access), **moderator** (videos; format, durations and voice settings) and
 **admin** (everything: settings, API keys, users, niches and their north, channels).
