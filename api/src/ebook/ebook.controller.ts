@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, Post, Res, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Post, Query, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -8,8 +8,8 @@ import { briefSchema, MAX_GIFTS } from './ebook.domain.js';
 import { EbookService } from './ebook.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
-/** Which book was read: the `startedAt` the panel showed. */
-const approveBody = z.strictObject({ startedAt: z.iso.datetime() });
+/** Which book was read or is being deleted: the `startedAt` the panel showed. */
+const bookQuery = z.strictObject({ startedAt: z.iso.datetime() });
 const fileParam = new ZodValidationPipe(z.coerce.number().int().min(0).max(MAX_GIFTS));
 
 /**
@@ -44,15 +44,15 @@ export class EbookController {
   @AdminOnly()
   @Post('approve')
   @HttpCode(200)
-  approve(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(approveBody)) body: z.output<typeof approveBody>) {
-    return this.ebooks.approve(id, new Date(body.startedAt));
+  approve(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Body(new ZodValidationPipe(bookQuery)) body: z.output<typeof bookQuery>) {
+    return this.ebooks.approve(actor.id, id, new Date(body.startedAt));
   }
 
   @AdminOnly()
   @Delete()
   @HttpCode(204)
-  async remove(@Param('id', idParam) id: string): Promise<void> {
-    await this.ebooks.remove(id);
+  async remove(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Query(new ZodValidationPipe(bookQuery)) q: z.output<typeof bookQuery>): Promise<void> {
+    await this.ebooks.remove(actor.id, id, new Date(q.startedAt));
   }
 
   /** The file name comes from the title of the book, never from the request. */

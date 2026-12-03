@@ -86,6 +86,12 @@ const CANDIDATE_LIMIT = 100;
 const SLUG_ATTEMPTS = 20;
 
 /**
+ * "The same term, whatever the case". Prisma writes this as ILIKE without escaping, so %, _ and \ typed in a term
+ * would otherwise match other terms.
+ */
+const sameIgnoringCase = (term: string) => ({ equals: term.replaceAll(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const });
+
+/**
  * Niche Discovery (ADR 0015): searches every seed x language on YouTube for recent videos far above their own
  * channel median (outliers), scores each pair, and asks the free AI for a niche and north draft. One run at a time
  * (a partial unique index), in the background of the API process.
@@ -150,8 +156,9 @@ export class DiscoveryService implements OnModuleInit {
     if ((await this.prisma.niche.count({ where: { id: nicheId } })) === 0) throw AppException.notFound('Niche not found');
     // A handful of rows: one per distinct term and language the niche was searched with.
     const attached = await this.prisma.nicheCandidate.findMany({ where: { createdNicheId: nicheId }, distinct: ['seed', 'language'], select: { seed: true, language: true } });
-    const spelled = storedSeedSpelling(referenceSources(attached), seed, language);
-    return this.start('niche', { nicheId, seed: spelled === seed ? await this.knownSpelling(seed, language) : spelled, language });
+    const sources = referenceSources(attached);
+    const own = sources.some((s) => s.language === language && s.seed.toLowerCase() === seed.toLowerCase());
+    return this.start('niche', { nicheId, seed: own ? storedSeedSpelling(sources, seed, language) : await this.knownSpelling(seed, language), language });
   }
 
   /**
@@ -162,8 +169,10 @@ export class DiscoveryService implements OnModuleInit {
     const wanted = seed.toLowerCase();
     const inSettings = (await this.settings.get()).discoverySeeds.find((s) => s.toLowerCase() === wanted);
     if (inSettings) return inSettings;
-    const row = await this.prisma.nicheCandidate.findFirst({ where: { language, seed: { equals: seed, mode: 'insensitive' } }, select: { seed: true } });
-    return row?.seed ?? seed;
+    const exact = await this.prisma.nicheCandidate.findFirst({ where: { language, seed }, select: { seed: true } });
+    if (exact) return seed;
+    const other = await this.prisma.nicheCandidate.findFirst({ where: { language, seed: sameIgnoringCase(seed) }, orderBy: { seed: 'asc' }, select: { seed: true } });
+    return other?.seed ?? seed;
   }
 
   /** Resolves when the background run (if any) has finished. For tests and shutdown. */
@@ -189,7 +198,7 @@ export class DiscoveryService implements OnModuleInit {
   /** Candidates of the latest runs first, best score first within a run. */
   async candidates(filter: { language?: string; status?: NicheCandidateStatus; seed?: string }): Promise<CandidateView[]> {
     const rows = await this.prisma.nicheCandidate.findMany({
-      where: { ...(filter.language ? { language: filter.language } : {}), ...(filter.status ? { status: filter.status } : {}), ...(filter.seed ? { seed: { equals: filter.seed, mode: 'insensitive' as const } } : {}) },
+      where: { ...(filter.language ? { language: filter.language } : {}), ...(filter.status ? { status: filter.status } : {}), ...(filter.seed ? { seed: sameIgnoringCase(filter.seed) } : {}) },
       orderBy: [{ run: { startedAt: 'desc' } }, { score: 'desc' }, { id: 'asc' }],
       take: CANDIDATE_LIMIT,
       include: { run: { select: { startedAt: true } } },

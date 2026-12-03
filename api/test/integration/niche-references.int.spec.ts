@@ -175,6 +175,15 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect(both.sources.toSorted((x, y) => x.language.localeCompare(y.language))).toEqual([{ seed: 'history', language: 'en' }, { seed: 'History', language: 'pt' }]);
   });
 
+  it('searches a term with %, _ as typed: they are not wildcards over other terms', async () => {
+    await search(await handMade('First'), 'history', 'en');
+    const second = await handMade('Second');
+    await search(second, 'h_story', 'en');
+    await search(second, 'hist%', 'en');
+    expect(searchedTerms().join(' ')).toContain('h_story');
+    expect(searchedTerms().join(' ')).toContain('hist%');
+  });
+
   it('reports a rejected YouTube key on the run', async () => {
     await app.get(ApiKeysService).set('youtube', 'AIza-wrong-key-0000');
     const nicheId = await handMade();

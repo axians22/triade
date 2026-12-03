@@ -126,6 +126,24 @@ describe('e-book of a channel in the panel', () => {
     confirm.mockReturnValue(true);
     await userEvent.click(within(section).getByRole('button', { name: 'Delete e-book' }));
     expect(await within(section).findByRole('button', { name: 'Write the e-book with AI' })).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'DELETE')?.path).toContain('/ebook?startedAt=2026-12-02');
+  });
+
+  it('says why an approval was refused and reads the channel again', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      ...routes(() => channel({ ebook: summary() })),
+      'GET /channels/:id/ebook': { body: full() },
+      'POST /channels/:id/ebook/approve': { status: 409, body: { error: 'invalid_state', message: 'Only the finished e-book you read can be approved; reload the page' } },
+    });
+    renderApp('/channels');
+    const section = await screen.findByRole('region', { name: 'E-book of Inventions EN' });
+    const before = () => calls.filter((c) => c.method === 'GET' && c.path === '/channels').length;
+    const approve = await within(section).findByRole('button', { name: 'I read it: approve for sale' });
+    const listed = before();
+    await userEvent.click(approve);
+    expect(await within(section).findByText(/Only the finished e-book you read/)).toBeInTheDocument();
+    await waitFor(() => expect(before()).toBeGreaterThan(listed));
   });
 
   it('the product says it waits for the approval, and a moderator cannot download or approve', async () => {

@@ -288,6 +288,35 @@ describe('Reference videos of a niche', () => {
     expect(calls.filter((c) => c.path === '/discovery/runs').length).toBe(reads);
   });
 
+  it('keeps waiting through a lost answer and gives up after four in a row', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let lost = 3;
+    mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
+      'GET /discovery/runs': () => (lost-- > 0 ? { status: 502, body: {} } : { body: { latest: searchRun({ candidates: 0, pairsDone: 0, note: 'youtube_quota_exceeded' }), recent: [searchRun({ candidates: 0, pairsDone: 0, note: 'youtube_quota_exceeded' })] } }),
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const box = await findReferences();
+    await userEvent.click(box.getByRole('button', { name: 'Search again: history · Spanish' }));
+    await poll();
+    await poll();
+    await poll();
+    expect(box.getByText(/Searching YouTube/)).toBeInTheDocument();
+    await poll();
+    // Stopped before the term was searched: nothing is said about the term.
+    expect(await box.findByText('The search did not finish. Try again later.')).toBeInTheDocument();
+    expect(box.queryByText(/No video stood out/)).not.toBeInTheDocument();
+
+    lost = 99;
+    await userEvent.click(box.getByRole('button', { name: 'Search again: history · Spanish' }));
+    for (let i = 0; i < 4; i += 1) await poll();
+    expect(box.queryByText(/Searching YouTube/)).not.toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Find reference videos' })).toBeEnabled();
+  });
+
   it('says when no video stood out, from the Search again button of a source', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const calls = mockApi({

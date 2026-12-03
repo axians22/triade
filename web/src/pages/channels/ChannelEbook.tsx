@@ -99,12 +99,14 @@ export function ChannelEbook({ channel, admin, onChanged, onUse }: { channel: Ch
         if (cancelled) return;
         setUnread(null);
         setFull(e);
+        // The channel has another book than the list shows: read the list again.
+        if (`${e.startedAt}#${attempt}` !== wanted) onChanged();
       })
       .catch((err: unknown) => !cancelled && setUnread(said(err)));
     return () => {
       cancelled = true;
     };
-  }, [wanted, channel.id]);
+  }, [wanted, attempt, channel.id, onChanged]);
   // Only what was read for this very book counts.
   const book = status === 'READY' && full?.startedAt === startedAt ? full : null;
 
@@ -124,7 +126,7 @@ export function ChannelEbook({ channel, admin, onChanged, onUse }: { channel: Ch
 
   const remove = () => {
     const held = !summary?.approved && channel.product?.paymentUrl ? ' You did not approve it, so the payment link leaves the product: it stays off the public page until you save it again.' : ' The product stays as it is.';
-    if (window.confirm(`Delete the e-book of “${channel.title}”? Its text and files are gone.${held}`)) void act('delete', () => api('DELETE', `/channels/${channel.id}/ebook`));
+    if (window.confirm(`Delete the e-book of “${channel.title}”? Its text and files are gone.${held}`)) void act('delete', () => api('DELETE', `/channels/${channel.id}/ebook?startedAt=${encodeURIComponent(summary?.startedAt ?? '')}`));
   };
   const again = () => {
     if (!summary || window.confirm(`Write a new e-book for “${channel.title}”? The current one is replaced and must be approved again.`)) setAsking(true);

@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { z } from 'zod';
 import { AiService } from '../ai/ai.service.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
@@ -142,13 +143,14 @@ export class EbookService implements OnModuleInit {
   }
 
   /** "I read it": from now on the product may show on the public page. `startedAt` names the book that was read. */
-  async approve(channelId: string, startedAt: Date): Promise<EbookView> {
+  async approve(actorId: string, channelId: string, startedAt: Date): Promise<EbookView> {
     const n = await this.prisma.channelEbook.updateMany({ where: { channelId, status: 'READY', startedAt }, data: { approvedAt: new Date() } });
     if (n.count === 0) {
       const exists = await this.prisma.channelEbook.count({ where: { channelId } });
       if (exists === 0) throw notFound();
       throw new AppException(ErrorCode.INVALID_STATE, 'Only the finished e-book you read can be approved; reload the page', HttpStatus.CONFLICT);
     }
+    this.logger.log(`E-book of channel ${channelId} approved for sale by ${actorId}`);
     return this.view(channelId);
   }
 
@@ -156,17 +158,21 @@ export class EbookService implements OnModuleInit {
    * Deletes the book. Deleting one nobody approved must not put on the public page a product that waited for it: the
    * payment link leaves the product, which stays off the page until an admin saves it again.
    */
-  async remove(channelId: string): Promise<void> {
+  async remove(actorId: string, channelId: string, startedAt: Date): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // Holds the channel row, so a product saved at the same moment is not overwritten with what was read before it.
+      await tx.$queryRaw`SELECT id FROM youtube_channels WHERE id = ${channelId}::uuid FOR UPDATE`;
       const row = await tx.channelEbook.findUnique({ where: { channelId }, include: { channel: { select: { product: true } } } });
       if (!row) throw notFound();
-      const n = await tx.channelEbook.deleteMany({ where: { channelId, status: { not: 'WRITING' } } });
-      if (n.count === 0) throw writing();
+      if (row.status === 'WRITING') throw writing();
+      const n = await tx.channelEbook.deleteMany({ where: { channelId, startedAt, status: { not: 'WRITING' } } });
+      if (n.count === 0) throw new AppException(ErrorCode.INVALID_STATE, 'The channel has another e-book now; reload the page', HttpStatus.CONFLICT);
       const product = parseProduct(row.channel.product);
       if (row.approvedAt === null && product?.paymentUrl) {
         await tx.youtubeChannel.update({ where: { id: channelId }, data: { product: { ...product, paymentUrl: null } as unknown as Prisma.InputJsonValue } });
       }
     });
+    this.logger.log(`E-book of channel ${channelId} deleted by ${actorId}`);
   }
 
   /** One of the files of a finished book, built now from the stored text. */
@@ -199,14 +205,34 @@ export class EbookService implements OnModuleInit {
     const job: Promise<void> = this.execute(channelId)
       .catch(async (err: unknown) => {
         const code = err instanceof AppException ? err.code : 'internal';
-        this.logger.warn(`E-book of channel ${channelId} stopped: ${code}${err instanceof AppException ? '' : ` (${err instanceof Error ? err.message : 'unknown error'})`}`);
+        // An unexpected error can quote what it was handling (the text of the book): only its kind goes to the log.
+        this.logger.warn(`E-book of channel ${channelId} stopped: ${code}${err instanceof AppException ? '' : ` (${err instanceof Error ? err.name : 'unknown error'})`}`);
         // Only the book this run was writing.
-        await this.prisma.channelEbook.updateMany({ where: { channelId, status: 'WRITING', startedAt }, data: { status: 'FAILED', error: code, finishedAt: new Date() } }).catch(() => undefined);
+        await this.markStopped(channelId, startedAt, code);
       })
       .finally(() => {
         if (this.current === job) this.current = null;
       });
     this.current = job;
+  }
+
+  /**
+   * Marks the book of a run as stopped. Tried again when the database does not answer: a row left WRITING would block
+   * every e-book until the API restarts.
+   */
+  private async markStopped(channelId: string, startedAt: Date, code: string): Promise<void> {
+    for (const wait of [1000, 5000, 15_000, 60_000, null]) {
+      try {
+        await this.prisma.channelEbook.updateMany({ where: { channelId, status: 'WRITING', startedAt }, data: { status: 'FAILED', error: code, finishedAt: new Date() } });
+        return;
+      } catch (err) {
+        if (wait === null) {
+          this.logger.error(`E-book of channel ${channelId} could not be marked as stopped (${err instanceof Error ? err.name : 'error'}); restarting the API frees it`);
+          return;
+        }
+        await sleep(wait);
+      }
+    }
   }
 
   private async execute(channelId: string): Promise<void> {

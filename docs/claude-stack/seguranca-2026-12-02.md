@@ -114,3 +114,37 @@ Escopo: [ADR 0022](adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md) e [A
 - Modo local pelo túnel (A1, aberto): quem tem o endereço é admin e pode gerar, baixar e aprovar e-books e gastar cota.
 - `npm audit` (consulta a internet).
 
+---
+
+# Segurança · auditoria pelo `/seguranca` dos commits `f3b8220` e `ad2962b`
+
+## Modelo
+
+```
+ visitante (sem login) ─► /blog/:slug ─► product (só completo e com e-book aprovado ou sem e-book)
+ staff ─► GET /channels, GET /channels/:id/ebook (estado, sem manuscrito)
+ admin ─► product, e-book (escrever, aprovar, apagar, baixar), busca de referência
+                │                     │                        │
+                ▼                     ▼                        ▼
+            Postgres          IA gratuita (externa)      YouTube Data API (cota)
+ [fronteira em modo local: o túnel público entra como admin]
+```
+
+## Achados
+
+| # | Gravidade | Achado | Evidência e cenário | Situação |
+|---|---|---|---|---|
+| A1 | **Alta** (já aberto desde 01/12; consequência nova) | Em modo local, o túnel público dá poder de admin a qualquer pessoa com o endereço | `docker-compose.override.yaml` liga `LOCAL_MODE` e põe o túnel em `APP_ORIGINS`. Agora um estranho pode **trocar o link de pagamento da página de venda** (o comprador paga a ele), aprovar um e-book não lido, baixar o arquivo que se vende e gastar as cotas de IA e YouTube | **Risco aceito pelo dono em 02/12/2026**: o túnel e o modo local continuam ligados. Vale rever antes de cadastrar um link de pagamento real |
+| E5 | Baixa | Aprovar e apagar um e-book não registravam quem fez | `ebook.service.ts`: só início e retomada iam para o log | Corrigido |
+| E6 | Baixa | Um erro inesperado durante a escrita punha a mensagem inteira no log, que pode citar o texto do livro | `ebook.service.ts`, `run().catch` | Corrigido: só o nome do erro |
+
+## Verificado e sem achado
+- Rotas novas com `@AdminOnly`/`@StaffOnly` sob o `AuthGuard` global; métodos que alteram dados exigem `Origin` permitido (`auth.guard.ts`).
+- Nenhum `dangerouslySetInnerHTML`, `eval`, SQL cru, processo externo ou leitura e escrita de arquivo no código novo.
+- Nenhuma dependência nova.
+- Histórico inteiro sem os padrões de chave procurados (Groq, Google, GitHub, AWS, chave privada); só `.env.example` é versionado.
+- PDF: textos entram como hexadecimal, cores são fixas e o nome do arquivo é derivado do título.
+
+## Não coberto
+`npm audit` (consulta a internet); o conteúdo escrito pela IA; o serviço de pagamento de terceiros.
+

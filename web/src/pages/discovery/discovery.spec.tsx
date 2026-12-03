@@ -54,6 +54,19 @@ describe('Discovery page', () => {
     expect(screen.getAllByRole('link', { name: 'Discovery' })[0]).toHaveAttribute('href', '/discovery');
   });
 
+  it('words a search made from a niche page: its run and its candidate without a draft', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: MODERATOR } },
+      'GET /discovery/runs': { body: { latest: run({ trigger: 'niche', note: 'budget_reached' }), recent: [] } },
+      'GET /discovery/candidates': { body: [candidate({ draft: null, draftStatus: 'skipped', status: 'CREATED' })] },
+    });
+    renderApp('/discovery');
+    expect(await screen.findByText(/Search from a niche page/)).toBeInTheDocument();
+    expect(screen.getByText('The search stopped at the quota budget of a run (Settings › Discovery).')).toBeInTheDocument();
+    expect(screen.queryByText(/not searched yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no AI provider has a key/i)).not.toBeInTheDocument();
+  });
+
   it('runs now and shows the progress', async () => {
     let started = false;
     mockApi({

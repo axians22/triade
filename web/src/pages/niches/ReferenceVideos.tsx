@@ -66,33 +66,41 @@ export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Nich
     if (!pending) return;
     // Set when the search is settled or the card goes away: an answer that comes after that changes nothing.
     let done = false;
+    let checking = false;
     let failures = 0;
     const check = async () => {
-      let settling = false;
+      if (checking) return;
+      checking = true;
       try {
         const runs = await api<DiscoveryRuns>('GET', '/discovery/runs');
         if (done) return;
-        failures = 0;
-        setError(null);
         const run = runs.recent.find((r) => r.id === pending.runId) ?? null;
-        if (active(run)) return;
-        settling = true;
+        if (active(run)) {
+          failures = 0;
+          setError(null);
+          return;
+        }
+        const fresh = (await api<Niche>('GET', `/niches/${nicheId}`)).references ?? NO_REFERENCES;
+        if (done) return;
         done = true;
         clearInterval(timer);
-        const fresh = (await api<Niche>('GET', `/niches/${nicheId}`)).references ?? NO_REFERENCES;
+        setError(null);
         onChanged(fresh);
         setOutcome(searchOutcome(run, pending.before, fresh.videos));
+        setPending(null);
       } catch (err) {
-        if (done && !settling) return;
-        // One lost answer while the search runs is not its end: ask again on the next tick.
+        if (done) return;
+        // A lost answer, of the run or of the niche, is not the end of the search: ask again on the next tick.
         failures += 1;
         const refused = err instanceof ApiError && err.status >= 400 && err.status < 500;
-        if (!settling && !refused && failures < 4) return;
+        if (!refused && failures < 4) return;
         done = true;
         clearInterval(timer);
         setError(errorMessage(err));
+        setPending(null);
+      } finally {
+        checking = false;
       }
-      setPending(null);
     };
     const timer = setInterval(() => void check(), POLL_MS);
     return () => {

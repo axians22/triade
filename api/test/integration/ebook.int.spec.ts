@@ -27,6 +27,8 @@ describe('channel e-book (real database, faked AI)', () => {
   /** From the n-th chapter call (1-based) on, the AI answers 429 (every retry and model included). */
   let failChapter: number | null;
   let chapterCalls: number;
+  /** The gifts answer with an intro that is only markup. */
+  let emptyGift: boolean;
   const server = setupServer();
 
   beforeAll(async () => {
@@ -53,6 +55,7 @@ describe('channel e-book (real database, faked AI)', () => {
     prompts = [];
     failChapter = null;
     chapterCalls = 0;
+    emptyGift = false;
     server.resetHandlers(
       mswHttp.get('https://api.groq.com/openai/v1/models', () => HttpResponse.json({ data: [] })),
       mswHttp.post(GROQ_CHAT, async ({ request: r }) => {
@@ -65,7 +68,8 @@ describe('channel e-book (real database, faked AI)', () => {
           chapterCalls += 1;
           if (failChapter !== null && chapterCalls >= failChapter) return HttpResponse.json({ error: { message: 'rate limit' } }, { status: 429 });
           answer = validChapterAnswer();
-        } else answer = validGift(text.includes('columns: 3 to 5') ? 'worksheet' : 'list');
+        } else if (emptyGift) answer = { intro: '<<<<<<>>>>>>', items: ['um', 'dois', 'três'], columns: ['Dia', 'Valor'] };
+        else answer = validGift(text.includes('columns: 3 to 5') ? 'worksheet' : 'list');
         return HttpResponse.json({
           id: 'c1', object: 'chat.completion', created: 1, model: 'openai/gpt-oss-120b',
           choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(answer) } }],
@@ -143,6 +147,17 @@ describe('channel e-book (real database, faked AI)', () => {
     await post(`${base()}/resume`, admin).expect(409);
   });
 
+  it('refuses an answer that is empty once its markup is gone, and keeps what came before', async () => {
+    emptyGift = true;
+    await post(base(), admin, BRIEF).expect(202);
+    await ebooks.whenIdle();
+    expect(await view()).toMatchObject({ status: 'FAILED', error: 'ai_bad_output', done: 4, total: 6 });
+    emptyGift = false;
+    await post(`${base()}/resume`, admin).expect(202);
+    await ebooks.whenIdle();
+    expect(await view()).toMatchObject({ status: 'READY', done: 6 });
+  });
+
   it('keeps the product off the public page until an admin approves the book', async () => {
     await api().put(`/api/channels/${seeded.channelId}/product`).set('Origin', ORIGIN).set('Cookie', admin).send(validProduct()).expect(200);
     const page = () => api().get('/api/public/blog/energia');
@@ -170,7 +185,10 @@ describe('channel e-book (real database, faked AI)', () => {
     expect((await page().expect(200)).body.product).toBeNull();
 
     // Deleting a book nobody approved does not put the waiting product on the page: its payment link leaves.
-    await api().delete(base()).set('Origin', ORIGIN).set('Cookie', admin).expect(204);
+    // Deleting names the book too.
+    await api().delete(base()).set('Origin', ORIGIN).set('Cookie', admin).expect(400);
+    await api().delete(`${base()}?startedAt=2020-01-01T00:00:00.000Z`).set('Origin', ORIGIN).set('Cookie', admin).expect(409);
+    await api().delete(`${base()}?startedAt=${(await view()).startedAt}`).set('Origin', ORIGIN).set('Cookie', admin).expect(204);
     await api().get(base()).set('Cookie', mod).expect(404);
     expect((await page().expect(200)).body.product).toBeNull();
     const held = (await api().get('/api/channels').set('Cookie', admin).expect(200)).body[0];
@@ -185,13 +203,13 @@ describe('channel e-book (real database, faked AI)', () => {
     await post(base(), admin, { ...BRIEF, extra: true }).expect(400);
     await post(base('00000000-0000-4000-8000-000000000000'), admin, BRIEF).expect(404);
     await post(`${base()}/resume`, admin).expect(404);
-    await api().delete(base()).set('Origin', ORIGIN).set('Cookie', admin).expect(404);
+    await api().delete(`${base()}?startedAt=2020-01-01T00:00:00.000Z`).set('Origin', ORIGIN).set('Cookie', admin).expect(404);
     expect(prompts).toHaveLength(0);
 
     const other = await seedChannel(app, { language: 'en', slug: 'other' });
     await prisma.channelEbook.create({ data: { channelId: other.channelId, status: 'WRITING', brief: BRIEF, manuscript: { outline: null, chapters: [], gifts: [] }, total: 4 } });
     await post(base(), admin, BRIEF).expect(409);
-    await api().delete(base(other.channelId)).set('Origin', ORIGIN).set('Cookie', admin).expect(409);
+    await api().delete(`${base(other.channelId)}?startedAt=2020-01-01T00:00:00.000Z`).set('Origin', ORIGIN).set('Cookie', admin).expect(409);
     await post(`${base(other.channelId)}/approve`, mod, { startedAt: new Date().toISOString() }).expect(403);
     // The book being written cannot be started over: there is never a second writer on it.
     await post(base(other.channelId), admin, BRIEF).expect(409);
