@@ -9,9 +9,10 @@ import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type ChannelProduct, parseProduct, type ProductInput, productMissing, type ProductRequirement } from './channel-product.js';
 import { type ChannelIdentity, identityInput, identityInstructions, identitySchema, type IdentityInput, parseIdentity } from './channel-identity.js';
-import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
+import { channelName, type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
+import { parseChannelNameIdeas } from '../niches/channel-names.js';
 
 export interface EbookSummary {
   /** Names the book: a new one has a new start. */
@@ -30,7 +31,13 @@ type EbookRow = { startedAt: Date; status: string; error: string | null; done: n
 export interface ChannelView {
   id: string;
   youtubeChannelId: string;
+  /** The title of the channel on YouTube. */
   title: string;
+  /** What the panel calls the channel: `displayName`, else `title`. */
+  name: string;
+  displayName: string | null;
+  /** The name of the public page; null uses `title`. */
+  pageName: string | null;
   nicheId: string;
   nicheName: string;
   language: string;
@@ -173,7 +180,7 @@ export class ChannelsService {
     }
   }
 
-  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null }): Promise<ChannelView> {
+  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null; displayName?: string | null; pageName?: string | null }): Promise<ChannelView> {
     try {
       const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: patch });
       if (n.count === 0) throw channelNotFound();
@@ -194,7 +201,7 @@ export class ChannelsService {
     const channel = await this.prisma.youtubeChannel.findUnique({ where: { id } });
     if (!channel) throw channelNotFound();
     const north = await this.prisma.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
-    const res = await this.ai.generateJson(identitySchema, { instructions: identityInstructions(channel.language), input: identityInput(channel, north), name: 'channel_identity', maxOutputTokens: 1500 });
+    const res = await this.ai.generateJson(identitySchema, { instructions: identityInstructions(channel.language), input: identityInput({ title: channelName(channel) }, north), name: 'channel_identity', maxOutputTokens: 1500 });
     this.logger.log(`Identity of channel ${id} written via ${res.provider} for ${actorId}`);
     return this.saveIdentity(id, res.output);
   }
@@ -303,7 +310,12 @@ export class ChannelsService {
         const id = existing?.id ?? randomUUID();
         const data = { ...fresh, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
         if (existing) await tx.youtubeChannel.update({ where: { id }, data });
-        else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId, language: state.language } });
+        else {
+          // The name picked on the theme for this language becomes the channel's name in the panel.
+          const niche = await tx.niche.findUniqueOrThrow({ where: { id: state.nicheId }, select: { channelNameIdeas: true } });
+          const chosen = parseChannelNameIdeas(niche.channelNameIdeas).find((e) => e.language === state.language)?.chosen ?? null;
+          await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId, language: state.language, displayName: chosen } });
+        }
         return id;
       });
     } catch (err) {
@@ -362,6 +374,9 @@ export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date, e
     id: r.id,
     youtubeChannelId: r.youtubeChannelId,
     title: r.title,
+    name: channelName(r),
+    displayName: r.displayName,
+    pageName: r.pageName,
     nicheId: r.nicheId,
     nicheName,
     language: r.language,

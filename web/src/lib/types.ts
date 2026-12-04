@@ -317,7 +317,13 @@ export interface Ebook extends EbookSummary {
 export interface Channel {
   id: string;
   youtubeChannelId: string;
+  /** The title on YouTube. */
   title: string;
+  /** What the panel calls the channel: `displayName`, else `title`. */
+  name: string;
+  displayName: string | null;
+  /** The name of the public page; null uses `title`. */
+  pageName: string | null;
   nicheId: string;
   nicheName: string;
   language: string;

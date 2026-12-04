@@ -11,11 +11,11 @@ describe('Guide page', () => {
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(GUIDE_STEPS.length);
     expect(screen.getByRole('heading', { level: 2, name: /Run Discovery$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Settings › API keys' })).toHaveAttribute('href', '/settings?tab=keys');
-    expect(screen.getAllByRole('link', { name: 'Open Niches' })[0]).toHaveAttribute('href', '/niches');
+    expect(screen.getAllByRole('link', { name: 'Open Themes' })[0]).toHaveAttribute('href', '/themes');
     const steps = within(screen.getByRole('navigation', { name: 'Guide steps' })).getAllByRole('link');
     expect(steps.map((a) => a.getAttribute('href'))).toEqual(GUIDE_STEPS.map((s) => `#${s.id}`));
     expect(screen.getByAltText(/^The candidate card/)).toHaveAttribute('src', '/guide/candidate.webp');
-    expect(screen.getByLabelText('Clip of step 5: Read the candidates and pick a niche')).toHaveAttribute('src', '/guide/pick-niche.webm');
+    expect(screen.getByLabelText('Clip of step 5: Read the candidates and pick a theme')).toHaveAttribute('src', '/guide/pick-niche.webm');
     expect(screen.queryByLabelText(/^Clip of step 7/)).not.toBeInTheDocument();
   });
 

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tríade: mockup Temas</title>
+<style>
+:root{--bg:#0f1015;--card:#181a22;--line:#2b2e3a;--text:#eceef4;--muted:#a6abbb;--brand:#9d9cff;--brandbg:#9d9cff;--brandtx:#11121a;--ok:#6ee79a;--warn:#f0c25c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}
+.bar{background:#23243a;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}
+.bar b{margin-right:4px}
+.bar a{border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--text);text-decoration:none}
+.bar a.on{background:var(--brandbg);color:var(--brandtx);border-color:var(--brandbg)}
+header{border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:6px;align-items:center}
+header strong{font-size:17px;margin-right:20px}
+header a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px}
+header a.on{background:var(--card);color:var(--text)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:16px}
+section.screen{display:none;flex-direction:column;gap:16px}
+section.screen.on{display:flex}
+.crumbs{font-size:12px;color:var(--muted)}
+.crumbs a{color:var(--brand);text-decoration:none}
+.tag{font-size:10px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:5px;color:var(--muted)}
+h1{font-size:22px;margin:2px 0}
+h2{font-size:17px;margin:0}
+p{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.btn{display:inline-block;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:7px;padding:8px 14px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--brandbg);border-color:var(--brandbg);color:var(--brandtx)}
+a.title{color:var(--brand);text-decoration:none;font-weight:600}
+.badge{border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:0 9px;font-size:11px;font-weight:600}
+.badge.warn{border-color:var(--warn);color:var(--warn)}
+.line{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+label{display:block;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:9px 11px;font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.steps li{border-top:3px solid var(--line);padding-top:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.steps li.done{border-color:var(--ok)}
+.steps li.on{border-color:var(--brand);color:var(--text);font-weight:600}
+.step{display:none}
+.step.on{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:transparent;color:var(--text);cursor:pointer;font:inherit}
+.preview{background:#fbfaf7;color:#191a1f;border-radius:10px;overflow:hidden}
+.preview .hero{background:linear-gradient(135deg,#1d2150,#5b3fa8);color:#fff;padding:34px 24px;text-align:center}
+.preview .body{padding:20px 24px}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.product{border:1px solid #ddd9d0;border-radius:9px;padding:14px;background:#fff}
+.product .buy{display:block;text-align:center;background:#1f7a43;color:#fff;border-radius:6px;padding:7px;margin-top:10px;font-weight:600}
+@media(max-width:700px){.grid2,.products{grid-template-columns:1fr}.steps{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+
+<nav class="bar" aria-label="Telas do mockup">
+  <b>Mockup · telas:</b>
+  <a href="#temas">1. Temas</a>
+  <a href="#novo">2. Novo tema (etapas)</a>
+  <a href="#tema">3. Tema</a>
+  <a href="#canal">4. Canal</a>
+  <a href="#pagina">5. Página do canal</a>
+  <span class="muted">Dados de exemplo. Nada aqui está ligado ao sistema.</span>
+</nav>
+
+<header>
+  <strong>Tríade</strong>
+  <a href="#">Home</a><a href="#">Discovery</a><a href="#temas" class="on">Temas</a>
+</header>
+
+<main>
+
+<!-- 1. TEMAS -->
+<section class="screen" id="temas">
+  <div class="row">
+    <div class="grow"><h1>Temas</h1><p class="muted">O assunto de que você fala. Cada tema tem os seus canais.</p></div>
+    <a class="btn" href="#">Descobrir temas (Discovery)</a>
+    <a class="btn primary" href="#novo">+ Novo tema</a>
+  </div>
+  <div style="max-width:220px"><label for="pais">País</label><select id="pais"><option>Brasil</option><option>Todos</option></select></div>
+
+  <div class="card">
+    <div class="row"><h2 class="grow"><a class="title" href="#tema">Motivation</a></h2><span class="muted">1 canal</span><span class="badge">Conteúdo v1</span></div>
+    <div class="row line">
+      <div class="grow"><a class="title" href="#canal">Rapid Motivation Shorts</a><div class="muted small">Um impulso de foco em menos de um minuto · página: <a class="title" href="#pagina">Energia Instantane_a</a></div></div>
+      <span class="muted">pt-BR</span><span class="badge">Conectado</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 class="grow"><a class="title" href="#tema">Educação financeira</a></h2><span class="muted">0 canais</span><span class="badge">Conteúdo v1</span></div>
+    <div class="row line"><span class="grow muted">Sem canal ainda.</span><a class="btn" href="#novo">Continuar cadastro (etapa 2 de 6)</a></div>
+  </div>
+</section>
+
+<!-- 2. NOVO TEMA -->
+<section class="screen" id="novo">
+  <div class="crumbs"><a href="#temas">Temas</a> › Novo tema</div>
+  <h1>Novo tema</h1>
+  <ol class="steps" id="steps">
+    <li>1. Tema</li><li>2. Canal</li><li>3. Conteúdo</li><li>4. Referências</li><li>5. YouTube</li><li>6. Página (opcional)</li>
+  </ol>
+
+  <div class="card">
+    <div class="step">
+      <h2>Escolher o tema</h2><p class="muted">Um assunto, não o nome de um canal ou de um vídeo.</p>
+      <div style="margin-top:12px"><label for="tema-nome">Tema</label><input id="tema-nome" value="Motivation"></div>
+      <div class="chips"><button class="chip" type="button">Motivation</button><button class="chip" type="button">Educação financeira</button><button class="chip" type="button">Mistérios antigos</button><button class="chip" type="button">Espaço</button></div>
+      <div class="grid2" style="margin-top:14px"><div><label for="idi">Idioma</label><select id="idi"><option>Português (Brasil)</option><option>English</option><option>Español</option></select></div><div><label for="pub">Para quem</label><input id="pub" value="Adultos que querem começar o dia com foco"></div></div>
+    </div>
+    <div class="step">
+      <h2>O canal</h2><p class="muted">A marca que fala desse tema no YouTube.</p>
+      <div class="grid2" style="margin-top:12px">
+        <div><label for="cn">Nome do canal</label><select id="cn"><option>Rapid Motivation Shorts</option><option>Foco em Um Minuto</option><option>Impulso Diário</option><option>Escrever outro nome…</option></select><p class="muted small">Sugestões da IA. @RapidMotivationShorts: confira no YouTube se está livre.</p></div>
+        <div><label for="tl">Frase do canal</label><input id="tl" value="Um impulso de foco em menos de um minuto"></div>
+      </div>
+      <button class="btn" type="button" style="margin-top:8px">Sugerir mais nomes</button>
+    </div>
+    <div class="step">
+      <h2>Conteúdo</h2><p class="muted">Como os vídeos falam do tema. A IA preenche; você revisa.</p>
+      <div style="margin-top:12px"><label for="nar">Narrador</label><textarea id="nar" rows="2">Voz calma e direta, sem promessas exageradas.</textarea></div>
+      <div style="margin-top:12px"><label for="est">Estrutura do vídeo</label><textarea id="est" rows="2">Gancho → uma ideia → um exemplo → uma ação para hoje.</textarea></div>
+      <button class="btn" type="button" style="margin-top:10px">Preencher com a IA</button>
+    </div>
+    <div class="step">
+      <h2>Vídeos de referência</h2><p class="muted">Vídeos que se destacaram. Os temas dos vídeos automáticos nascem deles.</p>
+      <div class="grid2" style="margin-top:12px"><div><label for="termo">Termo de busca</label><input id="termo" value="motivação curta"></div><div style="align-self:end"><button class="btn primary" type="button">Buscar no YouTube</button></div></div>
+      <p class="muted small line">Exemplo de resultado: 10 vídeos de referência encontrados.</p>
+    </div>
+    <div class="step">
+      <h2>Conectar o YouTube</h2><p>1. Crie o canal no YouTube com o nome <b>Rapid Motivation Shorts</b>.</p><p>2. Entre no Google com a conta dona do canal.</p>
+      <button class="btn primary" type="button" style="margin-top:10px">Conectar canal</button> <span class="muted small">Pode deixar para depois.</span>
+    </div>
+    <div class="step">
+      <h2>Página do canal (opcional)</h2><p class="muted">Uma página única para o canal vender as coisas dele.</p>
+      <div class="grid2" style="margin-top:12px"><div><label for="pn">Nome da página</label><input id="pn" value="Energia Instantane_a"></div><div><label for="end">Endereço</label><input id="end" value="/blog/energia-instantanea"></div></div>
+      <a class="btn" href="#pagina" style="margin-top:10px">Ver como fica</a>
+    </div>
+    <div class="row line"><button class="btn" type="button" id="voltar">Voltar</button><span class="grow muted small">O que você preencheu fica salvo a cada etapa.</span><button class="btn primary" type="button" id="avancar">Salvar e continuar</button></div>
+  </div>
+</section>
+
+<!-- 3. TEMA -->
+<section class="screen" id="tema">
+  <div class="crumbs"><a href="#temas">Temas</a> › Motivation<span class="tag">tema</span></div>
+  <div class="row"><div class="grow"><h1>Motivation</h1><p class="muted">O assunto: o que se fala e para quem.</p></div><a class="btn primary" href="#novo">+ Novo canal neste tema</a></div>
+  <div class="card"><h2>Canais</h2>
+    <div class="row line"><div class="grow"><a class="title" href="#canal">Rapid Motivation Shorts</a><div class="muted small">pt-BR · página: Energia Instantane_a</div></div><span class="badge">Conectado</span></div>
+  </div>
+  <div class="card"><div class="row"><h2 class="grow">Vídeos de referência</h2><span class="muted">10 vídeos</span><button class="btn" type="button">Buscar mais</button></div></div>
+  <div class="card"><div class="row"><h2 class="grow">Conteúdo</h2><span class="badge">v1</span><button class="btn" type="button">Editar</button></div><p class="muted line">Narrador, estrutura, tom, público e assuntos proibidos.</p></div>
+</section>
+
+<!-- 4. CANAL -->
+<section class="screen" id="canal">
+  <div class="crumbs"><a href="#temas">Temas</a> › <a href="#tema">Motivation</a><span class="tag">tema</span> › Rapid Motivation Shorts<span class="tag">canal</span></div>
+  <div class="row"><div class="grow"><h1>Rapid Motivation Shorts</h1><p class="muted">Um impulso de foco em menos de um minuto</p></div><span class="badge">YouTube conectado</span><button class="btn primary" type="button">+ Novo vídeo</button></div>
+  <div class="card"><h2>Página do canal</h2><div class="row line"><div class="grow"><a class="title" href="#pagina">Energia Instantane_a</a><div class="muted small">/blog/energia-instantanea · página única onde o canal vende</div></div><span class="badge warn">Fora do ar</span><a class="btn" href="#pagina">Abrir</a></div></div>
+  <div class="card"><h2>Vídeos</h2><div class="row line"><span class="grow">Por que você começa e não termina</span><span class="badge warn">Aguardando aprovação</span></div><div class="row line"><span class="grow">Um minuto para recuperar o foco</span><span class="badge">Publicado</span></div></div>
+  <div class="card"><div class="row"><h2 class="grow">Identidade e conexão</h2><button class="btn" type="button">Editar</button></div></div>
+</section>
+
+<!-- 5. PÁGINA -->
+<section class="screen" id="pagina">
+  <div class="crumbs"><a href="#temas">Temas</a> › <a href="#tema">Motivation</a><span class="tag">tema</span> › <a href="#canal">Rapid Motivation Shorts</a><span class="tag">canal</span> › Energia Instantane_a<span class="tag">página</span></div>
+  <div class="row"><div class="grow"><h1>Energia Instantane_a</h1><p class="muted">A página única do canal: o que ele vende e os vídeos.</p></div><button class="btn" type="button">+ Produto</button><button class="btn primary" type="button">Publicar página</button></div>
+  <div class="preview">
+    <div class="hero"><h1>Energia Instantane_a</h1><p>Um impulso de foco em menos de um minuto</p></div>
+    <div class="body">
+      <h2 style="margin-bottom:12px">O que temos para você</h2>
+      <div class="products">
+        <div class="product"><b>E-book: 7 dias de foco</b><p>PDF para ler em uma semana.</p><b>R$ 19,90</b><span class="buy">Comprar</span></div>
+        <div class="product"><b>Planner de rotina</b><p>Uma folha por dia, para imprimir.</p><b>R$ 9,90</b><span class="buy">Comprar</span></div>
+        <div class="product"><b>Guia grátis</b><p>3 hábitos para começar hoje.</p><b>Grátis</b><span class="buy">Baixar</span></div>
+      </div>
+      <h2 style="margin:22px 0 10px">Vídeos do canal</h2>
+      <div class="products"><div class="product">▶ Um minuto para recuperar o foco</div><div class="product">▶ Comece pelo menor passo</div><div class="product">▶ Durma sem o celular</div></div>
+    </div>
+  </div>
+  <p class="muted small">Produtos, preços e vídeos são inventados para o desenho. O botão de comprar leva ao link de pagamento que você colar; o Tríade ainda não recebe pagamento.</p>
+</section>
+
+</main>
+
+<script>
+const screens = [...document.querySelectorAll('.screen')];
+const links = [...document.querySelectorAll('.bar a')];
+function show() {
+  const id = screens.some((s) => s.id === location.hash.slice(1)) ? location.hash.slice(1) : 'temas';
+  screens.forEach((s) => s.classList.toggle('on', s.id === id));
+  links.forEach((a) => a.classList.toggle('on', a.hash === '#' + id));
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', show);
+show();
+
+const items = [...document.querySelectorAll('#steps li')];
+const steps = [...document.querySelectorAll('.step')];
+let at = 0;
+function step(n) {
+  at = Math.max(0, Math.min(steps.length - 1, n));
+  steps.forEach((s, i) => s.classList.toggle('on', i === at));
+  items.forEach((li, i) => { li.classList.toggle('on', i === at); li.classList.toggle('done', i < at); });
+  document.getElementById('voltar').disabled = at === 0;
+  document.getElementById('avancar').textContent = at === steps.length - 1 ? 'Concluir' : 'Salvar e continuar';
+}
+items.forEach((li, i) => li.addEventListener('click', () => step(i)));
+document.getElementById('voltar').addEventListener('click', () => step(at - 1));
+document.getElementById('avancar').addEventListener('click', () => (at === steps.length - 1 ? (location.hash = '#canal') : step(at + 1)));
+document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => (document.getElementById('tema-nome').value = c.textContent)));
+step(0);
+</script>
+</body>
+</html>

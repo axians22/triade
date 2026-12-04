@@ -34,8 +34,8 @@ const card = (name: string) => within(screen.getByRole('heading', { name }).clos
 const nameEntry = (chosen: string | null) => ({ language: 'pt-BR', createdAt: '2026-12-01T12:00:00.000Z', chosen, names: [{ name: 'Minuto de Reflexão', why: 'Names the promise.' }, { name: 'Luz Serena', why: 'Names the mood.' }] });
 const chosenNiche = (chosen: string | null) => ({ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [nameEntry(chosen)] });
 
-describe('Niches pages', () => {
-  it('lists niches with their north version and creates a niche', async () => {
+describe('Themes pages', () => {
+  it('lists themes with their north version and creates a theme', async () => {
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 2, languages: [] }, { id: 'n2', name: 'Space', slug: 'space', createdAt: '', northVersion: null, languages: [] }] },
@@ -44,33 +44,33 @@ describe('Niches pages', () => {
       'GET /niches/:id/norths': { body: [] },
       'GET /channels': { body: [channel()] },
     });
-    renderApp('/niches');
+    renderApp('/themes');
     expect(await screen.findByText('Content v2')).toBeInTheDocument();
     expect(screen.getByText('No content yet')).toBeInTheDocument();
     // Each niche shows its channels; the name opens the channel page.
     expect(screen.getByRole('link', { name: 'Inventions EN' })).toHaveAttribute('href', `/channels/${channel().id}`);
-    expect(screen.getByText('No channel yet: open the niche to connect one.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New niche (Discovery)' })).toHaveAttribute('href', '/discovery');
+    expect(screen.getByText('No channel yet: open the theme to connect one.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New theme (Discovery)' })).toHaveAttribute('href', '/discovery');
     // The form to create a niche by hand opens from its button, and Cancel closes it again.
     expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'New niche by hand' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New theme by hand' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'New niche by hand' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New theme by hand' }));
     await userEvent.type(screen.getByLabelText('Slug'), 'Bad Slug');
-    await userEvent.click(screen.getByRole('button', { name: 'Create niche' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create theme' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();
     expect(screen.getByText(/single hyphens/)).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText('Slug'));
     await userEvent.type(screen.getByLabelText('Name'), 'Oceans');
-    await userEvent.click(screen.getByRole('button', { name: 'Create niche' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create theme' }));
     expect(await screen.findByRole('heading', { name: 'Oceans' })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Oceans' });
     // No north yet: the admin sees the editor right away.
     expect(screen.getByLabelText('Narrator')).toBeInTheDocument();
   });
 
-  it('lists every niche by default and only those of the picked country after the Country select', async () => {
+  it('lists every theme by default and only those of the picked country after the Country select', async () => {
     mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
       'GET /channels': { body: [] },
@@ -83,7 +83,7 @@ describe('Niches pages', () => {
         ],
       },
     });
-    renderApp('/niches');
+    renderApp('/themes');
     await screen.findByRole('heading', { name: 'Inventions' });
     const select = screen.getByLabelText('Country');
     expect(select).toHaveValue('');
@@ -103,9 +103,9 @@ describe('Niches pages', () => {
     expect(names()).toEqual(['Inventions', 'Motivação', 'Both', 'By hand']);
   });
 
-  it('has no Country select while no niche has a language', async () => {
+  it('has no Country select while no theme has a language', async () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /channels': { body: [] }, 'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1, languages: [] }] } });
-    renderApp('/niches');
+    renderApp('/themes');
     await screen.findByRole('heading', { name: 'Inventions' });
     expect(screen.queryByLabelText('Country')).not.toBeInTheDocument();
   });
@@ -122,7 +122,7 @@ describe('Niches pages', () => {
         return { body: saved };
       },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     expect(await screen.findByText('Current version: v2')).toBeInTheDocument();
     expect(screen.getByText('A calm historian')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'View v1' }));
@@ -148,7 +148,7 @@ describe('Niches pages', () => {
       'GET /niches/:id/norths': { body: [north(1)] },
       'PUT /niches/:id/north': { status: 400, body: { error: 'validation_failed', details: [{ path: 'variations.voices', message: 'Too many items' }] } },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit content' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
     expect(await screen.findByText('Too many items')).toBeInTheDocument();
@@ -160,13 +160,13 @@ describe('Niches pages', () => {
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
       'GET /niches/:id/norths': { body: [north(1)] },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     expect(await screen.findByText('Current version: v1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit content' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete niche' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete theme' })).not.toBeInTheDocument();
   });
 
-  it('shows why a niche cannot be deleted', async () => {
+  it('shows why a theme cannot be deleted', async () => {
     mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
@@ -174,8 +174,8 @@ describe('Niches pages', () => {
       'DELETE /niches/:id': { status: 409, body: { error: 'niche_in_use' } },
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp(`/niches/${NICHE_ID}`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete niche' }));
+    renderApp(`/themes/${NICHE_ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete theme' }));
     await waitFor(() => expect(screen.getByText(/still has channels or videos/)).toBeInTheDocument());
     expect(within(document.body).getByRole('heading', { name: 'Inventions' })).toBeInTheDocument();
   });
@@ -188,7 +188,7 @@ describe('Niches pages', () => {
       'GET /niches/:id/norths': { body: [north(1)] },
       'POST /niches/:id/channel-names': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: ideas } },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     expect(await screen.findByText(/No ideas yet. Choose a language/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('Niches pages', () => {
       'GET /channels': { body: [] },
       'PUT /niches/:id/channel-names/choice': { body: chosenNiche('Minuto de Reflexão') },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const select = await screen.findByLabelText('Channel name (pt-BR)');
     expect(screen.queryByRole('list', { name: 'Chosen channel names' })).not.toBeInTheDocument();
     await userEvent.selectOptions(select, 'Minuto de Reflexão');
@@ -234,7 +234,7 @@ describe('Niches pages', () => {
       'GET /channels': { body: [] },
       'PUT /niches/:id/channel-names/choice': { body: chosenNiche('Luz Serena') },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const select = await screen.findByLabelText('Channel name (pt-BR)');
     fireEvent.change(select, { target: { value: 'Minuto de Reflexão' } });
     expect(select).toBeEnabled();
@@ -252,7 +252,7 @@ describe('Niches pages', () => {
       'GET /channels': { body: [] },
       'PUT /niches/:id/channel-names/choice': { status: 400, body: { error: 'validation_failed' } },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const select = await screen.findByLabelText('Channel name (en)');
     await userEvent.selectOptions(select, 'Quiet Minute');
     expect(await screen.findByText(/no longer in this list/)).toBeInTheDocument();
@@ -265,7 +265,7 @@ describe('Niches pages', () => {
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [{ language: 'en', createdAt: '2026-12-01T12:00:00.000Z', names: [{ name: 'Quiet Minute', why: 'Short and calm.' }] }] } },
       'GET /niches/:id/norths': { body: [north(1)] },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     expect(await screen.findByText('Quiet Minute')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Suggest names' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Channel name (en)')).not.toBeInTheDocument();
@@ -286,7 +286,7 @@ const poll = () =>
     await vi.advanceTimersByTimeAsync(POLL_MS);
   });
 
-describe('Reference videos of a niche', () => {
+describe('Reference videos of a theme', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -303,9 +303,9 @@ describe('Reference videos of a niche', () => {
       // Another run is the latest one: the card follows its own run.
       'GET /discovery/runs': () => ({ body: { latest: searchRun({ id: 'other', trigger: 'manual' }), recent: [searchRun({ id: 'other', trigger: 'manual' }), searchRun({ status })] } }),
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const box = await findReferences();
-    expect(box.getByText('This niche has 4 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('This theme has 4 reference videos.')).toBeInTheDocument();
     expect(box.getByText('history · English')).toBeInTheDocument();
     expect(box.getByRole('button', { name: 'Search again: history · English' })).toBeInTheDocument();
     expect(within(box.getByLabelText('Language')).getAllByRole('option').map((o) => o.textContent)).toEqual(['English', 'Portuguese', 'Spanish']);
@@ -333,8 +333,8 @@ describe('Reference videos of a niche', () => {
     status = 'DONE';
     references = { sources: [{ seed: 'ancient Rome', language: 'pt' }, { seed: 'history', language: 'en' }], videos: 7 };
     await poll();
-    expect(await box.findByText('Found 3 new reference videos. This niche now has 7 reference videos.')).toBeInTheDocument();
-    expect(box.getByText('This niche has 7 reference videos.')).toBeInTheDocument();
+    expect(await box.findByText('Found 3 new reference videos. This theme now has 7 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('This theme has 7 reference videos.')).toBeInTheDocument();
     expect(box.getByText('ancient Rome · Portuguese')).toBeInTheDocument();
     expect(box.queryByText(/Searching YouTube/)).not.toBeInTheDocument();
     expect(box.getByRole('button', { name: 'Find reference videos' })).toBeEnabled();
@@ -355,7 +355,7 @@ describe('Reference videos of a niche', () => {
       'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
       'GET /discovery/runs': () => (lost-- > 0 ? { status: 502, body: {} } : { body: { latest: searchRun({ candidates: 0, pairsDone: 0, note: 'youtube_quota_exceeded' }), recent: [searchRun({ candidates: 0, pairsDone: 0, note: 'youtube_quota_exceeded' })] } }),
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const box = await findReferences();
     await userEvent.click(box.getByRole('button', { name: 'Search again: history · Spanish' }));
     await poll();
@@ -383,14 +383,14 @@ describe('Reference videos of a niche', () => {
       'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
       'GET /discovery/runs': { body: { latest: searchRun({ candidates: 0 }), recent: [searchRun({ candidates: 0 })] } },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const box = await findReferences();
-    expect(box.getByText('This niche has 1 reference video.')).toBeInTheDocument();
+    expect(box.getByText('This theme has 1 reference video.')).toBeInTheDocument();
     await userEvent.click(box.getByRole('button', { name: 'Search again: history · Spanish' }));
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ seed: 'history', language: 'es' });
     await poll();
     expect(await box.findByText('No video stood out for this term. Try a broader term.')).toBeInTheDocument();
-    expect(box.getByText('This niche has 1 reference video.')).toBeInTheDocument();
+    expect(box.getByText('This theme has 1 reference video.')).toBeInTheDocument();
   });
 
   it('explains a failed run, and a search refused because another one is running', async () => {
@@ -403,7 +403,7 @@ describe('Reference videos of a niche', () => {
       'POST /niches/:id/reference-search': () => (busy ? { status: 409, body: { error: 'discovery_running' } } : { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) }),
       'GET /discovery/runs': { body: { latest: null, recent: [searchRun({ status: 'FAILED', error: 'youtube_key_missing', candidates: 0 })] } },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const box = await findReferences();
     expect(box.getByText('No reference videos yet.')).toBeInTheDocument();
     await userEvent.type(box.getByLabelText('Search term'), 'stoicism');
@@ -426,9 +426,9 @@ describe('Reference videos of a niche', () => {
       'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'pt' }], videos: 12 }) },
       'GET /niches/:id/norths': { body: [north(1)] },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     const box = await findReferences();
-    expect(box.getByText('This niche has 12 reference videos.')).toBeInTheDocument();
+    expect(box.getByText('This theme has 12 reference videos.')).toBeInTheDocument();
     expect(box.getByText('history · Portuguese')).toBeInTheDocument();
     expect(box.queryByLabelText('Search term')).not.toBeInTheDocument();
     expect(box.queryByRole('button', { name: 'Find reference videos' })).not.toBeInTheDocument();
@@ -436,9 +436,9 @@ describe('Reference videos of a niche', () => {
   });
 
   it('words the outcome of a search from its run and the counts', () => {
-    expect(searchOutcome(searchRun(), 0, 1)).toEqual({ tone: 'ok', text: 'Found 1 new reference video. This niche now has 1 reference video.', note: undefined });
+    expect(searchOutcome(searchRun(), 0, 1)).toEqual({ tone: 'ok', text: 'Found 1 new reference video. This theme now has 1 reference video.', note: undefined });
     expect(searchOutcome(searchRun({ candidates: 0 }), 5, 5).text).toBe('No video stood out for this term. Try a broader term.');
-    expect(searchOutcome(searchRun({ candidates: 1 }), 5, 5).text).toBe('This search found only videos the niche already has (5 reference videos). Try another term.');
+    expect(searchOutcome(searchRun({ candidates: 1 }), 5, 5).text).toBe('This search found only videos the theme already has (5 reference videos). Try another term.');
     expect(searchOutcome(searchRun({ status: 'FAILED', error: 'youtube_key_invalid', candidates: 0 }), 5, 5)).toMatchObject({ tone: 'danger', text: expect.stringMatching(/^YouTube rejected the key/) });
     expect(searchOutcome(searchRun({ status: 'FAILED', error: 'odd', candidates: 0 }), 0, 0).text).toBe('The search failed (odd).');
     expect(searchOutcome(searchRun({ note: 'youtube_quota_exceeded', candidates: 0 }), 2, 2)).toMatchObject({ text: 'No video stood out for this term. Try a broader term.', note: expect.stringMatching(/daily quota ran out/) });

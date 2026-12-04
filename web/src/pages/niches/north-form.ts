@@ -14,7 +14,7 @@ export interface NorthTextField {
 
 export const NORTH_TEXT_FIELDS: readonly NorthTextField[] = [
   { key: 'narrator', label: 'Narrator', max: 2000, hint: 'Who tells the story, and how they sound.' },
-  { key: 'centralTheme', label: 'Central theme', max: 2000, hint: 'What every video of this niche is about.' },
+  { key: 'centralTheme', label: 'Central topic', max: 2000, hint: 'What every video of this theme is about.' },
   { key: 'promise', label: 'Promise', max: 1000, hint: 'What the viewer gets from watching.' },
   { key: 'structure', label: 'Structure', max: 4000, hint: 'The parts of a video, in order.', rows: 6 },
   { key: 'toneAndVocabulary', label: 'Tone and vocabulary', max: 2000, hint: 'How it is written: register, words to use and avoid.' },

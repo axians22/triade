@@ -82,6 +82,29 @@ describe('public channel pages (real database, faked YouTube)', () => {
     expect((await api().get('/api/public/blog/energia-instantanea')).status).toBe(404);
   });
 
+  it('lets the channel and its page have names of their own', async () => {
+    await patch({ publicSlug: 'energia-instantanea' });
+    expect((await patch({ displayName: 'Rapid Motivation Shorts' }, mod)).status).toBe(403);
+    expect((await patch({ pageName: '<b>x</b>' })).status).toBe(400);
+    expect((await patch({ displayName: 'a'.repeat(101) })).status).toBe(400);
+    // Control characters (NUL would break the database write).
+    expect((await patch({ pageName: 'a\u0000b' })).status).toBe(400);
+
+    const named = await patch({ displayName: ' Rapid Motivation Shorts ', pageName: 'Energia Já' });
+    expect(named.body).toMatchObject({ title: 'Energia Instantânea', name: 'Rapid Motivation Shorts', displayName: 'Rapid Motivation Shorts', pageName: 'Energia Já' });
+    // The public page carries the page's name, at once; the panel's channel name never leaves.
+    const page = await api().get('/api/public/blog/energia-instantanea');
+    expect(page.body.title).toBe('Energia Já');
+    expect(JSON.stringify(page.body)).not.toContain('Rapid Motivation Shorts');
+    await video('pubVideo001');
+    const list = await api().get('/api/videos?page=1&pageSize=10').set('Cookie', admin);
+    expect(list.body.items[0].channelTitle).toBe('Rapid Motivation Shorts');
+
+    const cleared = await patch({ displayName: null, pageName: null });
+    expect(cleared.body).toMatchObject({ name: 'Energia Instantânea', displayName: null, pageName: null });
+    expect((await api().get('/api/public/blog/energia-instantanea')).body.title).toBe('Energia Instantânea');
+  });
+
   it('reads from YouTube which videos are public and shows only those, without anything internal', async () => {
     await patch({ publicSlug: 'energia-instantanea' });
     const pub = await video('pubVideo001', { uploadedAt: new Date('2026-12-01T10:00:00Z') });

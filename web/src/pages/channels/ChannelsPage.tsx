@@ -4,9 +4,7 @@ import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, formatDateTime, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { browser } from '../../lib/browser.ts';
-import { ChannelPublicPage } from './ChannelPublicPage.tsx';
 import { ChannelIdentity } from './ChannelIdentity.tsx';
-import { ChannelProduct } from './ChannelProduct.tsx';
 import type { Channel, NicheSummary, TokenState } from '../../lib/types.ts';
 
 const DAY_MS = 86_400_000;
@@ -19,10 +17,10 @@ export const CONNECT_FAILURES: Record<string, string> = {
   google_error: 'Google refused the connection. Try again in a moment.',
   no_refresh_token: 'Google did not send a refresh token. Remove Tríade’s access in your Google account permissions, then connect again.',
   no_channel: 'That Google account has no YouTube channel.',
-  channel_exists: 'This niche already has a connected channel in that language.',
-  channel_taken: 'That YouTube channel is already connected to another niche or language.',
+  channel_exists: 'This theme already has a connected channel in that language.',
+  channel_taken: 'That YouTube channel is already connected to another theme or language.',
   channel_mismatch: 'You reconnected a different YouTube channel. Sign in to Google with the channel’s own account.',
-  not_found: 'The niche or the channel to reconnect no longer exists.',
+  not_found: 'The theme or the channel to reconnect no longer exists.',
 };
 
 const STATE_BADGE: Record<TokenState, { tone: 'ok' | 'warn' | 'danger'; label: string }> = {
@@ -57,7 +55,7 @@ export function ConnectForm({ niches, only }: { niches: Pick<NicheSummary, 'id' 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const found: Record<string, string> = {};
-    if (!nicheId) found.nicheId = 'Pick a niche.';
+    if (!nicheId) found.nicheId = 'Pick a theme.';
     if (!/^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|\d{3}))?$/.test(language.trim())) found.language = 'A language tag such as en, es or pt-BR.';
     setErrors(found);
     setError(null);
@@ -73,12 +71,12 @@ export function ConnectForm({ niches, only }: { niches: Pick<NicheSummary, 'id' 
     }
   };
 
-  if (niches.length === 0) return <p className="text-sm text-muted">Create a niche first: each channel belongs to one niche and one language.</p>;
+  if (niches.length === 0) return <p className="text-sm text-muted">Create a theme first: each channel belongs to one theme and one language.</p>;
 
   return (
     <form onSubmit={submit} noValidate className={`grid gap-4 sm:items-start ${only ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_1fr_auto]'}`}>
       {!only && (
-        <SelectField label="Niche" name="nicheId" value={nicheId} onChange={(e) => setNicheId(e.target.value)} error={errors.nicheId}>
+        <SelectField label="Theme" name="nicheId" value={nicheId} onChange={(e) => setNicheId(e.target.value)} error={errors.nicheId}>
           {niches.map((n) => (
             <option key={n.id} value={n.id}>
               {n.name}
@@ -128,7 +126,7 @@ export function ChannelRow({ channel, admin, onChanged, linked = true }: { chann
   };
 
   const disconnect = async () => {
-    if (!window.confirm(`Disconnect “${channel.title}”? Its tokens are deleted; videos already made stay.`)) return;
+    if (!window.confirm(`Disconnect “${channel.name}”? Its tokens are deleted; videos already made stay.`)) return;
     setBusy('disconnect');
     setError(null);
     try {
@@ -147,13 +145,18 @@ export function ChannelRow({ channel, admin, onChanged, linked = true }: { chann
         <h3 className="font-medium">
           {linked ? (
             <Link to={`/channels/${channel.id}`} className="text-brand underline-offset-2 hover:underline">
-              {channel.title}
+              {channel.name}
             </Link>
           ) : (
-            channel.title
+            channel.name
           )}
         </h3>
         <Badge tone={badge.tone}>{badge.label}</Badge>
+        {linked && (
+          <Link to={`/channels/${channel.id}/page`} className="text-sm text-brand underline" aria-label={`Page of ${channel.name}`}>
+            Page
+          </Link>
+        )}
         {expiry && <span className={`text-sm ${soon ? 'font-medium text-warn' : 'text-muted'}`}>{expiry}</span>}
       </div>
       <p className="text-sm text-muted">
@@ -164,8 +167,6 @@ export function ChannelRow({ channel, admin, onChanged, linked = true }: { chann
       {channel.active && channel.tokenState === 'expired' && <Notice tone="danger">The YouTube token expired. Reconnect the channel to upload again.</Notice>}
       {channel.lastError && channel.tokenState === 'error' && <Notice tone="danger">Google refused the token: {channel.lastError}</Notice>}
       {channel.active && <ChannelIdentity channel={channel} admin={admin} onChanged={onChanged} />}
-      {channel.active && <ChannelPublicPage channel={channel} admin={admin} onChanged={onChanged} />}
-      {channel.active && <ChannelProduct channel={channel} admin={admin} onChanged={onChanged} />}
       {admin && (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void reconnect()} busy={busy === 'reconnect'} disabled={busy !== null}>
@@ -219,7 +220,7 @@ export function ChannelsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Channels" description="Each channel belongs to one niche and one language. Videos are uploaded as private." />
+      <PageHeader title="Channels" description="Each channel belongs to one theme and one language. Videos are uploaded as private." />
       {result.result === 'connected' && <Notice tone="ok">Channel connected.</Notice>}
       {result.result === 'error' && (
         <Notice tone="danger" title="The channel was not connected">

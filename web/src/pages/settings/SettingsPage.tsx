@@ -27,7 +27,7 @@ import {
 
 const FORMAT_LABELS: Record<string, string> = { long: 'Long', short: 'Short', long_with_shorts: 'Long with supporting Shorts' };
 const VOICE_LABELS: Record<string, string> = { kokoro: 'Kokoro (needs a Kokoro server)', edge: 'Edge TTS' };
-const MODE_LABELS: Record<string, string> = { auto: 'Automatic', suggest: 'Suggest (staff approves)', direct: 'Direct (staff types the theme)' };
+const MODE_LABELS: Record<string, string> = { auto: 'Automatic', suggest: 'Suggest (staff approves)', direct: 'Direct (staff types the topic)' };
 
 export const SETTINGS_TABS = [
   { id: 'video', label: 'Video' },
@@ -251,7 +251,7 @@ export function SettingsPage() {
             <Panel id="discovery" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">Discovery</h2>
-              <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a niche from them.</p>
+              <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a theme from them.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <TextArea

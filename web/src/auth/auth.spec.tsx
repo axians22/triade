@@ -183,7 +183,7 @@ describe('sign-in and access', () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } } });
     renderApp('/');
     const menu = within(await screen.findByRole('navigation', { name: 'Main' }));
-    expect(menu.getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discovery', 'Niches']);
+    expect(menu.getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discovery', 'Themes']);
     expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide');
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
@@ -195,7 +195,7 @@ describe('sign-in and access', () => {
     mockApi({ 'GET /auth/me': () => (signedIn ? { body: { user: ADMIN } } : unauth), 'GET /auth/config': config, 'GET /setup/status': { body: { setupRequired: false } } });
     const { api } = await import('../lib/api.ts');
     renderApp('/');
-    await screen.findByRole('link', { name: 'Niches' });
+    await screen.findByRole('link', { name: 'Themes' });
     signedIn = false;
     await api('GET', '/auth/me').catch(() => undefined);
     expect(await screen.findByText(/Sign in with your Google account/)).toBeInTheDocument();

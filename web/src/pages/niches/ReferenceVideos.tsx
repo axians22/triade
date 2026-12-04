@@ -9,7 +9,7 @@ const NO_REFERENCES: NicheReferences = { sources: [], videos: 0 };
 const PLAIN_TOPIC = /^[^<>{}]+$/;
 
 export const NO_VIDEO_STOOD_OUT = 'No video stood out for this term. Try a broader term.';
-const RUNNING_ELSEWHERE = 'Another search is running (a Discovery run, or the search of another niche). Wait for it to end, then try again.';
+const RUNNING_ELSEWHERE = 'Another search is running (a Discovery run, or the search of another theme). Wait for it to end, then try again.';
 /** Discovery's own text for this note speaks of the seeds of a full run, which a search of one term does not have. */
 const BUDGET_REACHED = 'The search stopped at the quota budget of a run (Settings › Discovery), so it may have missed videos.';
 
@@ -34,9 +34,9 @@ export function searchOutcome(run: DiscoveryRun | null, before: number, after: n
   const note = run?.note ? (run.note === 'budget_reached' ? BUDGET_REACHED : (RUN_NOTES[run.note] ?? run.note)) : undefined;
   // Stopped before the only term was searched: it says nothing about the term.
   if (run?.note && run.pairsDone === 0) return { tone: 'warn', text: 'The search did not finish. Try again later.', note };
-  if (after > before) return { tone: 'ok', text: `Found ${videosText(after - before).replace('reference', 'new reference')}. This niche now has ${videosText(after)}.`, note };
+  if (after > before) return { tone: 'ok', text: `Found ${videosText(after - before).replace('reference', 'new reference')}. This theme now has ${videosText(after)}.`, note };
   // The search found outliers, but every one of them was already here.
-  if (run && run.candidates > 0) return { tone: 'warn', text: `This search found only videos the niche already has (${videosText(after)}). Try another term.`, note };
+  if (run && run.candidates > 0) return { tone: 'warn', text: `This search found only videos the theme already has (${videosText(after)}). Try another term.`, note };
   return { tone: 'warn', text: NO_VIDEO_STOOD_OUT, note };
 }
 
@@ -138,10 +138,10 @@ export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Nich
     <Card>
       <h2 className="text-lg font-semibold">Reference videos</h2>
       <p className="mt-1 text-sm text-muted">
-        Videos of other channels that got far more views than their channel usually gets. Each automatic video of this niche’s channels is a new, original theme modelled on one of them; without reference videos the
+        Videos of other channels that got far more views than their channel usually gets. Each automatic video of this theme’s channels is a new, original topic modelled on one of them; without reference videos the
         channels get no automatic videos.
       </p>
-      <p className="mt-3 font-medium">{references.videos === 0 ? 'No reference videos yet.' : `This niche has ${videosText(references.videos)}.`}</p>
+      <p className="mt-3 font-medium">{references.videos === 0 ? 'No reference videos yet.' : `This theme has ${videosText(references.videos)}.`}</p>
       {references.sources.length > 0 && (
         <ul className="mt-2" aria-label="Searches the reference videos come from">
           {references.sources.map((s) => (

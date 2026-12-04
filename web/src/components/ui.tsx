@@ -61,7 +61,8 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 }
 
 /** Where the page sits: Niches › niche › channel › video. The last item is the page itself. */
-export function Crumbs({ items }: { items: { to?: string; label: string }[] }) {
+/** `tag` says what a step is (theme, channel, page). */
+export function Crumbs({ items }: { items: { to?: string; label: string; tag?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-2 text-sm text-muted">
       <ol className="flex flex-wrap items-center gap-x-2">
@@ -75,6 +76,7 @@ export function Crumbs({ items }: { items: { to?: string; label: string }[] }) {
             ) : (
               <span aria-current="page">{item.label}</span>
             )}
+            {item.tag && <span className="rounded border border-line px-1 text-[0.625rem] uppercase tracking-wide">{item.tag}</span>}
           </li>
         ))}
       </ol>
@@ -89,7 +91,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
         <h1 className="text-2xl font-semibold">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

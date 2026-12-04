@@ -117,7 +117,7 @@ describe('product of a channel in the panel', () => {
       },
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp('/channels');
+    renderApp(`/channels/${channel().id}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Energia Instantânea' });
     await userEvent.click(within(section).getByRole('button', { name: 'Add a product' }));
     await userEvent.type(within(section).getByLabelText('Title'), 'Riqueza sem sorte');
@@ -146,7 +146,7 @@ describe('product of a channel in the panel', () => {
       ...routes(() => channel()),
       'PUT /channels/:id/product': { status: 400, body: { error: 'validation_failed', message: 'Invalid input', details: [{ path: 'chapters.0.summary', message: 'Too small' }, { path: 'seller.email', message: 'Invalid email' }] } },
     });
-    renderApp('/channels');
+    renderApp(`/channels/${channel().id}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Inventions EN' });
     await userEvent.click(within(section).getByRole('button', { name: 'Add a product' }));
     await userEvent.click(within(section).getByRole('button', { name: 'Save product' }));
@@ -157,7 +157,7 @@ describe('product of a channel in the panel', () => {
 
   it('a moderator reads the product and cannot change it', async () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, ...routes(() => channel({ publicSlug: 'inventions-en', product: { ...product(), updatedAt: '' } })) });
-    renderApp('/channels');
+    renderApp(`/channels/${channel().id}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Inventions EN' });
     expect(within(section).getByText('On the public page')).toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: 'Edit product' })).not.toBeInTheDocument();

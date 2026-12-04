@@ -91,7 +91,7 @@ export function VideoDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Crumbs items={[{ to: '/niches', label: 'Niches' }, { to: `/niches/${video.nicheId}`, label: video.nicheName }, { to: `/channels/${video.channelId}`, label: video.channelTitle }, { label: video.title ?? video.theme }]} />
+        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { to: `/themes/${video.nicheId}`, label: video.nicheName }, { to: `/channels/${video.channelId}`, label: video.channelTitle }, { label: video.title ?? video.theme }]} />
       <PageHeader
         title={video.title ?? video.theme}
         description={`${video.language} · content v${video.northVersion}`}
@@ -144,7 +144,7 @@ export function VideoDetailPage() {
           </div>
         )}
         <dl className="mt-6 grid gap-4">
-          <Field label="Theme">{video.theme}</Field>
+          <Field label="Topic">{video.theme}</Field>
           {video.source && (
             <Field label="Modelled on">
               <SourceLine source={video.source} />

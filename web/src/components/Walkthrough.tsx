@@ -4,12 +4,12 @@ import { buttonClass } from './ui.tsx';
 
 const KEY = 'triade:walkthrough';
 /** Opening one of these by the menu leaves the walkthrough. */
-const LEAVES = new Set(['/', '/niches', '/settings', '/guide']);
+const LEAVES = new Set(['/', '/themes', '/settings', '/guide']);
 
 /** The four steps from an empty panel to the first video, and the pages each one happens on. */
 export const WALK_STEPS = [
-  { label: 'Pick a niche', path: /^\/discovery$/ },
-  { label: 'Check the content', path: /^\/niches\/[^/]+$/ },
+  { label: 'Pick a theme', path: /^\/discovery$/ },
+  { label: 'Check the content', path: /^\/themes\/[^/]+$/ },
   { label: 'Create the channel', path: /^\/channels(\/[^/]+)?$/ },
   { label: 'First video', path: /^\/videos\/[^/]+$/ },
 ] as const;
@@ -69,7 +69,7 @@ export function WalkthroughBar() {
             </li>
           ))}
         </ol>
-        <Link to="/niches" className="ml-auto text-brand underline">
+        <Link to="/themes" className="ml-auto text-brand underline">
           Exit walkthrough
         </Link>
       </div>

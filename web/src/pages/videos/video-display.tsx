@@ -38,7 +38,7 @@ export function VideoBadge({ video }: { video: { state: VideoState; youtubePriva
 
 /** Why a video failed (api: PermanentStepError / RetryableStepError reasons). */
 export const FAILURE_REASONS: Record<string, string> = {
-  script_invalid: 'The AI did not write a usable script. Retry, or change the theme.',
+  script_invalid: 'The AI did not write a usable script. Retry, or change the topic.',
   script_failed: 'The script step failed.',
   ai_key_missing: 'No AI provider has a key. An admin must add one in Settings › API keys.',
   ai_key_invalid: 'The AI providers rejected their keys. Check them in Settings › API keys.',

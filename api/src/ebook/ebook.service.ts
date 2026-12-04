@@ -6,6 +6,7 @@ import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { type ChannelEbook, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { parseProduct } from '../channels/channel-product.js';
+import { pageName } from '../channels/channels.domain.js';
 import { type BuiltPdf, buildBookPdf, buildGiftPdf } from './ebook-pdf.js';
 import {
   chapterInput,
@@ -177,11 +178,11 @@ export class EbookService implements OnModuleInit {
 
   /** One of the files of a finished book, built now from the stored text. */
   async file(channelId: string, index: number): Promise<{ name: string; bytes: Buffer }> {
-    const row = await this.prisma.channelEbook.findUnique({ where: { channelId }, include: { channel: { select: { title: true, language: true } } } });
+    const row = await this.prisma.channelEbook.findUnique({ where: { channelId }, include: { channel: { select: { title: true, pageName: true, language: true } } } });
     if (!row) throw notFound();
     const m = parseManuscript(row.manuscript);
     if (row.status !== 'READY' || !isComplete(m)) throw new AppException(ErrorCode.INVALID_STATE, 'This e-book is not finished yet', HttpStatus.CONFLICT);
-    const meta = { channelTitle: row.channel.title, language: row.channel.language };
+    const meta = { channelTitle: pageName(row.channel), language: row.channel.language };
     if (index === 0) return { name: fileName(m.outline.title), bytes: buildBookPdf(m, meta).bytes };
     const about = m.outline.gifts[index - 1];
     const gift = m.gifts[index - 1];
@@ -239,7 +240,8 @@ export class EbookService implements OnModuleInit {
     const row = await this.prisma.channelEbook.findUniqueOrThrow({ where: { channelId }, include: { channel: true } });
     const brief = parseBrief(row.brief);
     if (!brief) throw new Error('stored brief is not valid');
-    const { channel } = row;
+    // The book carries the brand the buyer sees: the name of the channel's page.
+    const channel = { ...row.channel, title: pageName(row.channel) };
     const north = await this.prisma.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
     const lang = channel.language;
     let m = parseManuscript(row.manuscript);

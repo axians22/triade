@@ -99,6 +99,21 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect(JSON.stringify(list.body)).not.toMatch(/refresh-|access-|Ciphertext/);
   });
 
+  it('gives a new channel the name picked on the theme for its language', async () => {
+    await prisma.niche.update({ where: { id: nicheId }, data: { channelNameIdeas: [{ language: 'pt-BR', createdAt: '2026-12-01T00:00:00.000Z', chosen: 'Pausa Calma', names: [{ name: 'Pausa Calma', why: 'fits' }] }] } });
+    grant('code-1', { id: 'UC_calm_pt', title: 'Conta do YouTube' });
+    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
+    const row = await prisma.youtubeChannel.findFirstOrThrow();
+    expect(row).toMatchObject({ title: 'Conta do YouTube', displayName: 'Pausa Calma', pageName: null });
+
+    // Reconnecting keeps the name an admin changed meanwhile.
+    await prisma.youtubeChannel.update({ where: { id: row.id }, data: { displayName: 'Outro nome' } });
+    const res = await post(`/api/channels/${row.id}/reconnect`, {});
+    grant('code-2', { id: 'UC_calm_pt', title: 'Conta do YouTube' });
+    await callback({ code: 'code-2', state: new URL(res.body.url).searchParams.get('state')! });
+    expect((await prisma.youtubeChannel.findFirstOrThrow()).displayName).toBe('Outro nome');
+  });
+
   it('one active channel per niche and language: 409 channel_exists', async () => {
     const state = await startConnect({ nicheId, language: 'en' });
     grant('code-1', { id: 'UC_a', title: 'A' });
@@ -131,7 +146,10 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   it('rejects a forged, expired or missing state without calling Google', async () => {
     const state = await startConnect({ nicheId, language: 'en' });
     grant('code-1', { id: 'UC_a', title: 'A' });
-    const tampered = `${state.slice(0, -2)}xx`;
+    // A character in the middle of the signature: the last ones of base64url carry spare bits, and changing only
+    // those can decode to the same signature.
+    const at = state.length - 10;
+    const tampered = `${state.slice(0, at)}${state[at] === 'x' ? 'y' : 'x'}${state.slice(at + 1)}`;
     for (const params of [{ code: 'code-1', state: tampered }, { code: 'code-1' }, { code: 'code-1', state: 'garbage' }] as Record<string, string>[]) {
       const res = await callback(params);
       expect(res.status).toBe(302);

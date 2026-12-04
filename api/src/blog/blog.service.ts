@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type ChannelIdentity, parseIdentity } from '../channels/channel-identity.js';
 import { type PublicProduct, publicProduct } from '../channels/channel-product.js';
+import { pageName } from '../channels/channels.domain.js';
 import { AppException } from '../common/errors/error-codes.js';
 import type { Video, YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -101,6 +102,8 @@ export class BlogService {
       n.channels.push(toCard(r, r._count.videos));
       niches.set(r.niche.slug, n);
     }
+    // By the name shown, which may not be the YouTube title the query ordered by.
+    for (const n of niches.values()) n.channels.sort((a, b) => a.title.localeCompare(b.title));
     return { niches: [...niches.values()] };
   }
 
@@ -117,7 +120,8 @@ export class BlogService {
     });
     // Outside the kept answer: saving or removing the product counts at once.
     // A disconnected channel keeps its page, but the panel no longer shows its product: it stops selling.
-    return { ...kept, product: row.active ? publicProduct(row.product, await this.ebookPending(row.id)) : null };
+    // The name too: a rename counts at once.
+    return { ...kept, title: pageName(row), product: row.active ? publicProduct(row.product, await this.ebookPending(row.id)) : null };
   }
 
   async post(slug: string, youtubeVideoId: string): Promise<BlogPost> {
@@ -168,7 +172,7 @@ export class BlogService {
 
 function toCard(r: YoutubeChannel, posts: number): BlogChannelCard {
   const i = parseIdentity(r.identity);
-  return { slug: r.publicSlug!, title: r.title, language: r.language, identity: i ? { tagline: i.tagline, about: i.about, colors: i.colors } : null, posts };
+  return { slug: r.publicSlug!, title: pageName(r), language: r.language, identity: i ? { tagline: i.tagline, about: i.about, colors: i.colors } : null, posts };
 }
 
 function toPostCard(v: PostRow): BlogPostCard {

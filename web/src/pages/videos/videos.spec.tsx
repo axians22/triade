@@ -8,7 +8,7 @@ import { REFRESH_MS } from './video-display.tsx';
 const me = { body: { user: MODERATOR } };
 
 describe('New video', () => {
-  it('creates a video on a channel shown with niche and language, then opens it', async () => {
+  it('creates a video on a channel shown with theme and language, then opens it', async () => {
     const calls = mockApi({
       'GET /auth/me': me,
       'GET /channels': { body: [channel(), channel({ id: 'c-off', title: 'Gone', active: false })] },
@@ -21,17 +21,17 @@ describe('New video', () => {
     expect(within(select).queryByRole('option', { name: /Gone/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Theme'), 'The stapler');
+    await userEvent.type(screen.getByLabelText('Topic'), 'The stapler');
     await userEvent.type(screen.getByLabelText('How it should be'), 'Funny');
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(await screen.findByRole('heading', { name: 'The stapler' })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ channelId: channel().id, theme: 'The stapler', howItShouldBe: 'Funny' });
   });
 
-  it('limits the theme to 200 characters and shows north_missing', async () => {
+  it('limits the topic to 200 characters and shows north_missing', async () => {
     mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [channel()] }, 'POST /videos': { status: 409, body: { error: 'north_missing' } } });
     renderApp('/videos/new');
-    const theme = await screen.findByLabelText('Theme');
+    const theme = await screen.findByLabelText('Topic');
     await userEvent.click(theme);
     await userEvent.paste('x'.repeat(201));
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
@@ -86,7 +86,7 @@ describe('Automation on the Videos page', () => {
   const idea = { id: 'i1', channelId: 'c1', channelTitle: 'Energia', theme: 'A disciplina vence o cansaço', howItShouldBe: 'Abra com uma pergunta.', status: 'SUGGESTED', videoId: null, source, createdAt: '2026-12-01T10:00:00.000Z' };
   const empty = { body: { items: [], total: 0, page: 1, pageSize: 20 } };
 
-  it('shows a suggested theme with its outlier and turns it into a video', async () => {
+  it('shows a suggested topic with its outlier and turns it into a video', async () => {
     let ideas = [idea];
     const calls = mockApi({
       'GET /auth/me': me,
@@ -98,17 +98,17 @@ describe('Automation on the Videos page', () => {
       },
     });
     renderApp('/videos');
-    const waiting = await screen.findByRole('region', { name: 'Themes waiting for approval' });
+    const waiting = await screen.findByRole('region', { name: 'Topics waiting for approval' });
     expect(within(waiting).getByText('A disciplina vence o cansaço')).toBeInTheDocument();
     expect(within(waiting).getByRole('link', { name: 'Obsession never stops' })).toHaveAttribute('href', source.url);
     expect(within(waiting).getByText(/9,784,274 views · 3801\.9× its channel median/)).toBeInTheDocument();
     expect(screen.getByText('9 outliers left')).toBeInTheDocument();
-    expect(screen.getByText('A theme is waiting for your approval.')).toBeInTheDocument();
+    expect(screen.getByText('A topic is waiting for your approval.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Check now' })).not.toBeInTheDocument();
     const before = calls.filter((c) => c.path.startsWith('/videos?')).length;
     await userEvent.click(screen.getByRole('button', { name: 'Make the video: A disciplina vence o cansaço' }));
     expect(calls.find((c) => c.method === 'POST')?.path).toBe('/automation/ideas/i1/accept');
-    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Themes waiting for approval' })).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: 'Topics waiting for approval' })).not.toBeInTheDocument());
     expect(calls.filter((c) => c.path.startsWith('/videos?')).length).toBeGreaterThan(before);
   });
 
@@ -122,10 +122,10 @@ describe('Automation on the Videos page', () => {
     renderApp('/videos');
     expect(await screen.findByText(/^Automatic: each channel gets a new video by itself/)).toBeInTheDocument();
     expect(screen.getByText(/^Next video on /)).toBeInTheDocument();
-    expect(screen.getByText(/^No unused reference \(outlier\) videos left: open the niche and use Find reference videos/)).toBeInTheDocument();
+    expect(screen.getByText(/^No unused reference \(outlier\) videos left: open the theme and use Find reference videos/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Change in Settings' })).toHaveAttribute('href', '/settings?tab=automation');
     await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
-    expect(await screen.findByText('A video is being made; the next theme comes after it.')).toBeInTheDocument();
+    expect(await screen.findByText('A video is being made; the next topic comes after it.')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/automation/run')).toBe(true);
   });
 });

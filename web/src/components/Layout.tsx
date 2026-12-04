@@ -12,11 +12,11 @@ export interface NavItem {
   match: RegExp;
 }
 
-/** The panel's sections, in menu order: the pages follow niche › channel › video, all under Niches. */
+/** The panel's sections, in menu order: the pages follow theme › channel › video, all under Themes. */
 export const NAV: readonly NavItem[] = [
   { to: '/', label: 'Home', match: /^\/$/ },
   { to: '/discovery', label: 'Discovery', match: /^\/discovery/ },
-  { to: '/niches', label: 'Niches', match: /^\/(niches|channels|videos)(\/|$)/ },
+  { to: '/themes', label: 'Themes', match: /^\/(themes|channels|videos)(\/|$)/ },
 ];
 
 /** Set up once, then rarely opened: icons on the right of the menu. Users is a tab of Settings. */

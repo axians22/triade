@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tríade: mockup v3, menos telas</title>
+<style>
+:root{--bg:#0f1015;--card:#181a22;--line:#2b2e3a;--text:#eceef4;--muted:#a6abbb;--brand:#9d9cff;--brandbg:#9d9cff;--brandtx:#11121a;--ok:#6ee79a;--warn:#f0c25c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}
+.bar{background:#23243a;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}
+.bar b{margin-right:4px}
+.bar a{border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--text);text-decoration:none}
+.bar a.on{background:var(--brandbg);color:var(--brandtx);border-color:var(--brandbg)}
+header{border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:6px;align-items:center}
+header strong{font-size:17px;margin-right:20px}
+header a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:6px}
+header a.on{background:var(--card);color:var(--text)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:16px}
+section.screen{display:none;flex-direction:column;gap:16px}
+section.screen.on{display:flex}
+.crumbs{font-size:12px;color:var(--muted)}
+.crumbs a{color:var(--brand);text-decoration:none}
+.tag{font-size:10px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:5px;color:var(--muted)}
+h1{font-size:22px;margin:2px 0}
+h2{font-size:17px;margin:0}
+p{margin:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.btn{display:inline-block;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:7px;padding:8px 14px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--brandbg);border-color:var(--brandbg);color:var(--brandtx)}
+a.title{color:var(--brand);text-decoration:none;font-weight:600}
+.badge{border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:0 9px;font-size:11px;font-weight:600}
+.badge.warn{border-color:var(--warn);color:var(--warn)}
+.line{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.card>.line:first-child{border-top:0;padding-top:0;margin-top:0}
+label{display:block;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:9px 11px;font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.steps li{border-top:3px solid var(--line);padding-top:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.steps li.done{border-color:var(--ok)}
+.steps li.on{border-color:var(--brand);color:var(--text);font-weight:600}
+.step{display:none}
+.step.on{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:transparent;color:var(--text);cursor:pointer;font:inherit}
+.preview{background:#fbfaf7;color:#191a1f;border-radius:10px;overflow:hidden}
+.preview .hero{background:linear-gradient(135deg,#1d2150,#5b3fa8);color:#fff;padding:34px 24px;text-align:center}
+.preview .body{padding:20px 24px}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.product{border:1px solid #ddd9d0;border-radius:9px;padding:14px;background:#fff}
+.product .buy{display:block;text-align:center;background:#1f7a43;color:#fff;border-radius:6px;padding:7px;margin-top:10px;font-weight:600}
+@media(max-width:700px){.grid2,.products{grid-template-columns:1fr}.steps{grid-template-columns:repeat(3,1fr)}}
+.tree{margin:0;font:13px/1.7 ui-monospace,monospace;white-space:pre;overflow-x:auto}
+.card>.line:first-child{border-top:0}
+header .sp{flex:1}header .ic{border:1px solid var(--line);border-radius:999px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+details>summary{cursor:pointer;font-weight:600;padding:8px 0}
+details.tema{border-top:1px solid var(--line);padding:4px 0}details.tema:first-of-type{border-top:0}
+details.tema>summary{font-size:17px}
+.sub{margin-left:20px}.chan{margin-left:22px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs a{padding:9px 14px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:2px solid transparent}
+.tabs a.on{color:var(--text);border-color:var(--brand)}
+.todo{border:1px solid var(--warn);border-radius:10px;padding:12px 16px}
+.player{aspect-ratio:9/16;max-width:240px;background:#000;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px}
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Telas do mockup"><b>Mockup v3:</b><a href="#temas">1. Temas</a><a href="#canal">2. Canal: Vídeos</a><a href="#pagina">3. Canal: Página</a><a href="#ajustes">4. Canal: Ajustes</a><a href="#video">5. Vídeo</a><a href="#assunto">6. Conteúdo do assunto</a><a href="#novo">7. + Novo</a><span class="muted">Dados inventados.</span></nav>
+<header><strong>Tríade</strong><a href="#temas" class="on">Temas</a><span class="sp"></span><a class="ic" href="#temas" aria-label="Guia">?</a><a class="ic" href="#temas" aria-label="Configurações">⚙</a></header>
+<main>
+<section class="screen" id="temas"><div class="row"><div class="grow"><h1>Temas</h1></div><a class="btn primary" href="#novo" data-step="0">+ Novo</a></div><div class="todo row"><span class="grow"><b>Para você fazer:</b> 1 vídeo privado esperando você assistir e publicar.</span><a class="btn" href="#video">Ver</a></div><div class="card"><details class="tema" open><summary>Esporte <span class="muted small">2 assuntos · 4 canais</span></summary><details class="sub" open><summary>Cruzeiro</summary><div class="chan"><div class="row line"><div class="grow"><a class="title" href="#canal">Cruzeiro Notícias</a><div class="muted small">pt-BR</div></div><span class="badge">Conectado</span></div><div class="row line"><div class="grow"><b>História do Cruzeiro</b><div class="muted small">pt-BR</div></div><span class="badge warn">Conectar</span></div><div class="row line"><div class="grow"><b>Gols da Raposa</b><div class="muted small">pt-BR</div></div><span class="badge warn">Conectar</span></div><div class="row line"><a class="btn" href="#novo" data-step="2">+ Canal</a><a class="btn" href="#assunto">Conteúdo e referências</a></div></div></details><details class="sub"><summary>Vôlei</summary><div class="chan"><div class="row line"><div class="grow"><b>Saque Certeiro</b><div class="muted small">pt-BR</div></div><span class="badge warn">Conectar</span></div><div class="row line"><a class="btn" href="#novo" data-step="2">+ Canal</a><a class="btn" href="#assunto">Conteúdo e referências</a></div></div></details></details><details class="tema"><summary>Comédia <span class="muted small">1 assunto · 2 canais</span></summary><details class="sub" open><summary>Trapalhões</summary><div class="chan"><div class="row line"><div class="grow"><b>Trapalhadas Clássicas</b><div class="muted small">pt-BR</div></div><span class="badge warn">Conectar</span></div><div class="row line"><div class="grow"><b>Turma do Riso</b><div class="muted small">pt-BR</div></div><span class="badge warn">Conectar</span></div><div class="row line"><a class="btn" href="#novo" data-step="2">+ Canal</a><a class="btn" href="#assunto">Conteúdo e referências</a></div></div></details></details></div></section>
+<section class="screen" id="canal"><div class="crumbs"><a href="#temas">Temas</a> › <a href="#temas">Esporte</a> › <a href="#temas">Cruzeiro</a> › Cruzeiro Notícias</div><div class="row"><div class="grow"><h1>Cruzeiro Notícias</h1></div><span class="badge">YouTube conectado</span></div><div class="tabs"><a href="#canal" class="on">Vídeos</a><a href="#pagina" class="">Página de venda</a><a href="#ajustes" class="">Ajustes</a></div><div class="card"><div class="row"><h2 class="grow">Vídeos</h2><a class="btn primary" href="#video">+ Novo vídeo</a></div><div class="row line"><div class="grow"><a class="title" href="#video">A virada que a torcida não esquece</a><div class="muted small">Criado hoje</div></div><span class="badge warn">Privado: assistir e publicar</span></div><div class="row line"><div class="grow"><a class="title" href="#video">O jogo que virou história</a><div class="muted small">Há 3 dias</div></div><span class="badge">Publicado</span></div></div></section>
+<section class="screen" id="pagina"><div class="crumbs"><a href="#temas">Temas</a> › <a href="#temas">Esporte</a> › <a href="#temas">Cruzeiro</a> › Cruzeiro Notícias</div><div class="row"><div class="grow"><h1>Cruzeiro Notícias</h1></div><span class="badge">YouTube conectado</span></div><div class="tabs"><a href="#canal" class="">Vídeos</a><a href="#pagina" class="on">Página de venda</a><a href="#ajustes" class="">Ajustes</a></div><div class="card"><div class="row"><div class="grow"><b>Loja da Raposa</b><div class="muted small">/blog/loja-da-raposa</div></div><span class="badge warn">Fora do ar</span><button class="btn" type="button">+ Produto</button><button class="btn primary" type="button">Publicar</button></div></div><div class="preview"><div class="hero"><h1>Loja da Raposa</h1></div><div class="body"><div class="products"><div class="product"><b>E-book de exemplo</b><p>Em PDF.</p><b>R$ 19,90</b><span class="buy">Comprar</span></div><div class="product"><b>Guia grátis</b><p>Para começar.</p><b>Grátis</b><span class="buy">Baixar</span></div></div></div></div></section>
+<section class="screen" id="ajustes"><div class="crumbs"><a href="#temas">Temas</a> › <a href="#temas">Esporte</a> › <a href="#temas">Cruzeiro</a> › Cruzeiro Notícias</div><div class="row"><div class="grow"><h1>Cruzeiro Notícias</h1></div><span class="badge">YouTube conectado</span></div><div class="tabs"><a href="#canal" class="">Vídeos</a><a href="#pagina" class="">Página de venda</a><a href="#ajustes" class="on">Ajustes</a></div><div class="card"><div class="grid2"><div><label for="an">Nome do canal</label><input id="an" value="Cruzeiro Notícias"></div><div><label for="av">Voz</label><select id="av"><option>Antonio (masculina)</option><option>Francisca (feminina)</option></select></div></div><button class="btn primary" type="button" style="margin-top:12px">Salvar</button></div><div class="card"><div class="row line"><div class="grow"><b>YouTube</b><div class="muted small">Conta conectada</div></div><button class="btn" type="button">Reconectar</button></div><div class="row line"><div class="grow"><b>Identidade</b><div class="muted small">Frase, descrição, cores e imagens</div></div><button class="btn" type="button">Editar</button></div><div class="row line"><div class="grow"><b>Vídeos automáticos</b><div class="muted small">Vale para todos os canais</div></div><button class="btn" type="button">Abrir configurações</button></div></div></section>
+<section class="screen" id="video"><div class="crumbs"><a href="#temas">Temas</a> › <a href="#canal">Cruzeiro Notícias</a> › A virada que a torcida não esquece</div><h1>A virada que a torcida não esquece</h1><div class="card row"><div class="player">▶</div><div class="grow"><span class="badge warn">Privado: assistir e publicar</span><p style="margin:12px 0">Assista antes de publicar. O vídeo está no YouTube como privado.</p><div class="row"><button class="btn primary" type="button">Publicar no YouTube Studio</button><button class="btn" type="button">Apagar</button></div></div></div></section>
+<section class="screen" id="assunto"><div class="crumbs"><a href="#temas">Temas</a> › <a href="#temas">Esporte</a> › Cruzeiro</div><h1>Cruzeiro: conteúdo e referências</h1><p class="muted">Vale para todos os canais deste assunto.</p><div class="card"><div class="row"><h2 class="grow">Conteúdo</h2><button class="btn" type="button">Editar</button></div><p class="muted line">Narrador, estrutura, tom, público e assuntos proibidos.</p></div><div class="card"><div class="row"><h2 class="grow">Vídeos de referência</h2><button class="btn" type="button">Buscar mais</button></div><p class="muted line">10 vídeos que se destacaram.</p></div></section>
+<section class="screen" id="novo"><div class="crumbs"><a href="#temas">Temas</a> › Novo cadastro</div><h1>Novo cadastro</h1><div class="card row"><div class="grow"><b>Não sabe o tema?</b><div class="muted small">O Discovery procura na internet e sugere um, com provas de que funciona.</div></div><button class="btn" type="button">Procure para mim</button></div><ol class="steps" id="steps"><li>1. Tema</li><li>2. Assunto</li><li>3. Canal</li><li>4. Conteúdo</li><li>5. Referências</li><li>6. YouTube</li><li>7. Página</li></ol><div class="card"><div class="step"><h2>Escolher o tema</h2><p class="muted" style="margin-bottom:12px">O assunto grande.</p><label for="t">Tema</label><select id="t"><option>Esporte</option><option>Comédia</option><option>Motivação</option><option>Criar outro tema…</option></select></div><div class="step"><h2>O assunto dentro do tema</h2><p class="muted" style="margin-bottom:12px">O que, dentro do tema, os canais vão tratar.</p><label for="a">Assunto</label><input id="a" value="Cruzeiro"></div><div class="step"><h2>O canal</h2><p class="muted" style="margin-bottom:12px">O nome do canal que vai falar desse assunto.</p><div class="grid2"><div><label for="c">Nome do canal</label><select id="c"><option>Cruzeiro Notícias</option><option>História do Cruzeiro</option><option>Gols da Raposa</option><option>Escrever outro nome…</option></select><p class="muted small">Sugestões da IA.</p></div><div><label for="i">Idioma</label><select id="i"><option>Português (Brasil)</option><option>English</option><option>Español</option></select></div></div></div><div class="step"><h2>Conteúdo</h2><p class="muted" style="margin-bottom:12px">Como os vídeos falam do assunto. A IA preenche; você revisa.</p><label for="n">Narrador</label><textarea id="n" rows="2">Torcedor que conhece a história, sem inventar notícia.</textarea><div style="margin-top:12px"><label for="e">Estrutura do vídeo</label><textarea id="e" rows="2">Gancho → o fato → o contexto → pergunta para a torcida.</textarea></div><button class="btn" type="button" style="margin-top:10px">Preencher com a IA</button></div><div class="step"><h2>Vídeos de referência</h2><p class="muted" style="margin-bottom:12px">Vídeos que se destacaram. Os vídeos automáticos nascem deles.</p><label for="q">Termo de busca</label><input id="q" value="história do Cruzeiro"><button class="btn" type="button" style="margin-top:10px">Buscar no YouTube</button></div><div class="step"><h2>Conectar o YouTube</h2><p class="muted" style="margin-bottom:12px">Crie o canal no YouTube com o nome escolhido e entre com a conta dona dele.</p><button class="btn primary" type="button">Conectar canal</button> <span class="muted small">Pode deixar para depois.</span></div><div class="step"><h2>Página do canal (opcional)</h2><p class="muted" style="margin-bottom:12px">Uma página única onde o canal vende as coisas dele.</p><div class="grid2"><div><label for="p">Nome da página</label><input id="p" value="Loja da Raposa"></div><div><label for="u">Endereço</label><input id="u" value="/blog/loja-da-raposa"></div></div></div><div class="row line"><button class="btn" type="button" id="voltar">Voltar</button><span class="grow muted small">O que você preencheu fica salvo a cada etapa.</span><button class="btn primary" type="button" id="avancar">Salvar e continuar</button></div></div></section>
+</main>
+<script>
+const screens=[...document.querySelectorAll('.screen')], links=[...document.querySelectorAll('.bar a')];
+function show(){const id=screens.some(s=>s.id===location.hash.slice(1))?location.hash.slice(1):'temas';screens.forEach(s=>s.classList.toggle('on',s.id===id));links.forEach(a=>a.classList.toggle('on',a.hash==='#'+id));scrollTo(0,0)}
+addEventListener('hashchange',show);show();
+const items=[...document.querySelectorAll('#steps li')], steps=[...document.querySelectorAll('.step')];let at=0;
+function step(n){at=Math.max(0,Math.min(steps.length-1,n));steps.forEach((x,i)=>x.classList.toggle('on',i===at));items.forEach((li,i)=>{li.classList.toggle('on',i===at);li.classList.toggle('done',i<at)});document.getElementById('voltar').disabled=at===0;document.getElementById('avancar').textContent=at===steps.length-1?'Concluir':'Salvar e continuar'}
+items.forEach((li,i)=>li.addEventListener('click',()=>step(i)));
+document.getElementById('voltar').addEventListener('click',()=>step(at-1));
+document.getElementById('avancar').addEventListener('click',()=>at===steps.length-1?(location.hash='#canal'):step(at+1));
+document.querySelectorAll('[data-step]').forEach(a=>a.addEventListener('click',()=>step(+a.dataset.step)));
+step(0);
+</script>
+</body>
+</html>

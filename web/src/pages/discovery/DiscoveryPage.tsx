@@ -43,7 +43,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={tone}>{run.status === 'RUNNING' || run.status === 'QUEUED' ? 'Running' : run.status === 'DONE' ? 'Done' : 'Failed'}</Badge>
         <span className="text-muted">
-          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'niche' ? 'Search from a niche page' : 'Manual run'} · {formatDateTime(run.startedAt)}
+          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'niche' ? 'Search from a theme page' : 'Manual run'} · {formatDateTime(run.startedAt)}
         </span>
         {active(run) && <Spinner />}
       </div>
@@ -129,7 +129,7 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
                 {(
                   [
                     ['Narrator', c.draft.north.narrator],
-                    ['Central theme', c.draft.north.theme],
+                    ['Central topic', c.draft.north.theme],
                     ['Promise', c.draft.north.promise],
                     ['Structure', c.draft.north.structure],
                     ['Tone and vocabulary', c.draft.north.tone],
@@ -148,8 +148,8 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
         ) : (
           <p className="text-sm text-muted">
             {c.draftStatus === 'skipped'
-              ? 'Found by “Find reference videos” on the niche page: these are reference videos of that niche, so no draft was written.'
-              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} Creating the niche gives one without a north, to write by hand.`}
+              ? 'Found by “Find reference videos” on the theme page: these are reference videos of that theme, so no draft was written.'
+              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} Creating the theme gives one without a north, to write by hand.`}
           </p>
         )}
 
@@ -182,14 +182,14 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
           {c.status === 'CREATED' && c.createdNicheId && (
-            <Link to={`/niches/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
-              Open niche
+            <Link to={`/themes/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
+              Open theme
             </Link>
           )}
           {admin && c.status === 'NEW' && (
             <>
               <Button variant="primary" onClick={() => void create()} busy={busy === 'create'} disabled={busy !== null}>
-                Create niche
+                Create theme
               </Button>
               <Button onClick={() => void dismiss()} busy={busy === 'dismiss'} disabled={busy !== null}>
                 Dismiss
@@ -289,7 +289,7 @@ export function DiscoveryPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Discovery"
-        description="Niches found from YouTube videos that got far more views than their channel usually gets."
+        description="Themes found from YouTube videos that got far more views than their channel usually gets."
         actions={
           admin && (
             <Button variant="primary" onClick={() => void runNow()} busy={starting} disabled={running}>
@@ -306,8 +306,8 @@ export function DiscoveryPage() {
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56">
-          <SelectField label="Niche" value={seed} onChange={(e) => setSeed(e.target.value)}>
-            <option value="">All niches</option>
+          <SelectField label="Theme" value={seed} onChange={(e) => setSeed(e.target.value)}>
+            <option value="">All themes</option>
             {/* A niche picked before its candidates were removed stays in the list, so the select never shows a blank. */}
             {[...new Set([...seeds, ...(seed ? [seed] : [])])].map((s) => (
               <option key={s} value={s}>
@@ -341,8 +341,8 @@ export function DiscoveryPage() {
         <Card>
           <h2 className="font-semibold">Nothing matches these filters</h2>
           <p className="mt-2 text-sm text-muted">
-            No {status ? `${STATUS_FILTERS.find((f) => f.id === status)?.label.toLowerCase()} ` : ''}candidates{seed ? ` for the niche “${seed}”` : ''}
-            {language ? ` in ${LANGUAGE_NAMES[language as keyof typeof LANGUAGE_NAMES] ?? language}` : ''}. Pick another status, or go back to all niches and languages.
+            No {status ? `${STATUS_FILTERS.find((f) => f.id === status)?.label.toLowerCase()} ` : ''}candidates{seed ? ` for the theme “${seed}”` : ''}
+            {language ? ` in ${LANGUAGE_NAMES[language as keyof typeof LANGUAGE_NAMES] ?? language}` : ''}. Pick another status, or go back to all themes and languages.
           </p>
           <div className="mt-3">
             <Button
@@ -351,7 +351,7 @@ export function DiscoveryPage() {
                 setLanguage('');
               }}
             >
-              Show all niches
+              Show all themes
             </Button>
           </div>
         </Card>
@@ -368,7 +368,7 @@ export function DiscoveryPage() {
               <Link to="/settings" className="text-info underline">
                 Settings › API keys › YouTube Data API
               </Link>
-              . An AI key there also lets Discovery draft each niche&apos;s north.
+              . An AI key there also lets Discovery draft each theme&apos;s north.
             </li>
             <li>{admin ? 'Press Run now. A run takes a few minutes and spends at most the quota set in Settings › Discovery.' : 'Ask an admin to run Discovery.'}</li>
           </ol>

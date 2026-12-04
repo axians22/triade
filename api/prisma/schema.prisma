@@ -229,6 +229,10 @@ model YoutubeChannel {
   id                String            @id @db.Uuid
   youtubeChannelId  String            @unique @map("youtube_channel_id") @db.VarChar(64)
   title             String            @db.VarChar(200)
+  /// The channel's name in the panel; null uses the YouTube title.
+  displayName String? @map("display_name") @db.VarChar(100)
+  /// The name of the channel's public page; null uses the YouTube title.
+  pageName    String? @map("page_name") @db.VarChar(100)
   nicheId           String            @map("niche_id") @db.Uuid
   /// BCP-47 tag (en, pt, pt-BR): the scripts are written in this language.
   language          String            @db.VarChar(16)

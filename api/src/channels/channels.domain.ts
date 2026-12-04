@@ -45,3 +45,16 @@ export function computeTokenState(channel: { expiresAt: Date; tokenState: Channe
   if (channel.tokenState === 'error') return 'error';
   return left <= EXPIRING_WITHIN_DAYS * DAY_MS ? 'expiring' : 'connected';
 }
+
+/** A name an admin gives to a channel or to its page: one line of plain text. */
+export const channelNameSchema = z.string().trim().min(1).max(100).regex(/^[^<>\p{Cc}\p{Zl}\p{Zp}]+$/u, 'must be one line of plain text');
+
+/** The channel's name in the panel: the one an admin gave, else its YouTube title. */
+export function channelName(c: { displayName: string | null; title: string }): string {
+  return c.displayName ?? c.title;
+}
+
+/** The name of the channel's public page, also on what it sells. */
+export function pageName(c: { pageName: string | null; title: string }): string {
+  return c.pageName ?? c.title;
+}

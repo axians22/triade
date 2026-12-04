@@ -8,13 +8,14 @@ import type { Automation, Channel, MakeResult, Video, VideoPage } from '../../li
 import { BLOCKED, channelText, IdeaRow } from '../videos/AutomationCard.tsx';
 import { failureText, IN_PROGRESS, REFRESH_MS, VideoBadge } from '../videos/video-display.tsx';
 import { ChannelRow } from './ChannelsPage.tsx';
+import { NameForm, PageCard } from './ChannelSitePage.tsx';
 
 const PAGE_SIZE = 10;
 
 /** What to say after "Generate new video". */
 function madeText(r: MakeResult['result']): { tone: 'ok' | 'warn' | 'danger'; text: string } {
   if (r === 'video') return { tone: 'ok', text: 'A new video is being made. It shows in the list below.' };
-  if (r === 'failed') return { tone: 'danger', text: 'The AI could not write a theme now. Try again in a moment.' };
+  if (r === 'failed') return { tone: 'danger', text: 'The AI could not write a topic now. Try again in a moment.' };
   return { tone: 'warn', text: BLOCKED[r] };
 }
 
@@ -141,8 +142,8 @@ export function ChannelPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Crumbs items={[{ to: '/niches', label: 'Niches' }, { to: `/niches/${channel.nicheId}`, label: channel.nicheName }, { label: channel.title }]} />
-        <PageHeader title={channel.title} description={channel.identity?.tagline ?? `${channel.nicheName} · ${channel.language}`} />
+        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { to: `/themes/${channel.nicheId}`, label: channel.nicheName, tag: 'theme' }, { label: channel.name, tag: 'channel' }]} />
+        <PageHeader title={channel.name} description={channel.identity?.tagline ?? `${channel.nicheName} · ${channel.language}`} />
       </div>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -158,7 +159,7 @@ export function ChannelPage() {
           {channel.active && (
             <div className="flex flex-wrap gap-2">
               <Link to="/videos/new" className="inline-flex min-h-10 items-center px-2 text-sm text-brand underline">
-                Write a theme by hand
+                Write a topic by hand
               </Link>
               {user.isAdmin && (
                 <Button variant="primary" busy={making} onClick={() => void make()}>
@@ -179,8 +180,8 @@ export function ChannelPage() {
           </div>
         )}
         {ideas.length > 0 && (
-          <section aria-label="Themes waiting for approval" className="mt-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Themes waiting for approval</h3>
+          <section aria-label="Topics waiting for approval" className="mt-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Topics waiting for approval</h3>
             <ul className="mt-2">
               {ideas.map((i) => (
                 <IdeaRow key={i.id} idea={i} onDecided={reload} />
@@ -189,7 +190,7 @@ export function ChannelPage() {
           </section>
         )}
         {!videos && !error && <Spinner label="Loading videos…" />}
-        {videos?.total === 0 && <p className="mt-3 text-sm text-muted">No videos yet. “Generate new video” makes the first one from the best outlier of the niche, with nothing to type.</p>}
+        {videos?.total === 0 && <p className="mt-3 text-sm text-muted">No videos yet. “Generate new video” makes the first one from the best outlier of the theme, with nothing to type.</p>}
         {videos && videos.items.length > 0 && (
           <ul className="mt-2">
             {videos.items.map((v) => (
@@ -212,8 +213,15 @@ export function ChannelPage() {
         )}
       </Card>
       <WalkthroughNext to={first ? `/videos/${first.id}` : null} label="Continue: open the video" hint="Press “Generate new video” above to continue." />
+      <PageCard channel={channel} />
+      {user.isAdmin && (
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold">Channel name</h2>
+          <NameForm key={channel.id} channel={channel} field="displayName" label="Name of the channel" hint={`On YouTube it is “${channel.title}”. Leave empty to use that name here.`} onChanged={loadChannel} />
+        </Card>
+      )}
       <Card>
-        <h2 className="text-lg font-semibold">Connection, identity and public page</h2>
+        <h2 className="text-lg font-semibold">Connection and identity</h2>
         <ul>
           <ChannelRow channel={channel} admin={user.isAdmin} onChanged={loadChannel} linked={false} />
         </ul>

@@ -6,22 +6,22 @@ import { api, errorMessage } from '../../lib/api.ts';
 import type { Automation, AutomationChannel, VideoIdea, VideoSource } from '../../lib/types.ts';
 
 const MODE_TEXT: Record<Automation['mode'], string> = {
-  auto: 'Automatic: each channel gets a new video by itself, modelled on an outlier video of its niche.',
-  suggest: 'Suggest: each channel gets a theme modelled on an outlier video of its niche; it becomes a video when you approve it.',
-  direct: 'Direct: videos are made only when someone types a theme in New video.',
+  auto: 'Automatic: each channel gets a new video by itself, modelled on an outlier video of its theme.',
+  suggest: 'Suggest: each channel gets a topic modelled on an outlier video of its theme; it becomes a video when you approve it.',
+  direct: 'Direct: videos are made only when someone types a topic in New video.',
 };
 
 export const BLOCKED: Record<NonNullable<AutomationChannel['reason']>, string> = {
   off: 'Automation is off (Direct mode).',
   token: 'The YouTube token expired or was refused: reconnect the channel.',
-  no_north: 'The niche has no content rules yet.',
-  pending: 'A theme is waiting for your approval.',
-  no_outliers: 'No unused reference (outlier) videos left: open the niche and use Find reference videos, or wait for the next Discovery run.',
-  busy: 'A video is being made; the next theme comes after it.',
+  no_north: 'The theme has no content rules yet.',
+  pending: 'A topic is waiting for your approval.',
+  no_outliers: 'No unused reference (outlier) videos left: open the theme and use Find reference videos, or wait for the next Discovery run.',
+  busy: 'A video is being made; the next topic comes after it.',
 };
 
 export function channelText(c: AutomationChannel): string {
-  if (c.state === 'due') return 'The next theme is written within 10 minutes.';
+  if (c.state === 'due') return 'The next topic is written within 10 minutes.';
   if (c.state === 'waiting') return `Next video on ${formatDateTime(c.nextAt)}.`;
   return BLOCKED[c.reason ?? 'off'];
 }
@@ -150,8 +150,8 @@ export function AutomationCard({ onVideoCreated }: { onVideoCreated: () => void 
             ))}
           </ul>
           {data.ideas.length > 0 && (
-            <section aria-label="Themes waiting for approval" className="mt-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Themes waiting for approval</h3>
+            <section aria-label="Topics waiting for approval" className="mt-4">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Topics waiting for approval</h3>
               <ul className="mt-2">
                 {data.ideas.map((i) => (
                   <IdeaRow

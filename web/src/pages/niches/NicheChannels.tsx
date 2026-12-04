@@ -13,7 +13,7 @@ export function ChannelLine({ channel }: { channel: Channel }) {
     <li className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-b-0">
       <div className="min-w-0 flex-1">
         <Link to={`/channels/${channel.id}`} className="font-medium text-brand underline-offset-2 hover:underline">
-          {channel.title}
+          {channel.name}
         </Link>
         <p className="truncate text-sm text-muted">{channel.identity?.tagline ?? 'No identity yet'}</p>
       </div>
@@ -52,7 +52,7 @@ export function NicheChannels({ niche, admin, onLoaded }: { niche: { id: string;
       <p className="mt-1 text-sm text-muted">One channel per language. Open a channel to see its videos, generate a new one, and manage its identity and public page.</p>
       {error && <Notice tone="danger">{error}</Notice>}
       {!channels && !error && <Spinner label="Loading channels…" />}
-      {channels?.length === 0 && <p className="mt-3 text-sm text-muted">This niche has no channel yet.</p>}
+      {channels?.length === 0 && <p className="mt-3 text-sm text-muted">This theme has no channel yet.</p>}
       {channels && channels.length > 0 && (
         <ul className="mt-2">
           {channels.map((c) => (

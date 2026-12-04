@@ -16,7 +16,7 @@ describe('Channels page', () => {
     expect(daysLeft('2026-11-29T00:00:00Z', now)).toBeLessThan(0);
   });
 
-  it('lists channels with niche, language, state and expiry, and warns before the expiry', async () => {
+  it('lists channels with theme, language, state and expiry, and warns before the expiry', async () => {
     mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
       'GET /channels': {
@@ -42,7 +42,7 @@ describe('Channels page', () => {
     expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument();
   });
 
-  it('connects a channel: niche + language, then redirects to Google', async () => {
+  it('connects a channel: theme + language, then redirects to Google', async () => {
     const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined);
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },

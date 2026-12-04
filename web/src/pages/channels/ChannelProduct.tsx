@@ -214,7 +214,7 @@ export function ChannelProduct({ channel, admin, onChanged }: { channel: Channel
   const live = product !== null && missing.length === 0 && channel.publicSlug !== null;
 
   const remove = async () => {
-    if (!product || !window.confirm(`Remove “${product.title}” from “${channel.title}”? The public page goes back to showing only the videos.`)) return;
+    if (!product || !window.confirm(`Remove “${product.title}” from “${channel.name}”? The public page goes back to showing only the videos.`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -228,7 +228,7 @@ export function ChannelProduct({ channel, admin, onChanged }: { channel: Channel
   };
 
   return (
-    <section aria-label={`Product of ${channel.title}`} className="flex flex-col gap-3 rounded-md border border-line p-3">
+    <section aria-label={`Product of ${channel.name}`} className="flex flex-col gap-3 rounded-md border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-semibold">Product for sale</h4>
         {product && <Badge tone={live ? 'ok' : 'warn'}>{live ? 'On the public page' : 'Not on the page yet'}</Badge>}

@@ -54,14 +54,14 @@ describe('Discovery page', () => {
     expect(screen.getAllByRole('link', { name: 'Discovery' })[0]).toHaveAttribute('href', '/discovery');
   });
 
-  it('words a search made from a niche page: its run and its candidate without a draft', async () => {
+  it('words a search made from a theme page: its run and its candidate without a draft', async () => {
     mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
       'GET /discovery/runs': { body: { latest: run({ trigger: 'niche', note: 'budget_reached' }), recent: [] } },
       'GET /discovery/candidates': { body: [candidate({ draft: null, draftStatus: 'skipped', status: 'CREATED' })] },
     });
     renderApp('/discovery');
-    expect(await screen.findByText(/Search from a niche page/)).toBeInTheDocument();
+    expect(await screen.findByText(/Search from a theme page/)).toBeInTheDocument();
     expect(screen.getByText('The search stopped at the quota budget of a run (Settings › Discovery).')).toBeInTheDocument();
     expect(screen.queryByText(/not searched yet/)).not.toBeInTheDocument();
     expect(screen.queryByText(/no AI provider has a key/i)).not.toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('Discovery page', () => {
     expect(screen.getByRole('button', { name: 'Running…' })).toBeDisabled();
   });
 
-  it('creates a niche from a candidate and links to it; dismisses another', async () => {
+  it('creates a theme from a candidate and links to it; dismisses another', async () => {
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
@@ -95,9 +95,9 @@ describe('Discovery page', () => {
     });
     renderApp('/discovery');
     const first = (await screen.findByRole('heading', { name: 'Forgotten empires explained' })).closest('li')!;
-    await userEvent.click(within(first).getByRole('button', { name: 'Create niche' }));
-    expect(await within(first).findByRole('link', { name: 'Open niche' })).toHaveAttribute('href', `/niches/${NICHE_ID}`);
-    expect(within(first).queryByRole('button', { name: 'Create niche' })).not.toBeInTheDocument();
+    await userEvent.click(within(first).getByRole('button', { name: 'Create theme' }));
+    expect(await within(first).findByRole('link', { name: 'Open theme' })).toHaveAttribute('href', `/themes/${NICHE_ID}`);
+    expect(within(first).queryByRole('button', { name: 'Create theme' })).not.toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/discovery/candidates/c1/create-niche')).toBe(true);
 
     const second = screen.getByRole('heading', { name: 'space' }).closest('li')!;
@@ -126,11 +126,11 @@ describe('Discovery page', () => {
     renderApp('/discovery');
     await screen.findByRole('heading', { name: 'Forgotten empires explained' });
     expect(screen.queryByRole('button', { name: 'Run now' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create niche' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create theme' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
   });
 
-  it('lists every niche by default and only the picked one after the Niche select', async () => {
+  it('lists every theme by default and only the picked one after the Theme select', async () => {
     const calls = mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
@@ -139,10 +139,10 @@ describe('Discovery page', () => {
     });
     renderApp('/discovery');
     await screen.findByRole('heading', { name: 'Forgotten empires explained' });
-    const select = screen.getByLabelText('Niche');
+    const select = screen.getByLabelText('Theme');
     expect(select).toHaveValue('');
     expect(await within(select).findByRole('option', { name: 'Space' })).toBeInTheDocument();
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All niches', 'History', 'Space']);
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All themes', 'History', 'Space']);
     expect(calls.find((c) => c.path.startsWith('/discovery/candidates'))!.query.has('seed')).toBe(false);
 
     await userEvent.selectOptions(select, 'space');
@@ -156,7 +156,7 @@ describe('Discovery page', () => {
     expect(calls.filter((c) => c.path === '/discovery/seeds')).toHaveLength(1);
   });
 
-  it('a niche with nothing under the filters says so, without the first-time setup steps', async () => {
+  it('a theme with nothing under the filters says so, without the first-time setup steps', async () => {
     mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
@@ -165,13 +165,13 @@ describe('Discovery page', () => {
     });
     renderApp('/discovery');
     await screen.findByRole('heading', { name: 'Forgotten empires explained' });
-    await userEvent.selectOptions(screen.getByLabelText('Niche'), await screen.findByRole('option', { name: 'Space' }));
+    await userEvent.selectOptions(screen.getByLabelText('Theme'), await screen.findByRole('option', { name: 'Space' }));
     expect(await screen.findByRole('heading', { name: 'Nothing matches these filters' })).toBeInTheDocument();
-    expect(screen.getByText(/No new candidates for the niche “space”/)).toBeInTheDocument();
+    expect(screen.getByText(/No new candidates for the theme “space”/)).toBeInTheDocument();
     expect(screen.queryByText(/Create an API key/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Show all niches' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show all themes' }));
     expect(await screen.findByRole('heading', { name: 'Forgotten empires explained' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Niche')).toHaveValue('');
+    expect(screen.getByLabelText('Theme')).toHaveValue('');
   });
 
   it('shows the answer to the latest filter, even when an older one arrives later', async () => {
@@ -190,7 +190,7 @@ describe('Discovery page', () => {
       },
     });
     renderApp('/discovery');
-    const select = await screen.findByLabelText('Niche');
+    const select = await screen.findByLabelText('Theme');
     await within(select).findByRole('option', { name: 'Space' });
     await userEvent.selectOptions(select, 'history');
     await userEvent.selectOptions(select, 'space');

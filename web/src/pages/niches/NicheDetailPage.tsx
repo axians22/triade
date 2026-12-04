@@ -139,17 +139,17 @@ export function NicheDetailPage() {
   const referencesChanged = useCallback((references: NicheReferences) => setNiche((old) => (old ? { ...old, references } : old)), []);
 
   const remove = async () => {
-    if (!niche || !window.confirm(`Delete the niche “${niche.name}” and its content rules?`)) return;
+    if (!niche || !window.confirm(`Delete the theme “${niche.name}” and its content rules?`)) return;
     try {
       await api('DELETE', `/niches/${niche.id}`);
-      navigate('/niches');
+      navigate('/themes');
     } catch (e) {
       setDeleteError(errorMessage(e));
     }
   };
 
   if (error) return <Notice tone="danger">{error}</Notice>;
-  if (!niche) return <Spinner label="Loading niche…" />;
+  if (!niche) return <Spinner label="Loading theme…" />;
   const current = niche.north;
   const shown = viewing !== null ? versions.find((v) => v.version === viewing) : null;
   const canEdit = user.isAdmin;
@@ -158,14 +158,14 @@ export function NicheDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Crumbs items={[{ to: '/niches', label: 'Niches' }, { label: niche.name }]} />
+        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { label: niche.name, tag: 'theme' }]} />
       <PageHeader
         title={niche.name}
         description={niche.slug}
         actions={
           canEdit && (
             <Button variant="danger" onClick={() => void remove()}>
-              Delete niche
+              Delete theme
             </Button>
           )
         }
@@ -179,7 +179,7 @@ export function NicheDetailPage() {
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-semibold">Content</h2>
-          <p className="basis-full text-sm text-muted">What this niche talks about and how. Every script of its channels follows these rules.</p>
+          <p className="basis-full text-sm text-muted">What this theme talks about and how. Every script of its channels follows these rules.</p>
           {current ? <Badge tone="ok">Current version: v{current.version}</Badge> : <Badge tone="warn">No content yet</Badge>}
           {current && <span className="text-xs text-muted">saved {formatDateTime(current.createdAt)}</span>}
           {canEdit && current && !editing && (
@@ -204,7 +204,7 @@ export function NicheDetailPage() {
             <Notice tone="ok">Content saved as version {savedVersion}.</Notice>
           </div>
         )}
-        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this niche’s content rules yet. Videos need them.</p>}
+        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this theme’s content rules yet. Videos need them.</p>}
         {showForm && (
           <NorthForm
             key={current?.version ?? 0}

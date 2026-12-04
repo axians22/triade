@@ -60,7 +60,7 @@ export function NewVideoPage() {
 
   return (
     <div>
-      <PageHeader title="New video" description="The script follows the content rules of the channel’s niche. The video is uploaded to YouTube as private." />
+      <PageHeader title="New video" description="The script follows the content rules of the channel’s theme. The video is uploaded to YouTube as private." />
       <Card>
         {channels.length === 0 ? (
           <p className="text-sm text-muted">
@@ -75,12 +75,12 @@ export function NewVideoPage() {
             <SelectField label="Channel" name="channelId" value={channelId} onChange={(e) => setChannelId(e.target.value)} error={errors.channelId}>
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.title} — {c.nicheName} · {c.language}
+                  {c.name} — {c.nicheName} · {c.language}
                 </option>
               ))}
             </SelectField>
             <TextField
-              label="Theme"
+              label="Topic"
               name="theme"
               value={theme}
               onChange={(e) => setTheme(e.target.value)}

@@ -57,7 +57,7 @@ describe('public channel pages', () => {
     expect(within(screen.getByRole('region', { name: 'Mais deste canal' })).getByRole('link', { name: /Outro vídeo/ })).toHaveAttribute('href', '/blog/energia/otherVid001');
   });
 
-  it('lists the channels under their niche, and says when a page does not exist', async () => {
+  it('lists the channels under their theme, and says when a page does not exist', async () => {
     mockApi({ 'GET /public/blog': { body: { niches: [{ name: 'Motivation', slug: 'motivation', channels: [card] }] } } });
     const first = renderApp('/blog');
     const niche = await screen.findByRole('region', { name: 'Motivation' });
@@ -88,7 +88,7 @@ describe('Public page of a channel in the panel', () => {
       'POST /blog/sync': { body: { channels: 1, checked: 3, public: 2, failed: 0 } },
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp('/channels');
+    renderApp(`/channels/${channel().id}/page`);
     const section = await screen.findByRole('region', { name: 'Public page of Energia Instantânea' });
     expect(within(section).getByText('Not published')).toBeInTheDocument();
     const address = within(section).getByLabelText('Page address');
@@ -110,16 +110,16 @@ describe('Public page of a channel in the panel', () => {
     expect(calls.findLast((c) => c.method === 'PATCH')?.body).toEqual({ publicSlug: null });
   });
 
-  it('the niche page manages the channels of that niche', async () => {
+  it('the theme page manages the channels of that theme', async () => {
     mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: null, channelNameIdeas: [] } },
       'GET /niches/:id/norths': { body: [] },
-      'GET /channels': { body: [channel({ publicSlug: 'inventions-en' }), channel({ id: 'other', title: 'Other niche', nicheId: 'another' })] },
+      'GET /channels': { body: [channel({ publicSlug: 'inventions-en' }), channel({ id: 'other', title: 'Other theme', nicheId: 'another' })] },
     });
-    renderApp(`/niches/${NICHE_ID}`);
+    renderApp(`/themes/${NICHE_ID}`);
     expect(await screen.findByRole('link', { name: 'Inventions EN' })).toHaveAttribute('href', `/channels/${channel().id}`);
-    expect(screen.queryByText('Other niche')).not.toBeInTheDocument();
+    expect(screen.queryByText('Other theme')).not.toBeInTheDocument();
   });
 
   it('the channel page shows the public page of the channel', async () => {
@@ -129,7 +129,7 @@ describe('Public page of a channel in the panel', () => {
       'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
       'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } },
     });
-    renderApp(`/channels/${channel().id}`);
+    renderApp(`/channels/${channel().id}/page`);
     const section = await screen.findByRole('region', { name: 'Public page of Inventions EN' });
     expect(within(section).getByRole('link', { name: '/blog/inventions-en' })).toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: 'Take offline' })).not.toBeInTheDocument();

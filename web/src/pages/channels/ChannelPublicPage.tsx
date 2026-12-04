@@ -22,7 +22,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * are public on YouTube. Admins publish and unpublish; staff see the link.
  */
 export function ChannelPublicPage({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
-  const [slug, setSlug] = useState(() => channel.publicSlug ?? slugOf(channel.title));
+  const [slug, setSlug] = useState(() => channel.publicSlug ?? slugOf(channel.pageName ?? channel.name));
   const [busy, setBusy] = useState<'save' | 'sync' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [synced, setSynced] = useState<BlogSync | null>(null);
@@ -49,7 +49,7 @@ export function ChannelPublicPage({ channel, admin, onChanged }: { channel: Chan
   };
 
   const unpublish = () => {
-    if (window.confirm(`Take the page of “${channel.title}” offline? Its address stops working until you publish it again.`)) void save(null);
+    if (window.confirm(`Take the page of “${channel.name}” offline? Its address stops working until you publish it again.`)) void save(null);
   };
 
   const sync = async () => {
@@ -65,7 +65,7 @@ export function ChannelPublicPage({ channel, admin, onChanged }: { channel: Chan
   };
 
   return (
-    <section aria-label={`Public page of ${channel.title}`} className="flex flex-col gap-3 rounded-md border border-line p-3">
+    <section aria-label={`Public page of ${channel.name}`} className="flex flex-col gap-3 rounded-md border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-semibold">Public page</h4>
         <Badge tone={live ? 'ok' : 'neutral'}>{live ? 'Online' : 'Not published'}</Badge>

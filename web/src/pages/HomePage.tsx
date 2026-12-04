@@ -67,15 +67,15 @@ export function HomePage() {
       <PageHeader title="Home" description="What is happening and what depends on you." />
       {counts.niches === 0 && (
         <Notice tone="info" title="Start with Discovery">
-          Discovery finds niches where small channels got big videos. Pick one and Tríade walks you to the first video.{' '}
+          Discovery finds themes where small channels got big videos. Pick one and Tríade walks you to the first video.{' '}
           <Link to="/discovery" className="font-medium underline">
             Open Discovery
           </Link>
         </Notice>
       )}
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Numbers">
-        <Stat label="Niches" value={counts.niches} to="/niches" />
-        <Stat label="Channels" value={counts.channels} to="/niches" />
+        <Stat label="Themes" value={counts.niches} to="/themes" />
+        <Stat label="Channels" value={counts.channels} to="/themes" />
         <Stat label="Videos live" value={counts.videosLive} />
         <Stat label="Being made now" value={counts.videosInProgress} />
       </ul>
@@ -89,13 +89,13 @@ export function HomePage() {
             </Todo>
           ))}
           {automation.ideas.map((i) => (
-            <Todo key={i.id} tone="warn" tag="Choose theme" to={`/channels/${i.channelId}`} action="Open channel">
+            <Todo key={i.id} tone="warn" tag="Choose topic" to={`/channels/${i.channelId}`} action="Open channel">
               {i.channelTitle} · “{i.theme}” is waiting for your approval
             </Todo>
           ))}
           {reconnect.map((c) => (
             <Todo key={c.id} tone="danger" tag="Reconnect" to={`/channels/${c.id}`} action="Open channel">
-              {c.title} · {c.tokenState === 'expiring' ? 'the YouTube connection expires soon' : 'the YouTube connection stopped working'}
+              {c.name} · {c.tokenState === 'expiring' ? 'the YouTube connection expires soon' : 'the YouTube connection stopped working'}
             </Todo>
           ))}
         </ul>
@@ -146,10 +146,10 @@ export function HomePage() {
       </div>
       <div className="flex flex-wrap gap-2">
         <Link to="/discovery" className={buttonClass('primary')}>
-          Find a new niche
+          Find a new theme
         </Link>
-        <Link to="/niches" className={buttonClass('secondary')}>
-          See niches and channels
+        <Link to="/themes" className={buttonClass('secondary')}>
+          See themes and channels
         </Link>
       </div>
     </div>

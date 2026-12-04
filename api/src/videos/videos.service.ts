@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { channelName } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import type { NicheNorth, Prisma, Video, VideoIdea, VideoJob, YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -175,7 +176,7 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
   return {
     id: r.id,
     channelId: r.channelId,
-    channelTitle: r.channel.title,
+    channelTitle: channelName(r.channel),
     nicheId: r.channel.nicheId,
     nicheName: r.channel.niche.name,
     language: r.channel.language,

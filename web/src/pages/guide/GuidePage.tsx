@@ -138,11 +138,11 @@ export const GUIDE_STEPS: readonly Step[] = [
   {
     id: 'pick-niche',
     clip: 'pick-niche',
-    title: 'Read the candidates and pick a niche',
+    title: 'Read the candidates and pick a theme',
     where: { label: 'Discovery', to: '/discovery' },
     body: (
       <>
-        <p>Each card is a candidate niche, highest score first.</p>
+        <p>Each card is a candidate theme, highest score first.</p>
         <Terms
           items={[
             ['Score', 'Grows with more distinct channels, more views and a higher ratio.'],
@@ -157,7 +157,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           search by most viewed brings videos from elsewhere, so the score alone is not enough.
         </p>
         <p>
-          <Ui>Create niche</Ui> creates the niche with the draft as its first north. <Ui>Dismiss</Ui> removes the candidate from the new ones.
+          <Ui>Create theme</Ui> creates the theme with the draft as its first north. <Ui>Dismiss</Ui> removes the candidate from the new ones.
         </p>
       </>
     ),
@@ -166,7 +166,7 @@ export const GUIDE_STEPS: readonly Step[] = [
         file: 'candidate',
         width: 1680,
         height: 2406,
-        alt: 'The candidate card Quick Motivational Shorts: score 1750.1, 39 outlier channels, median ratio 65.3, the draft north open, ten sample videos and the Create niche and Dismiss buttons',
+        alt: 'The candidate card Quick Motivational Shorts: score 1750.1, 39 outlier channels, median ratio 65.3, the draft north open, ten sample videos and the Create theme and Dismiss buttons',
         caption: 'The sample videos come after the draft north, and the buttons are at the end of the card.',
       },
     ],
@@ -175,21 +175,21 @@ export const GUIDE_STEPS: readonly Step[] = [
     id: 'review-north',
     clip: 'review-north',
     title: 'Review the content',
-    where: { label: 'Niches', to: '/niches' },
+    where: { label: 'Themes', to: '/themes' },
     body: (
       <>
         <p>
-          The content of a niche is the editorial line every video of it follows: narrator, theme, promise, structure, tone, audience, duration and forbidden topics. The AI draft is a starting point, so read all of it before
+          The content of a theme is the editorial line every video of it follows: narrator, topic, promise, structure, tone, audience, duration and forbidden topics. The AI draft is a starting point, so read all of it before
           producing.
         </p>
         <p>
-          Open the niche and press <Ui>Edit content</Ui> to change it. Each edit saves a new version, and the history stays on the same page.
+          Open the theme and press <Ui>Edit content</Ui> to change it. Each edit saves a new version, and the history stays on the same page.
         </p>
       </>
     ),
     shots: [
-      { file: 'niches', width: 1920, height: 780, alt: 'The Niches page with the list of niches', caption: 'The list of niches, each with its content version.' },
-      { file: 'north', width: 1920, height: 1454, alt: 'The page of the niche Spiritual Short Narratives, with its content at version 1 and the version history', caption: 'The content of a niche created from Discovery. A Shorts niche gets a duration of 1 minute.' },
+      { file: 'niches', width: 1920, height: 780, alt: 'The Themes page with the list of themes', caption: 'The list of themes, each with its content version.' },
+      { file: 'north', width: 1920, height: 1454, alt: 'The page of the theme Spiritual Short Narratives, with its content at version 1 and the version history', caption: 'The content of a theme created from Discovery. A Shorts theme gets a duration of 1 minute.' },
     ],
   },
   {
@@ -201,7 +201,7 @@ export const GUIDE_STEPS: readonly Step[] = [
         <p>The panel does not create the channel; it connects to one that already exists.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Need a name? Open the niche, go to <strong>Channel name ideas</strong>, type the language of the channel and press <Ui>Suggest names</Ui>. Pick one in the <Ui>Channel name</Ui> list: it stays saved and shows next to <Ui>Connect a channel</Ui>. Check on YouTube that the name and the handle are free.
+            Need a name? Open the theme, go to <strong>Channel name ideas</strong>, type the language of the channel and press <Ui>Suggest names</Ui>. Pick one in the <Ui>Channel name</Ui> list: it stays saved and shows next to <Ui>Connect a channel</Ui>. Check on YouTube that the name and the handle are free.
           </li>
           <li>
             Create the channel as a <strong>Brand Account</strong>, or in a Google account used only for it.
@@ -217,13 +217,13 @@ export const GUIDE_STEPS: readonly Step[] = [
   {
     id: 'connect-channel',
     clip: 'connect-channel',
-    title: 'Connect the channel to the niche',
-    where: { label: 'Niches', to: '/niches' },
+    title: 'Connect the channel to the theme',
+    where: { label: 'Themes', to: '/themes' },
     body: (
       <>
         <ol className="list-decimal space-y-1 pl-5">
           <li>
-            Open the niche of step 6 and find <strong>Connect a channel</strong> in its Channels card.
+            Open the theme of step 6 and find <strong>Connect a channel</strong> in its Channels card.
           </li>
           <li>
             In <strong>Language</strong>, type the language of the videos, such as <code>pt-BR</code>, <code>en</code> or <code>es</code>.
@@ -232,7 +232,7 @@ export const GUIDE_STEPS: readonly Step[] = [
             Press <Ui>Connect channel</Ui> and sign in to Google with the account that owns the channel. Allow upload access.
           </li>
         </ol>
-        <p>A niche takes one channel per language, and a YouTube channel can be connected to one niche only.</p>
+        <p>A theme takes one channel per language, and a YouTube channel can be connected to one theme only.</p>
         <Notice tone="warn">While the Google app is in Testing mode, the authorization lasts 7 days. Home warns when a connection is about to end; reconnect the channel on its own page.</Notice>
       </>
     ),
@@ -242,7 +242,7 @@ export const GUIDE_STEPS: readonly Step[] = [
     id: 'first-video',
     clip: 'first-video',
     title: 'Get the first video',
-    where: { label: 'Niches', to: '/niches' },
+    where: { label: 'Themes', to: '/themes' },
     body: (
       <>
         <p>
@@ -250,20 +250,20 @@ export const GUIDE_STEPS: readonly Step[] = [
           <Link to="/settings?tab=automation" className="text-brand underline">
             Settings › Automation
           </Link>
-          ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of the niche (the ones Discovery found, or the ones you searched with <Ui>Find reference videos</Ui> on the page of a niche made by hand) and writes an original theme that uses the same angle, in the language of the channel. In{' '}
-          <Ui>Suggest</Ui> mode the theme waits on the channel page until you press <Ui>Make this video</Ui>.
+          ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of the theme (the ones Discovery found, or the ones you searched with <Ui>Find reference videos</Ui> on the page of a theme made by hand) and writes an original topic that uses the same angle, in the language of the channel. In{' '}
+          <Ui>Suggest</Ui> mode the topic waits on the channel page until you press <Ui>Make this video</Ui>.
         </p>
         <p>
-          Open the channel (Niches, then the niche, then the channel). Its page says when the next video comes, or why none does, and <Ui>Generate new video</Ui> makes one right away from the next outlier. Home lists what is waiting for you.{' '}
+          Open the channel (Themes, then the theme, then the channel). Its page says when the next video comes, or why none does, and <Ui>Generate new video</Ui> makes one right away from the next outlier. Home lists what is waiting for you.{' '}
           <Link to="/videos/new" className="text-brand underline">
-            Write a theme by hand
+            Write a topic by hand
           </Link>{' '}
-          stays for a theme you want to type yourself:
+          stays for a topic you want to type yourself:
         </p>
         <Terms
           items={[
             ['Channel', 'The channel that receives the video.'],
-            ['Theme', 'What the video is about, up to 200 characters.'],
+            ['Topic', 'What the video is about, up to 200 characters.'],
             ['How it should be', 'Optional, up to 1,000 characters: the angle, points to cover, things to avoid.'],
           ]}
         />
@@ -290,7 +290,7 @@ function Figure({ shot }: { shot: Shot }) {
 export function GuidePage() {
   return (
     <div>
-      <PageHeader title="Guide" description="From an empty panel to the first video: find a niche with proof, review its content, connect the YouTube channel and ask for a video." />
+      <PageHeader title="Guide" description="From an empty panel to the first video: find a theme with proof, review its content, connect the YouTube channel and ask for a video." />
       <Notice>Steps 1 to 8 need an admin. A moderator can ask for videos (step 9) once a channel is connected.</Notice>
 
       <nav aria-label="Guide steps" className="mt-6">

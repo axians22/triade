@@ -126,17 +126,17 @@ export function ChannelEbook({ channel, admin, onChanged, onUse }: { channel: Ch
 
   const remove = () => {
     const held = !summary?.approved && channel.product?.paymentUrl ? ' You did not approve it, so the payment link leaves the product: it stays off the public page until you save it again.' : ' The product stays as it is.';
-    if (window.confirm(`Delete the e-book of “${channel.title}”? Its text and files are gone.${held}`)) void act('delete', () => api('DELETE', `/channels/${channel.id}/ebook?startedAt=${encodeURIComponent(summary?.startedAt ?? '')}`));
+    if (window.confirm(`Delete the e-book of “${channel.name}”? Its text and files are gone.${held}`)) void act('delete', () => api('DELETE', `/channels/${channel.id}/ebook?startedAt=${encodeURIComponent(summary?.startedAt ?? '')}`));
   };
   const again = () => {
-    if (!summary || window.confirm(`Write a new e-book for “${channel.title}”? The current one is replaced and must be approved again.`)) setAsking(true);
+    if (!summary || window.confirm(`Write a new e-book for “${channel.name}”? The current one is replaced and must be approved again.`)) setAsking(true);
   };
   const files = book?.files ?? [];
   const draft = book?.productDraft ?? null;
 
   if (!summary && !admin) return null;
   return (
-    <section className="flex flex-col gap-3 rounded-md bg-sunken p-3" aria-label={`E-book of ${channel.title}`}>
+    <section className="flex flex-col gap-3 rounded-md bg-sunken p-3" aria-label={`E-book of ${channel.name}`}>
       <div className="flex flex-wrap items-center gap-2">
         <h5 className="text-sm font-semibold">E-book</h5>
         {status === 'WRITING' && <Badge tone="info">Writing</Badge>}

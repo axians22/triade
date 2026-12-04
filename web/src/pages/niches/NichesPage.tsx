@@ -26,7 +26,7 @@ function NewNicheForm({ onCancel }: { onCancel: () => void }) {
     setBusy(true);
     try {
       const niche = await api<Niche>('POST', '/niches', { name: name.trim(), ...(slug.trim() ? { slug: slug.trim() } : {}) });
-      navigate(`/niches/${niche.id}`);
+      navigate(`/themes/${niche.id}`);
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(errorMessage(err));
@@ -36,14 +36,14 @@ function NewNicheForm({ onCancel }: { onCancel: () => void }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">New niche by hand</h2>
-      <p className="mt-1 text-sm text-muted">A niche made here starts without reference videos, so its channels get no automatic videos yet. Open the niche and use Find reference videos, or let Discovery create the niche with them.</p>
+      <h2 className="text-lg font-semibold">New theme by hand</h2>
+      <p className="mt-1 text-sm text-muted">A theme made here starts without reference videos, so its channels get no automatic videos yet. Open the theme and use Find reference videos, or let Discovery create the theme with them.</p>
       <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
         <TextField label="Name" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
         <TextField label="Slug" name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} error={errors.slug} hint="Optional: made from the name." maxLength={60} />
         <div className="flex gap-2 sm:pt-6">
           <Button type="submit" variant="primary" busy={busy}>
-            Create niche
+            Create theme
           </Button>
           <Button variant="ghost" onClick={onCancel}>
             Cancel
@@ -91,27 +91,27 @@ export function NichesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Niches"
-        description="Your niches and the channels of each one. Open a channel to see and generate its videos."
+        title="Themes"
+        description="Your themes and the channels of each one. Open a channel to see and generate its videos."
         actions={
           <>
             {user.isAdmin && (
               <Button aria-expanded={creating} onClick={() => setCreating((c) => !c)}>
-                New niche by hand
+                New theme by hand
               </Button>
             )}
             <Link to="/discovery" className={buttonClass('primary')}>
-              New niche (Discovery)
+              New theme (Discovery)
             </Link>
           </>
         }
       />
       {user.isAdmin && creating && <NewNicheForm onCancel={() => setCreating(false)} />}
       {error && <Notice tone="danger">{error}</Notice>}
-      {!niches && !error && <Spinner label="Loading niches…" />}
+      {!niches && !error && <Spinner label="Loading themes…" />}
       {niches?.length === 0 && (
         <Card>
-          <p className="text-sm text-muted">No niches yet. Discovery finds one with proof that it works.</p>
+          <p className="text-sm text-muted">No themes yet. Discovery finds one with proof that it works.</p>
         </Card>
       )}
       {countries.length > 0 && (
@@ -133,7 +133,7 @@ export function NichesPage() {
           <Card key={n.id}>
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="min-w-0 flex-1 text-lg font-semibold">
-                <Link to={`/niches/${n.id}`} className="text-brand underline-offset-2 hover:underline">
+                <Link to={`/themes/${n.id}`} className="text-brand underline-offset-2 hover:underline">
                   {n.name}
                 </Link>
               </h2>
@@ -147,7 +147,7 @@ export function NichesPage() {
               {n.northVersion ? <Badge tone="ok">Content v{n.northVersion}</Badge> : <Badge tone="warn">No content yet</Badge>}
             </div>
             {mine.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">No channel yet: open the niche to connect one.</p>
+              <p className="mt-2 text-sm text-muted">No channel yet: open the theme to connect one.</p>
             ) : (
               <ul className="mt-1">
                 {mine.map((c) => (
