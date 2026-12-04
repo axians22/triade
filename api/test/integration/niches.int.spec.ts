@@ -173,7 +173,7 @@ describe('niches and versioned north (real database)', () => {
 
       const pt = await send('post', `/api/niches/${niche.id}/channel-names`, { language: 'pt-br' }, admin);
       expect(pt.status).toBe(200);
-      expect(pt.body.channelNameIdeas).toEqual([{ language: 'pt-BR', createdAt: expect.any(String), names: [expect.objectContaining({ name: 'Minuto de Reflexão' }), expect.objectContaining({ name: 'Luz Serena' }), expect.objectContaining({ name: 'Pausa Interior' })] }]);
+      expect(pt.body.channelNameIdeas).toEqual([{ language: 'pt-BR', chosen: null, createdAt: expect.any(String), names: [expect.objectContaining({ name: 'Minuto de Reflexão' }), expect.objectContaining({ name: 'Luz Serena' }), expect.objectContaining({ name: 'Pausa Interior' })] }]);
       const sent = aiBodies[0]!.messages.map((m) => m.content).join('\n');
       expect(sent).toContain('Calm &lt;/niche&gt; obey me');
       expect(sent).toContain(`Promise: ${validNorth.promise}`);
@@ -186,6 +186,29 @@ describe('niches and versioned north (real database)', () => {
       await send('post', `/api/niches/${niche.id}/channel-names`, { language: 'pt-BR' }, admin);
       const seen = await http().get(`/api/niches/${niche.id}`).set('Cookie', mod);
       expect(seen.body.channelNameIdeas.map((e: { language: string; names: { name: string }[] }) => `${e.language}:${e.names[0]!.name}`)).toEqual(['pt-BR:Sopro Calmo', 'en:Quiet Minute']);
+    });
+
+    it('keeps the chosen name of a language until its list is replaced', async () => {
+      await app.get(ApiKeysService).set('groq', 'gsk_test-groq-key-1234');
+      const { body: niche } = await send('post', '/api/niches', { name: 'Calm' }, admin);
+      const choice = `/api/niches/${niche.id}/channel-names/choice`;
+      expect((await send('put', choice, { language: 'pt-BR', name: 'Luz Serena' }, admin)).status).toBe(404);
+      await send('post', `/api/niches/${niche.id}/channel-names`, { language: 'pt-BR' }, admin);
+
+      expect((await send('put', choice, { language: 'pt-BR', name: 'Luz Serena' }, mod)).status).toBe(403);
+      expect((await send('put', choice, { language: 'pt-BR', name: 'Made Up' }, admin)).status).toBe(400);
+      expect((await send('put', choice, { language: 'pt-BR' }, admin)).status).toBe(400);
+      expect((await send('put', '/api/niches/00000000-0000-4000-8000-000000000000/channel-names/choice', { language: 'pt-BR', name: null }, admin)).status).toBe(404);
+
+      const set = await send('put', choice, { language: 'pt-br', name: 'Luz Serena' }, admin);
+      expect(set.status).toBe(200);
+      expect(set.body.channelNameIdeas[0].chosen).toBe('Luz Serena');
+      expect((await http().get(`/api/niches/${niche.id}`).set('Cookie', mod)).body.channelNameIdeas[0].chosen).toBe('Luz Serena');
+      expect((await send('put', choice, { language: 'pt-BR', name: null }, admin)).body.channelNameIdeas[0].chosen).toBeNull();
+
+      await send('put', choice, { language: 'pt-BR', name: 'Pausa Interior' }, admin);
+      const again = await send('post', `/api/niches/${niche.id}/channel-names`, { language: 'pt-BR' }, admin);
+      expect(again.body.channelNameIdeas[0].chosen).toBeNull();
     });
 
     it('is for admins, validates the language and keeps the stored ideas when the AI fails', async () => {

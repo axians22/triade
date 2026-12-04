@@ -36,6 +36,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | F2.11 | Vídeos de referência em nicho feito à mão | ✅ 02/12: cartão **Reference videos** na página do nicho; uma busca do Discovery com um termo e um idioma, salva já ligada ao nicho ([ADR 0022](adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)). Conferido de verdade no nicho "Riqueza sem sorte": 10 vídeos, 166 unidades de cota |
 | F2.12 | E-book escrito pela IA, em PDF | ✅ 02/12: roteiro, um capítulo por chamada e presentes; PDF por escritor próprio; produto fora do ar até a aprovação ([ADR 0023](adr/0023-ebook-escrito-pela-ia.md)). Primeiro livro real: 12 páginas e 2 presentes. Revisão por agentes: 20 apontamentos (3 altos), todos tratados. Pagamento e entrega ficam para a próxima etapa. Depois, `/seguranca`, `/revisar` ([revisao-2026-12-02](revisao-2026-12-02.md)) e `/entregar`: suíte verde com api 412 unit + 190 integração, web 137 |
 | F2.13 | BPMN da aplicação | ✅ 03/12: quatro diagramas BPMN 2.0 (visão geral, nicho e canal, produção de vídeo, e-book e venda) desenhados do código e conferidos por segundo leitor, em [bpmn-2026-12-03](bpmn-2026-12-03/README.md), com oito pontos em aberto que o desenho revelou |
+| F2.14 | Escolher o nome do canal num select | ✅ 04/12: cartão **Channel name ideas** com um select por idioma; a escolha fica salva no nicho e aparece em **Connect a channel** ([plano](plano-2026-12-04-escolher-nome-do-canal.md), ADR 0016) |
 
 ## Decisões já tomadas antes do /criar
 

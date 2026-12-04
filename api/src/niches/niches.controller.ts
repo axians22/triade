@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
 import { languageSchema } from '../channels/channels.domain.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { CHANNEL_NAME_MAX } from './channel-names.js';
 import { nicheNameSchema, northSchema, type NorthInput, slugSchema } from './niches.domain.js';
 import { NichesService } from './niches.service.js';
 
@@ -14,6 +15,7 @@ const patchBody = z
   .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional() })
   .refine((b) => b.name !== undefined || b.slug !== undefined, 'give a name or a slug');
 const channelNamesBody = z.strictObject({ language: languageSchema });
+const channelNameChoiceBody = z.strictObject({ language: languageSchema, name: z.string().min(1).max(CHANNEL_NAME_MAX).nullable() });
 
 /** Niches and their north: staff read, admins write (docs/08-aplicacao.md section 3). */
 @StaffOnly()
@@ -67,6 +69,13 @@ export class NichesController {
   @HttpCode(200)
   suggestChannelNames(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Body(new ZodValidationPipe(channelNamesBody)) body: z.output<typeof channelNamesBody>) {
     return this.niches.suggestChannelNames(actor.id, id, body.language);
+  }
+
+  /** Picks which of the ideas of a language names its channel. */
+  @AdminOnly()
+  @Put(':id/channel-names/choice')
+  chooseChannelName(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(channelNameChoiceBody)) body: z.output<typeof channelNameChoiceBody>) {
+    return this.niches.chooseChannelName(id, body.language, body.name);
   }
 
   @AdminOnly()

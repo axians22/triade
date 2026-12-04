@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
 import { channel, NICHE_ID, north } from '../../test/fixtures.ts';
@@ -30,6 +30,9 @@ const names = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.te
 
 /** The card of one niche on the list. */
 const card = (name: string) => within(screen.getByRole('heading', { name }).closest('section')!);
+
+const nameEntry = (chosen: string | null) => ({ language: 'pt-BR', createdAt: '2026-12-01T12:00:00.000Z', chosen, names: [{ name: 'Minuto de Reflexão', why: 'Names the promise.' }, { name: 'Luz Serena', why: 'Names the mood.' }] });
+const chosenNiche = (chosen: string | null) => ({ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [nameEntry(chosen)] });
 
 describe('Niches pages', () => {
   it('lists niches with their north version and creates a niche', async () => {
@@ -197,10 +200,63 @@ describe('Niches pages', () => {
     await userEvent.type(screen.getByLabelText('Language of the channel'), 'pt-BR');
     await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
     const list = within(await screen.findByRole('region', { name: 'Names in pt-BR' }));
-    expect(list.getByText('Minuto de Reflexão')).toBeInTheDocument();
-    expect(list.getByText('@MinutodeReflexao')).toBeInTheDocument();
-    expect(list.getByText('Names the mood.')).toBeInTheDocument();
+    expect(list.getByRole('option', { name: 'Minuto de Reflexão' })).toBeInTheDocument();
+    expect(list.getByRole('option', { name: 'Luz Serena' })).toBeInTheDocument();
+    expect(list.queryByText('Names the mood.')).not.toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: `/niches/${NICHE_ID}/channel-names`, body: { language: 'pt-BR' } });
+  });
+
+  it('saves the name chosen in the select and shows it next to Connect a channel', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: chosenNiche(null) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'GET /channels': { body: [] },
+      'PUT /niches/:id/channel-names/choice': { body: chosenNiche('Minuto de Reflexão') },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const select = await screen.findByLabelText('Channel name (pt-BR)');
+    expect(screen.queryByRole('list', { name: 'Chosen channel names' })).not.toBeInTheDocument();
+    await userEvent.selectOptions(select, 'Minuto de Reflexão');
+    const chosen = within(await screen.findByRole('list', { name: 'Chosen channel names' }));
+    expect(chosen.getByText('Minuto de Reflexão')).toBeInTheDocument();
+    expect(chosen.getByText('@MinutodeReflexao')).toBeInTheDocument();
+    expect(select).toHaveValue('Minuto de Reflexão');
+    expect(within(screen.getByRole('region', { name: 'Names in pt-BR' })).getByText('Names the promise.')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: `/niches/${NICHE_ID}/channel-names/choice`, body: { language: 'pt-BR', name: 'Minuto de Reflexão' } });
+  });
+
+  it('stays usable while saving and sends quick changes in order', async () => {
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: chosenNiche(null) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'GET /channels': { body: [] },
+      'PUT /niches/:id/channel-names/choice': { body: chosenNiche('Luz Serena') },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const select = await screen.findByLabelText('Channel name (pt-BR)');
+    fireEvent.change(select, { target: { value: 'Minuto de Reflexão' } });
+    expect(select).toBeEnabled();
+    fireEvent.change(select, { target: { value: 'Luz Serena' } });
+    await waitFor(() => expect(select).toHaveAttribute('aria-busy', 'false'));
+    expect(calls.filter((c) => c.method === 'PUT').map((c) => (c.body as { name: string }).name)).toEqual(['Minuto de Reflexão', 'Luz Serena']);
+    expect(select).toHaveValue('Luz Serena');
+  });
+
+  it('keeps the stored choice when saving fails', async () => {
+    mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [{ language: 'en', createdAt: '2026-12-01T12:00:00.000Z', chosen: null, names: [{ name: 'Quiet Minute', why: 'Short and calm.' }] }] } },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'GET /channels': { body: [] },
+      'PUT /niches/:id/channel-names/choice': { status: 400, body: { error: 'validation_failed' } },
+    });
+    renderApp(`/niches/${NICHE_ID}`);
+    const select = await screen.findByLabelText('Channel name (en)');
+    await userEvent.selectOptions(select, 'Quiet Minute');
+    expect(await screen.findByText(/no longer in this list/)).toBeInTheDocument();
+    expect(select).toHaveValue('');
   });
 
   it('shows the ideas to a moderator without the form', async () => {
@@ -212,6 +268,7 @@ describe('Niches pages', () => {
     renderApp(`/niches/${NICHE_ID}`);
     expect(await screen.findByText('Quiet Minute')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Suggest names' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Channel name (en)')).not.toBeInTheDocument();
   });
 });
 

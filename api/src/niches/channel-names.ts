@@ -33,9 +33,13 @@ export interface ChannelNameIdeas {
   language: string;
   names: ChannelNameIdea[];
   createdAt: string;
+  /** The idea picked to name the channel of this language: one of `names`, or null. */
+  chosen: string | null;
 }
 
-const storedSchema = z.array(z.object({ language: z.string().min(2).max(12), names: z.array(nameIdea).max(CHANNEL_NAMES_MAX), createdAt: z.string() }));
+const storedSchema = z.array(
+  z.object({ language: z.string().min(2).max(12), names: z.array(nameIdea).max(CHANNEL_NAMES_MAX), createdAt: z.string(), chosen: z.string().nullable().catch(null).default(null) }),
+);
 
 /** Names that differ only in case, accents or spacing count as one; the first stays. */
 export function dedupeNames(names: readonly ChannelNameIdea[]): ChannelNameIdea[] {
@@ -60,12 +64,18 @@ export function handleOf(name: string): string {
 /** Reads the JSON column defensively: anything that no longer matches is dropped. */
 export function parseChannelNameIdeas(value: unknown): ChannelNameIdeas[] {
   const res = storedSchema.safeParse(value);
-  return res.success ? res.data : [];
+  if (!res.success) return [];
+  return res.data.map((e) => ({ ...e, chosen: e.names.some((n) => n.name === e.chosen) ? e.chosen : null }));
 }
 
 /** The stored list with this language's entry replaced (or added first); the oldest entries leave past the limit. */
 export function withChannelNameIdeas(stored: readonly ChannelNameIdeas[], entry: ChannelNameIdeas): ChannelNameIdeas[] {
   return [entry, ...stored.filter((e) => e.language !== entry.language)].slice(0, CHANNEL_NAME_LANGUAGES_MAX);
+}
+
+/** The stored list with this language's choice set (null clears it), in the same order. */
+export function withChosenName(stored: readonly ChannelNameIdeas[], language: string, name: string | null): ChannelNameIdeas[] {
+  return stored.map((e) => (e.language === language ? { ...e, chosen: name } : e));
 }
 
 /** Fixed instructions: no niche text here. */

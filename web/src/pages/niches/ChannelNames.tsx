@@ -1,6 +1,6 @@
-import { type FormEvent, useState } from 'react';
-import { Badge, Button, Card, formatDateTime, Notice, TextField } from '../../components/ui.tsx';
-import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { type FormEvent, useRef, useState } from 'react';
+import { Badge, Button, Card, formatDateTime, Notice, SelectField, TextField } from '../../components/ui.tsx';
+import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { ChannelNameIdeas, Niche } from '../../lib/types.ts';
 
 /** Common YouTube audience languages, suggested in the language field (any BCP-47 tag is accepted). */
@@ -16,19 +16,90 @@ export function handleOf(name: string): string {
     .slice(0, 30);
 }
 
+function EntryHeader({ entry }: { entry: ChannelNameIdeas }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge tone="info">{entry.language}</Badge>
+      <span className="text-xs text-muted">suggested {formatDateTime(entry.createdAt)}</span>
+    </div>
+  );
+}
+
+function Handle({ name }: { name: string }) {
+  return <p className="break-all font-mono text-xs text-muted">@{handleOf(name)}</p>;
+}
+
+/** The ideas of one language as a select; picking one saves it on the niche. */
+function Choice({ nicheId, entry, onChanged }: { nicheId: string; entry: ChannelNameIdeas; onChanged: (n: Niche) => void }) {
+  // The latest value being saved, shown until its request ends; on failure the stored choice comes back.
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // The select stays enabled (arrow keys change it at every step on some systems, and disabling it would drop the
+  // focus), so saves queue up: they reach the server in the order they were picked.
+  const queue = useRef(Promise.resolve());
+  const turns = useRef(0);
+  const value = pending ?? entry.chosen ?? '';
+  const picked = entry.names.find((n) => n.name === value);
+
+  const save = async (name: string, turn: number) => {
+    try {
+      onChanged(await api<Niche>('PUT', `/niches/${nicheId}/channel-names/choice`, { language: entry.language, name: name || null }));
+    } catch (err) {
+      // The only invalid value a select can send is a name of a list replaced meanwhile (another tab).
+      if (turn === turns.current) setError(err instanceof ApiError && err.code === 'validation_failed' ? 'That name is no longer in this list. Reload the page.' : errorMessage(err));
+    } finally {
+      if (turn === turns.current) setPending(null);
+    }
+  };
+
+  const choose = (name: string) => {
+    const turn = ++turns.current;
+    setPending(name);
+    setError(null);
+    queue.current = queue.current.then(() => save(name, turn));
+  };
+
+  return (
+    <section aria-label={`Names in ${entry.language}`}>
+      <EntryHeader entry={entry} />
+      <div className="mt-2 max-w-sm">
+        <SelectField label={`Channel name (${entry.language})`} name={`channel-name-${entry.language}`} value={value} aria-busy={pending !== null} onChange={(e) => choose(e.target.value)}>
+          <option value="">Choose a name…</option>
+          {entry.names.map((n) => (
+            <option key={n.name} value={n.name}>
+              {n.name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      {picked && (
+        <div className="mt-2">
+          <Handle name={picked.name} />
+          <p className="text-sm text-muted">{picked.why}</p>
+        </div>
+      )}
+      {error && (
+        <div className="mt-2">
+          <Notice tone="danger">{error}</Notice>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The ideas of one language as a read-only list, for who cannot choose. */
 function Ideas({ entry }: { entry: ChannelNameIdeas }) {
   return (
     <section aria-label={`Names in ${entry.language}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="info">{entry.language}</Badge>
-        <span className="text-xs text-muted">suggested {formatDateTime(entry.createdAt)}</span>
-      </div>
+      <EntryHeader entry={entry} />
       <ul className="mt-2">
         {entry.names.map((n) => (
           <li key={n.name} className="grid gap-x-4 gap-y-0.5 border-b border-line py-2 last:border-b-0 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
             <div className="min-w-0">
-              <p className="break-words font-medium">{n.name}</p>
-              <p className="break-all font-mono text-xs text-muted">@{handleOf(n.name)}</p>
+              <p className="break-words font-medium">
+                {n.name} {n.name === entry.chosen && <Badge tone="ok">Chosen</Badge>}
+              </p>
+              <Handle name={n.name} />
             </div>
             <p className="text-sm text-muted">{n.why}</p>
           </li>
@@ -38,7 +109,7 @@ function Ideas({ entry }: { entry: ChannelNameIdeas }) {
   );
 }
 
-/** AI ideas for the name of a channel of this niche, one list per language. Admins ask for them; staff read them. */
+/** AI ideas for the name of a channel of this niche, one list per language. Admins ask for them and choose one; staff read them. */
 export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; canEdit: boolean; onChanged: (n: Niche) => void }) {
   const ideas = niche.channelNameIdeas ?? [];
   const [language, setLanguage] = useState('');
@@ -98,12 +169,12 @@ export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; 
         <p className="mt-4 text-sm text-muted">{canEdit ? 'No ideas yet. Choose a language and press Suggest names.' : 'No ideas yet. An admin can ask for them.'}</p>
       ) : (
         <div className="mt-5 flex flex-col gap-6">
-          {ideas.map((entry) => (
-            <Ideas key={entry.language} entry={entry} />
-          ))}
+          {ideas.map((entry) =>
+            canEdit ? <Choice key={`${entry.language} ${entry.createdAt}`} nicheId={niche.id} entry={entry} onChanged={onChanged} /> : <Ideas key={entry.language} entry={entry} />,
+          )}
         </div>
       )}
-      {canEdit && ideas.length > 0 && <p className="mt-4 text-xs text-muted">Asking again for a language replaces its list.</p>}
+      {canEdit && ideas.length > 0 && <p className="mt-4 text-xs text-muted">Asking again for a language replaces its list and clears the name chosen in it.</p>}
     </Card>
   );
 }

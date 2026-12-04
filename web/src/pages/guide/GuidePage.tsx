@@ -201,7 +201,7 @@ export const GUIDE_STEPS: readonly Step[] = [
         <p>The panel does not create the channel; it connects to one that already exists.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Need a name? Open the niche, go to <strong>Channel name ideas</strong>, type the language of the channel and press <Ui>Suggest names</Ui>. Check on YouTube that the name and the handle are free.
+            Need a name? Open the niche, go to <strong>Channel name ideas</strong>, type the language of the channel and press <Ui>Suggest names</Ui>. Pick one in the <Ui>Channel name</Ui> list: it stays saved and shows next to <Ui>Connect a channel</Ui>. Check on YouTube that the name and the handle are free.
           </li>
           <li>
             Create the channel as a <strong>Brand Account</strong>, or in a Google account used only for it.

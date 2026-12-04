@@ -17,6 +17,9 @@ Opção 1.
 - **Guarda:** coluna `niches.channel_name_ideas` (JSONB, `[]` por padrão): uma entrada por idioma `{ language, names: [{ name, why }], createdAt }`, a mais nova primeiro, até 10 idiomas. Pedir de novo para um idioma troca a lista dele. A gravação trava a linha do nicho para dois pedidos simultâneos não se apagarem.
 - **Sem verificação no YouTube:** a opção 3 custaria 100 unidades de cota por nome e não garante que o handle esteja livre. O cartão avisa para conferir no YouTube antes de usar.
 
+## Adendo (04/12/2026): escolha do nome
+O dono pediu que o nome do canal seja um select. O admin escolhe uma das ideias de cada idioma num select; a escolha fica na própria entrada do JSON (`chosen`, nome da lista ou `null`, sem migração) e é gravada por `PUT /api/niches/:id/channel-names/choice` com `{ language, name }` (admin; 404 sem lista do idioma, 400 para nome fora da lista; mesma trava da sugestão). O nome escolhido, com o handle, aparece em **Connect a channel** enquanto o idioma não tem canal ativo. Pedir nomes de novo limpa a escolha. Staff continua vendo a lista, com o escolhido marcado. A escolha não cria nem renomeia canal: o título continua vindo do YouTube.
+
 ## Consequências (o que fica mais fácil, o que fica mais difícil)
 Fica mais fácil: sair do nicho com opções de nome coerentes com o norte, em cada idioma. Fica mais difícil: nada garante que o nome esteja livre nem que não lembre uma marca; a checagem continua manual. As listas antigas não têm histórico: pedir de novo apaga a anterior daquele idioma.
 

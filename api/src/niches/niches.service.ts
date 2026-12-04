@@ -4,7 +4,7 @@ import { outliersLeft } from '../automation/ideas.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas } from './channel-names.js';
+import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas, withChosenName } from './channel-names.js';
 import { nextNorthVersion, type NorthInput, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
 
 export interface NorthView extends Omit<NorthInput, 'variations'> {
@@ -162,7 +162,7 @@ export class NichesService {
     });
     const names = pickChannelNames(res.output.names);
     if (!names) throw new AppException(ErrorCode.AI_BAD_OUTPUT, 'The AI answered something unusable.', HttpStatus.BAD_GATEWAY);
-    const entry: ChannelNameIdeas = { language, names, createdAt: new Date().toISOString() };
+    const entry: ChannelNameIdeas = { language, names, createdAt: new Date().toISOString(), chosen: null };
     await this.prisma.$transaction(async (tx) => {
       // Locks the niche row so two requests at once do not drop each other's language.
       const locked = await tx.$queryRaw<{ channel_name_ideas: unknown }[]>`SELECT channel_name_ideas FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
@@ -171,6 +171,23 @@ export class NichesService {
       await tx.niche.update({ where: { id }, data: { channelNameIdeas: ideas as unknown as Prisma.InputJsonValue } });
     });
     this.logger.log(`Channel names (${language}) of niche ${id} suggested via ${res.provider} for ${actorId}`);
+    return this.get(id);
+  }
+
+  /** Keeps which idea names the channel of a language; only a name of that language's list, or null to clear it. */
+  async chooseChannelName(id: string, language: string, name: string | null): Promise<NicheView> {
+    await this.prisma.$transaction(async (tx) => {
+      // Same lock as suggestChannelNames: the list cannot be replaced between the check and the write.
+      const locked = await tx.$queryRaw<{ channel_name_ideas: unknown }[]>`SELECT channel_name_ideas FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
+      if (locked.length === 0) throw nicheNotFound();
+      const stored = parseChannelNameIdeas(locked[0]!.channel_name_ideas);
+      const entry = stored.find((e) => e.language === language);
+      if (!entry) throw AppException.notFound('There are no name ideas for this language');
+      if (name !== null && !entry.names.some((n) => n.name === name)) {
+        throw new AppException(ErrorCode.VALIDATION_FAILED, 'That name is not in the list of this language any more. Reload the page.', HttpStatus.BAD_REQUEST);
+      }
+      await tx.niche.update({ where: { id }, data: { channelNameIdeas: withChosenName(stored, language, name) as unknown as Prisma.InputJsonValue } });
+    });
     return this.get(id);
   }
 

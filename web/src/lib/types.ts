@@ -228,6 +228,8 @@ export interface ChannelNameIdeas {
   language: string;
   names: { name: string; why: string }[];
   createdAt: string;
+  /** The idea picked to name the channel of this language. */
+  chosen: string | null;
 }
 
 /** The reference (outlier) videos the automatic videos of a niche are modelled on. */
