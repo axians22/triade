@@ -95,7 +95,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     expect(connect.status).toBe(200);
     const state = new URL(connect.body.url).searchParams.get('state')!;
     const back = await api().get('/api/channels/oauth/callback').query({ code: 'code-1', state }).set('Cookie', admin);
-    expect(back.headers.location).toMatch(/\/channels\?result=connected$/);
+    expect(back.headers.location).toMatch(/\/channels\/[\w-]+\/settings\?result=connected$/);
     server.resetHandlers();
     const channels = await get('/api/channels', mod);
     expect(channels.body).toHaveLength(1);

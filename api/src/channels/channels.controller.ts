@@ -9,6 +9,7 @@ import { AppConfig } from '../config/app-config.service.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { publicSlugSchema } from '../blog/blog.domain.js';
 import { channelVoiceSchema, identitySchema } from './channel-identity.js';
+import { offersSchema } from './channel-offers.js';
 import { productSchema } from './channel-product.js';
 import { channelNameSchema, languageSchema } from './channels.domain.js';
 import { ChannelsService } from './channels.service.js';
@@ -16,8 +17,9 @@ import { ChannelsService } from './channels.service.js';
 const idParam = new ZodValidationPipe(z.uuid());
 const connectBody = z.strictObject({ nicheId: z.uuid(), language: languageSchema });
 const patchBody = z
-  .strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable().optional(), voiceName: channelVoiceSchema.nullable().optional(), publicSlug: publicSlugSchema.nullable().optional(), displayName: channelNameSchema.nullable().optional(), pageName: channelNameSchema.nullable().optional() })
-  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send dailyUploadCap, voiceName, publicSlug, displayName or pageName');
+  .strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable().optional(), voiceName: channelVoiceSchema.nullable().optional(), publicSlug: publicSlugSchema.nullable().optional(), pageName: channelNameSchema.nullable().optional() })
+  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send dailyUploadCap, voiceName, publicSlug or pageName');
+const offersBody = z.strictObject({ offers: offersSchema });
 const identityBody = z.strictObject(identitySchema.shape);
 // Anything Google sends back; every value is checked before use (the state by its HMAC).
 const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z.string().max(2048).optional(), error: z.string().max(200).optional() });
@@ -99,6 +101,13 @@ export class ChannelsController {
   @Put(':id/product')
   saveProduct(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(productSchema)) body: z.output<typeof productSchema>) {
     return this.channels.saveProduct(id, body);
+  }
+
+  /** The cards the page shows besides the product (ADR 0025); the whole list is replaced. */
+  @AdminOnly()
+  @Put(':id/offers')
+  saveOffers(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(offersBody)) body: z.output<typeof offersBody>) {
+    return this.channels.saveOffers(id, body.offers);
   }
 
   @AdminOnly()

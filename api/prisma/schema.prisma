@@ -175,12 +175,27 @@ model Niche {
   /// AI ideas for the name of a channel of this niche: [{ language, names: [{ name, why }], createdAt }], one entry
   /// per language (ADR 0016). Read through parseChannelNameIdeas.
   channelNameIdeas Json @default("[]") @map("channel_name_ideas")
+  /// The broad subject the channel is grouped under (ADR 0025); null while it has none.
+  themeId String? @map("theme_id") @db.Uuid
 
+  theme      Theme?           @relation(fields: [themeId], references: [id], onDelete: SetNull)
   norths     NicheNorth[]
   channels   YoutubeChannel[]
   candidates NicheCandidate[]
 
+  @@index([themeId])
   @@map("niches")
+}
+
+/// A broad subject that groups channels. Names are unique whatever the case (index in the migration).
+model Theme {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  niches Niche[]
+
+  @@map("themes")
 }
 
 /// One version of a niche's north (docs/08-aplicacao.md section 5.1). Rows are never edited: each edit adds the
@@ -229,9 +244,8 @@ model YoutubeChannel {
   id                String            @id @db.Uuid
   youtubeChannelId  String            @unique @map("youtube_channel_id") @db.VarChar(64)
   title             String            @db.VarChar(200)
-  /// The channel's name in the panel; null uses the YouTube title.
-  displayName String? @map("display_name") @db.VarChar(100)
   /// The name of the channel's public page; null uses the YouTube title.
+  offers   Json    @default("[]")
   pageName    String? @map("page_name") @db.VarChar(100)
   nicheId           String            @map("niche_id") @db.Uuid
   /// BCP-47 tag (en, pt, pt-BR): the scripts are written in this language.

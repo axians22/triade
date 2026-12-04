@@ -3,9 +3,11 @@ import { AiService } from '../ai/ai.service.js';
 import { outliersLeft } from '../automation/ideas.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
+import { draftNorthSchema, draftToNorth } from '../discovery/discovery-draft.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas, withChosenName } from './channel-names.js';
-import { nextNorthVersion, type NorthInput, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
+import { contentDraftInput, contentDraftInstructions, nextNorthVersion, type NorthInput, northSchema, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
 
 export interface NorthView extends Omit<NorthInput, 'variations'> {
   id: string;
@@ -29,6 +31,8 @@ export interface NicheView {
   name: string;
   slug: string;
   createdAt: string;
+  themeId: string | null;
+  themeName: string | null;
   /** The current (latest) north, or null while none was written. */
   north: NorthView | null;
   /** AI ideas for a channel name, one entry per language, newest first. */
@@ -41,6 +45,7 @@ export interface NicheSummary {
   name: string;
   slug: string;
   createdAt: string;
+  themeId: string | null;
   /** The current north version, or null. */
   northVersion: number | null;
   /**
@@ -51,6 +56,7 @@ export interface NicheSummary {
   languages: string[];
 }
 
+const THEME = { select: { id: true, name: true } } as const;
 const latestNorth = { orderBy: { version: 'desc' }, take: 1 } as const;
 
 /** Niches and their versioned north. A north row is never edited: each edit adds the next version. */
@@ -61,6 +67,7 @@ export class NichesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(): Promise<NicheSummary[]> {
@@ -73,13 +80,14 @@ export class NichesService {
       name: n.name,
       slug: n.slug,
       createdAt: n.createdAt.toISOString(),
+      themeId: n.themeId,
       northVersion: n.norths[0]?.version ?? null,
       languages: [...new Set((n.channels.length > 0 ? n.channels : n.candidates).map((r) => r.language))].toSorted(),
     }));
   }
 
   async get(id: string): Promise<NicheView> {
-    const row = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth } });
+    const row = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth, theme: THEME } });
     if (!row) throw nicheNotFound();
     return toNicheView(row, row.norths[0] ?? null, await this.references(id));
   }
@@ -114,13 +122,14 @@ export class NichesService {
     return this.prisma.nicheNorth.findFirst({ where: { nicheId }, orderBy: { version: 'desc' } });
   }
 
-  async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput }): Promise<NicheView> {
+  async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput; themeId?: string | null }): Promise<NicheView> {
     const slug = input.slug ?? slugify(input.name);
     if (!slug) throw AppException.validation([{ path: 'slug', message: 'Give a slug: the name has no letters or digits to build one from' }]);
+    if (input.themeId) await this.ensureTheme(input.themeId);
     const niche = await this.uniqueSlug(() =>
       this.prisma.niche.create({
-        data: { name: input.name, slug, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1, createdById: actorId } } } : {}) },
-        include: { norths: latestNorth },
+        data: { name: input.name, slug, themeId: input.themeId ?? null, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1, createdById: actorId } } } : {}) },
+        include: { norths: latestNorth, theme: THEME },
       }),
     );
     this.logger.log(`Niche ${niche.id} created by ${actorId}`);
@@ -128,10 +137,23 @@ export class NichesService {
     return toNicheView(niche, niche.norths[0] ?? null, NO_REFERENCES);
   }
 
-  async rename(id: string, patch: { name?: string; slug?: string }): Promise<NicheView> {
+  async rename(id: string, patch: { name?: string; slug?: string; themeId?: string | null }): Promise<NicheView> {
     await this.ensureExists(id);
+    if (patch.themeId) await this.ensureTheme(patch.themeId);
     await this.uniqueSlug(() => this.prisma.niche.update({ where: { id }, data: patch }));
     return this.get(id);
+  }
+
+  /** The AI drafts a north from the channel's name and theme, for the admin to review and save. */
+  async contentDraft(id: string, language: string): Promise<NorthInput> {
+    const niche = await this.prisma.niche.findUnique({ where: { id }, select: { name: true, theme: THEME } });
+    if (!niche) throw nicheNotFound();
+    const res = await this.ai.generateJson(draftNorthSchema, { instructions: contentDraftInstructions(), input: contentDraftInput(niche.name, niche.theme?.name ?? null, language), name: 'content_draft', maxOutputTokens: 2500 });
+    const s = await this.settings.get();
+    const long = s.videoFormat === 'short' ? 'short' : 'long';
+    const draft = northSchema.safeParse(draftToNorth({ nicheName: niche.name, summary: niche.name, format: long, north: res.output }, { min: s.longMinMinutes, max: s.longMaxMinutes }));
+    if (!draft.success) throw new AppException(ErrorCode.AI_BAD_OUTPUT, 'The AI answered something unusable.', HttpStatus.BAD_GATEWAY);
+    return draft.data;
   }
 
   /** Writes a new version of the niche's north; the previous ones stay for the videos that used them. */
@@ -208,6 +230,10 @@ export class NichesService {
     if ((await this.prisma.niche.count({ where: { id } })) === 0) throw nicheNotFound();
   }
 
+  private async ensureTheme(id: string): Promise<void> {
+    if ((await this.prisma.theme.count({ where: { id } })) === 0) throw AppException.notFound('Theme not found');
+  }
+
   private async uniqueSlug<T>(write: () => Promise<T>): Promise<T> {
     try {
       return await write();
@@ -251,6 +277,6 @@ export function toNorthView(r: NicheNorth): NorthView {
   };
 }
 
-function toNicheView(n: Niche, north: NicheNorth | null, references: NicheReferences): NicheView {
-  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null, channelNameIdeas: parseChannelNameIdeas(n.channelNameIdeas), references };
+function toNicheView(n: Niche & { theme: { id: string; name: string } | null }, north: NicheNorth | null, references: NicheReferences): NicheView {
+  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), themeId: n.theme?.id ?? null, themeName: n.theme?.name ?? null, north: north ? toNorthView(north) : null, channelNameIdeas: parseChannelNameIdeas(n.channelNameIdeas), references };
 }

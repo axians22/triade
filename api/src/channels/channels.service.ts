@@ -9,10 +9,10 @@ import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type ChannelProduct, parseProduct, type ProductInput, productMissing, type ProductRequirement } from './channel-product.js';
 import { type ChannelIdentity, identityInput, identityInstructions, identitySchema, type IdentityInput, parseIdentity } from './channel-identity.js';
-import { channelName, type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
+import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
-import { parseChannelNameIdeas } from '../niches/channel-names.js';
+import { identifiedSeller, type Offer, parseOffers } from './channel-offers.js';
 
 export interface EbookSummary {
   /** Names the book: a new one has a new start. */
@@ -28,18 +28,22 @@ export interface EbookSummary {
 const EBOOK = { select: { startedAt: true, status: true, error: true, done: true, total: true, pages: true, approvedAt: true } } as const;
 type EbookRow = { startedAt: Date; status: string; error: string | null; done: number; total: number; pages: number | null; approvedAt: Date | null } | null;
 
+const NICHE = { select: { name: true, theme: { select: { id: true, name: true } } } } as const;
+type ChannelNiche = { name: string; theme: { id: string; name: string } | null };
+
 export interface ChannelView {
   id: string;
   youtubeChannelId: string;
   /** The title of the channel on YouTube. */
   title: string;
-  /** What the panel calls the channel: `displayName`, else `title`. */
+  /** What the panel calls the channel: the niche's name. */
   name: string;
-  displayName: string | null;
   /** The name of the public page; null uses `title`. */
   pageName: string | null;
   nicheId: string;
   nicheName: string;
+  themeId: string | null;
+  themeName: string | null;
   language: string;
   connectedAt: string;
   expiresAt: string;
@@ -52,6 +56,10 @@ export interface ChannelView {
   voiceName: string | null;
   /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
   publicSlug: string | null;
+  /** The cards of the page besides the product. */
+  offers: Offer[];
+  /** True once the seller of the product is identified: paid cards need it to show. */
+  sellerIdentified: boolean;
   /** What the public page sells (ADR 0021); null when nothing. */
   product: ChannelProduct | null;
   /** What still keeps the product off the public page; empty when it is there (or when there is no product). */
@@ -102,24 +110,23 @@ export class ChannelsService {
 
   async list(now = new Date()): Promise<ChannelView[]> {
     const rows = await this.prisma.youtubeChannel.findMany({
-      include: { niche: { select: { name: true } }, ebook: EBOOK },
+      include: { niche: NICHE, ebook: EBOOK },
       orderBy: [{ active: 'desc' }, { niche: { name: 'asc' } }, { language: 'asc' }],
     });
-    return rows.map((r) => toChannelView(r, r.niche.name, now, r.ebook));
+    return rows.map((r) => toChannelView(r, r.niche, now, r.ebook));
   }
 
   async get(id: string, now = new Date()): Promise<ChannelView> {
-    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } }, ebook: EBOOK } });
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: NICHE, ebook: EBOOK } });
     if (!row) throw channelNotFound();
-    return toChannelView(row, row.niche.name, now, row.ebook);
+    return toChannelView(row, row.niche, now, row.ebook);
   }
 
   /** The Google consent URL for a new channel of this niche and language. */
   async connectUrl(userId: string, input: { nicheId: string; language: string }): Promise<{ url: string }> {
     const client = await this.google.client();
     if ((await this.prisma.niche.count({ where: { id: input.nicheId } })) === 0) throw AppException.notFound('Niche not found');
-    const existing = await this.prisma.youtubeChannel.findUnique({ where: { nicheId_language: { nicheId: input.nicheId, language: input.language } } });
-    if (existing?.active) throw channelExists();
+    if ((await this.prisma.youtubeChannel.count({ where: { nicheId: input.nicheId, active: true } })) > 0) throw channelExists();
     return { url: this.consentUrl(client, signOAuthState({ ...input, userId }, this.config.sessionSecret)) };
   }
 
@@ -139,9 +146,10 @@ export class ChannelsService {
    * anyone else. Returns the panel URL to redirect to; never throws for a user-facing failure.
    */
   async completeConnection(query: { code?: string; state?: string; error?: string }, sessionUserId: string | null): Promise<string> {
-    const back = (result: 'connected' | 'error', reason?: ConnectFailure) =>
-      `${this.config.publicUrl}/channels?result=${result}${reason ? `&reason=${reason}` : ''}`;
     const state = query.state ? verifyOAuthState(query.state, this.config.sessionSecret) : null;
+    // With a valid state the admin lands on the settings of that channel; else on the list.
+    const back = (result: 'connected' | 'error', reason?: ConnectFailure) =>
+      `${this.config.publicUrl}${state ? `/channels/${state.nicheId}/settings` : '/themes'}?result=${result}${reason ? `&reason=${reason}` : ''}`;
     if (!state) return back('error', 'invalid_state');
     if (sessionUserId !== state.userId) return back('error', 'session_mismatch');
     const starter = await this.prisma.user.findUnique({ where: { id: state.userId }, select: { role: true } });
@@ -180,7 +188,7 @@ export class ChannelsService {
     }
   }
 
-  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null; displayName?: string | null; pageName?: string | null }): Promise<ChannelView> {
+  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null; pageName?: string | null }): Promise<ChannelView> {
     try {
       const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: patch });
       if (n.count === 0) throw channelNotFound();
@@ -198,10 +206,10 @@ export class ChannelsService {
    * the previous one. An AI failure leaves what was stored.
    */
   async createIdentity(actorId: string, id: string): Promise<ChannelView> {
-    const channel = await this.prisma.youtubeChannel.findUnique({ where: { id } });
+    const channel = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } } } });
     if (!channel) throw channelNotFound();
     const north = await this.prisma.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
-    const res = await this.ai.generateJson(identitySchema, { instructions: identityInstructions(channel.language), input: identityInput({ title: channelName(channel) }, north), name: 'channel_identity', maxOutputTokens: 1500 });
+    const res = await this.ai.generateJson(identitySchema, { instructions: identityInstructions(channel.language), input: identityInput({ title: channel.niche.name }, north), name: 'channel_identity', maxOutputTokens: 1500 });
     this.logger.log(`Identity of channel ${id} written via ${res.provider} for ${actorId}`);
     return this.saveIdentity(id, res.output);
   }
@@ -218,6 +226,13 @@ export class ChannelsService {
   async saveProduct(id: string, product: ProductInput): Promise<ChannelView> {
     const stored: ChannelProduct = { ...product, updatedAt: new Date().toISOString() };
     const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { product: stored as unknown as Prisma.InputJsonValue } });
+    if (n.count === 0) throw channelNotFound();
+    return this.get(id);
+  }
+
+  /** Replaces the cards of the page. */
+  async saveOffers(id: string, offers: Offer[]): Promise<ChannelView> {
+    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { offers: offers as unknown as Prisma.InputJsonValue } });
     if (n.count === 0) throw channelNotFound();
     return this.get(id);
   }
@@ -302,20 +317,17 @@ export class ChannelsService {
           await tx.youtubeChannel.update({ where: { id: row.id }, data: { ...fresh, ...this.encryptTokens(row.id, tokens) } });
           return row.id;
         }
-        if ((await tx.niche.count({ where: { id: state.nicheId } })) === 0) throw new ConnectError('not_found');
+        // Locks the channel: two consents at once cannot give it two YouTube accounts.
+        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM niches WHERE id = ${state.nicheId}::uuid FOR UPDATE`;
+        if (locked.length === 0) throw new ConnectError('not_found');
         const existing = await tx.youtubeChannel.findUnique({ where: { nicheId_language: { nicheId: state.nicheId, language: state.language } } });
-        if (existing?.active) throw new ConnectError('channel_exists');
+        if ((await tx.youtubeChannel.count({ where: { nicheId: state.nicheId, active: true } })) > 0) throw new ConnectError('channel_exists');
         const sameYoutube = await tx.youtubeChannel.findUnique({ where: { youtubeChannelId: channel.id } });
         if (sameYoutube && sameYoutube.id !== existing?.id) throw new ConnectError('channel_taken');
         const id = existing?.id ?? randomUUID();
         const data = { ...fresh, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
         if (existing) await tx.youtubeChannel.update({ where: { id }, data });
-        else {
-          // The name picked on the theme for this language becomes the channel's name in the panel.
-          const niche = await tx.niche.findUniqueOrThrow({ where: { id: state.nicheId }, select: { channelNameIdeas: true } });
-          const chosen = parseChannelNameIdeas(niche.channelNameIdeas).find((e) => e.language === state.language)?.chosen ?? null;
-          await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId, language: state.language, displayName: chosen } });
-        }
+        else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId, language: state.language } });
         return id;
       });
     } catch (err) {
@@ -368,17 +380,18 @@ export function describe(err: unknown): string {
   return 'unknown error';
 }
 
-export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date, ebook: EbookRow = null): ChannelView {
+export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date, ebook: EbookRow = null): ChannelView {
   const product = parseProduct(r.product);
   return {
     id: r.id,
     youtubeChannelId: r.youtubeChannelId,
     title: r.title,
-    name: channelName(r),
-    displayName: r.displayName,
+    name: niche.name,
     pageName: r.pageName,
     nicheId: r.nicheId,
-    nicheName,
+    nicheName: niche.name,
+    themeId: niche.theme?.id ?? null,
+    themeName: niche.theme?.name ?? null,
     language: r.language,
     connectedAt: r.connectedAt.toISOString(),
     expiresAt: r.expiresAt.toISOString(),
@@ -388,6 +401,8 @@ export function toChannelView(r: YoutubeChannel, nicheName: string, now: Date, e
     identity: parseIdentity(r.identity),
     voiceName: r.voiceName,
     publicSlug: r.publicSlug,
+    offers: parseOffers(r.offers),
+    sellerIdentified: identifiedSeller(r.product) !== null,
     product,
     productMissing: product ? productMissing(product, ebook !== null && ebook.approvedAt === null) : [],
     ebook: ebook ? { startedAt: ebook.startedAt.toISOString(), status: ebook.status, error: ebook.error, done: ebook.done, total: ebook.total, pages: ebook.pages, approved: ebook.approvedAt !== null } : null,

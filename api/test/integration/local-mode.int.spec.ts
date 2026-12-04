@@ -95,7 +95,7 @@ describe('local mode (LOCAL_MODE=true, real database)', () => {
     const state = new URL(connect.body.url).searchParams.get('state')!;
     // Google's redirect back: a top-level GET with no cookie at all.
     const back = await api().get('/api/channels/oauth/callback').query({ code: 'code-1', state });
-    expect(back.headers.location).toBe('http://127.0.0.1:5180/channels?result=connected');
+    expect(back.headers.location).toMatch(/^http:\/\/127\.0\.0\.1:5180\/channels\/[\w-]+\/settings\?result=connected$/);
     const local = await prisma.user.findUniqueOrThrow({ where: { email: LOCAL_ADMIN_EMAIL } });
     expect(await prisma.youtubeChannel.findFirstOrThrow()).toMatchObject({ youtubeChannelId: 'UC_local', connectedById: local.id });
   });
@@ -103,7 +103,7 @@ describe('local mode (LOCAL_MODE=true, real database)', () => {
   it('a forged state for another user is still refused', async () => {
     await api().put('/api/admin/google-client').set('Origin', ORIGIN).send(TEST_GOOGLE_CLIENT);
     const back = await api().get('/api/channels/oauth/callback').query({ code: 'x', state: 'forged.state' });
-    expect(back.headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=invalid_state');
+    expect(back.headers.location).toBe('http://127.0.0.1:5180/themes?result=error&reason=invalid_state');
   });
 });
 

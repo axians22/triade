@@ -2,7 +2,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AiService } from '../ai/ai.service.js';
 import { youtubeWatchUrl } from '../blog/blog.domain.js';
-import { channelName, computeTokenState } from '../channels/channels.domain.js';
+import { computeTokenState } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { type AutomationMode, Prisma, type VideoIdea, type YoutubeChannel } from '../generated/prisma/client.js';
@@ -122,7 +122,7 @@ export class IdeasService {
       const { plan, left } = await this.plan(c, s, now);
       views.push({
         channelId: c.id,
-        channelTitle: channelName(c),
+        channelTitle: c.niche.name,
         nicheName: c.niche.name,
         state: plan.state,
         reason: plan.state === 'blocked' ? plan.reason : null,
@@ -130,8 +130,8 @@ export class IdeasService {
         outliersLeft: left.length,
       });
     }
-    const ideas = await this.prisma.videoIdea.findMany({ where: { status: 'SUGGESTED', channel: { active: true } }, include: { channel: { select: { title: true, displayName: true } } }, orderBy: { createdAt: 'asc' } });
-    return { mode: s.automationMode, channels: views, ideas: ideas.map((i) => toIdeaView(i, channelName(i.channel))) };
+    const ideas = await this.prisma.videoIdea.findMany({ where: { status: 'SUGGESTED', channel: { active: true } }, include: { channel: { select: { niche: { select: { name: true } } } } }, orderBy: { createdAt: 'asc' } });
+    return { mode: s.automationMode, channels: views, ideas: ideas.map((i) => toIdeaView(i, i.channel.niche.name)) };
   }
 
   /** SUGGESTED -> ACCEPTED: the theme becomes a queued video. */
@@ -156,8 +156,8 @@ export class IdeasService {
   }
 
   private async get(id: string): Promise<IdeaView> {
-    const row = await this.prisma.videoIdea.findUniqueOrThrow({ where: { id }, include: { channel: { select: { title: true, displayName: true } } } });
-    return toIdeaView(row, channelName(row.channel));
+    const row = await this.prisma.videoIdea.findUniqueOrThrow({ where: { id }, include: { channel: { select: { niche: { select: { name: true } } } } } });
+    return toIdeaView(row, row.channel.niche.name);
   }
 
   private async plan(channel: ChannelRow, s: Awaited<ReturnType<SettingsService['get']>>, now: Date, ignorePace = false): Promise<{ plan: ChannelPlan; left: IdeaSource[] }> {

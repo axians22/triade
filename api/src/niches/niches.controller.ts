@@ -10,11 +10,12 @@ import { NichesService } from './niches.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
 const versionParam = new ZodValidationPipe(z.coerce.number().int().min(1).max(1_000_000));
-const createBody = z.strictObject({ name: nicheNameSchema, slug: slugSchema.optional(), north: northSchema.optional() });
+const createBody = z.strictObject({ name: nicheNameSchema, slug: slugSchema.optional(), north: northSchema.optional(), themeId: z.uuid().nullable().optional() });
 const patchBody = z
-  .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional() })
-  .refine((b) => b.name !== undefined || b.slug !== undefined, 'give a name or a slug');
+  .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional(), themeId: z.uuid().nullable().optional() })
+  .refine((b) => b.name !== undefined || b.slug !== undefined || b.themeId !== undefined, 'give a name, a slug or a themeId');
 const channelNamesBody = z.strictObject({ language: languageSchema });
+const draftBody = z.strictObject({ language: languageSchema });
 const channelNameChoiceBody = z.strictObject({ language: languageSchema, name: z.string().min(1).max(CHANNEL_NAME_MAX).nullable() });
 
 /** Niches and their north: staff read, admins write (docs/08-aplicacao.md section 3). */
@@ -61,6 +62,14 @@ export class NichesController {
   @Put(':id/north')
   saveNorth(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Body(new ZodValidationPipe(northSchema)) north: NorthInput) {
     return this.niches.saveNorth(actor.id, id, north);
+  }
+
+  /** The AI drafts the content (north) from the channel's name and theme; nothing is saved. */
+  @AdminOnly()
+  @Post(':id/content-draft')
+  @HttpCode(200)
+  contentDraft(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(draftBody)) body: z.output<typeof draftBody>) {
+    return this.niches.contentDraft(id, body.language);
   }
 
   /** Asks the AI for channel names in one language and keeps them on the niche (ADR 0016). */

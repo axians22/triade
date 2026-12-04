@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type ChannelIdentity, parseIdentity } from '../channels/channel-identity.js';
+import { type PublicOffers, publicOffers } from '../channels/channel-offers.js';
 import { type PublicProduct, publicProduct } from '../channels/channel-product.js';
 import { pageName } from '../channels/channels.domain.js';
 import { AppException } from '../common/errors/error-codes.js';
@@ -27,12 +28,14 @@ export interface BlogPostCard {
 }
 
 /** The videos of a channel page, kept for a minute; the product is read every time. */
-type BlogChannelVideos = Omit<BlogChannel, 'product'>;
+type BlogChannelVideos = Omit<BlogChannel, 'product' | 'offers'>;
 
 export interface BlogChannel extends BlogChannelCard {
   youtubeChannelId: string;
   /** What the page sells (ADR 0021); null when nothing, or while the product cannot sell yet. */
   product: PublicProduct | null;
+  /** The other cards of the page (ADR 0025). */
+  offers: PublicOffers;
   /** One page of the channel's public videos, newest first; `posts` is how many there are in all. */
   items: BlogPostCard[];
   page: number;
@@ -50,7 +53,8 @@ export interface BlogPost extends BlogPostCard {
 }
 
 export interface BlogIndex {
-  niches: { name: string; slug: string; channels: BlogChannelCard[] }[];
+  /** Public pages by theme; `name` is null for the pages of channels with no theme. */
+  themes: { id: string; name: string | null; channels: BlogChannelCard[] }[];
 }
 
 export const PUBLIC_CACHE_MS = 60_000;
@@ -93,18 +97,20 @@ export class BlogService {
   private async loadIndex(): Promise<BlogIndex> {
     const rows = await this.prisma.youtubeChannel.findMany({
       where: { publicSlug: { not: null } },
-      include: { niche: { select: { name: true, slug: true } }, _count: { select: { videos: { where: PUBLIC_VIDEO } } } },
-      orderBy: [{ niche: { name: 'asc' } }, { title: 'asc' }],
+      include: { niche: { select: { name: true, theme: { select: { id: true, name: true } } } }, _count: { select: { videos: { where: PUBLIC_VIDEO } } } },
+      orderBy: [{ niche: { theme: { name: 'asc' } } }, { title: 'asc' }],
     });
-    const niches = new Map<string, BlogIndex['niches'][number]>();
+    // By theme; channels with none go last, with no heading, so that no panel name leaves.
+    const themes = new Map<string, BlogIndex['themes'][number]>();
     for (const r of rows) {
-      const n = niches.get(r.niche.slug) ?? { name: r.niche.name, slug: r.niche.slug, channels: [] };
-      n.channels.push(toCard(r, r._count.videos));
-      niches.set(r.niche.slug, n);
+      const key = r.niche.theme?.id ?? '';
+      const t = themes.get(key) ?? { id: key || 'other', name: r.niche.theme?.name ?? null, channels: [] };
+      t.channels.push(toCard(r, r._count.videos));
+      themes.set(key, t);
     }
     // By the name shown, which may not be the YouTube title the query ordered by.
-    for (const n of niches.values()) n.channels.sort((a, b) => a.title.localeCompare(b.title));
-    return { niches: [...niches.values()] };
+    for (const t of themes.values()) t.channels.sort((a, b) => a.title.localeCompare(b.title));
+    return { themes: [...themes.values()].toSorted((a, b) => (a.name === null ? 1 : b.name === null ? -1 : a.name.localeCompare(b.name))) };
   }
 
   /** The channel is looked up every time (taking a page offline counts at once); its videos are reused for a minute. */
@@ -121,7 +127,7 @@ export class BlogService {
     // Outside the kept answer: saving or removing the product counts at once.
     // A disconnected channel keeps its page, but the panel no longer shows its product: it stops selling.
     // The name too: a rename counts at once.
-    return { ...kept, title: pageName(row), product: row.active ? publicProduct(row.product, await this.ebookPending(row.id)) : null };
+    return { ...kept, title: pageName(row), product: row.active ? publicProduct(row.product, await this.ebookPending(row.id)) : null, offers: publicOffers(row) };
   }
 
   async post(slug: string, youtubeVideoId: string): Promise<BlogPost> {

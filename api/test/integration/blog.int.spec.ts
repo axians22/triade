@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PublicationService, YOUTUBE_VIDEOS_URL } from '../../src/blog/publication.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { resetDatabase } from '../db/reset.js';
+import { validProduct } from '../fixtures/product.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
 import { createTestApp, loginAs, ORIGIN, setGoogleClient } from '../helpers/app.js';
 
@@ -62,7 +63,7 @@ describe('public channel pages (real database, faked YouTube)', () => {
     });
 
   it('a channel is out of the blog until an admin gives it an address', async () => {
-    expect((await api().get('/api/public/blog')).body).toEqual({ niches: [] });
+    expect((await api().get('/api/public/blog')).body).toEqual({ themes: [] });
     expect((await api().get('/api/public/blog/energia-instantanea')).status).toBe(404);
     expect((await patch({ publicSlug: 'energia-instantanea' }, mod)).status).toBe(403);
     expect((await patch({ publicSlug: 'Energia Instantânea' })).status).toBe(400);
@@ -76,33 +77,52 @@ describe('public channel pages (real database, faked YouTube)', () => {
     const index = await api().get('/api/public/blog');
     expect(index.status).toBe(200);
     expect(index.headers['cache-control']).toBe('public, max-age=120');
-    expect(index.body.niches).toEqual([{ name: 'motivation', slug: 'motivation', channels: [{ slug: 'energia-instantanea', title: 'Energia Instantânea', language: 'pt-BR', identity: { tagline: IDENTITY.tagline, about: IDENTITY.about, colors: IDENTITY.colors }, posts: 0 }] }]);
+    expect(index.body.themes).toEqual([{ id: 'other', name: null, channels: [{ slug: 'energia-instantanea', title: 'Energia Instantânea', language: 'pt-BR', identity: { tagline: IDENTITY.tagline, about: IDENTITY.about, colors: IDENTITY.colors }, posts: 0 }] }]);
 
     expect((await patch({ publicSlug: null })).body.publicSlug).toBeNull();
     expect((await api().get('/api/public/blog/energia-instantanea')).status).toBe(404);
   });
 
-  it('lets the channel and its page have names of their own', async () => {
+  it('lets the page have a name of its own', async () => {
     await patch({ publicSlug: 'energia-instantanea' });
-    expect((await patch({ displayName: 'Rapid Motivation Shorts' }, mod)).status).toBe(403);
+    expect((await patch({ pageName: 'Energia Já' }, mod)).status).toBe(403);
     expect((await patch({ pageName: '<b>x</b>' })).status).toBe(400);
-    expect((await patch({ displayName: 'a'.repeat(101) })).status).toBe(400);
+    expect((await patch({ pageName: 'a'.repeat(101) })).status).toBe(400);
     // Control characters (NUL would break the database write).
     expect((await patch({ pageName: 'a\u0000b' })).status).toBe(400);
 
-    const named = await patch({ displayName: ' Rapid Motivation Shorts ', pageName: 'Energia Já' });
-    expect(named.body).toMatchObject({ title: 'Energia Instantânea', name: 'Rapid Motivation Shorts', displayName: 'Rapid Motivation Shorts', pageName: 'Energia Já' });
+    const named = await patch({ pageName: ' Energia Já ' });
+    expect(named.body).toMatchObject({ title: 'Energia Instantânea', pageName: 'Energia Já' });
     // The public page carries the page's name, at once; the panel's channel name never leaves.
     const page = await api().get('/api/public/blog/energia-instantanea');
     expect(page.body.title).toBe('Energia Já');
-    expect(JSON.stringify(page.body)).not.toContain('Rapid Motivation Shorts');
+    expect(JSON.stringify(page.body)).not.toContain(named.body.name);
     await video('pubVideo001');
     const list = await api().get('/api/videos?page=1&pageSize=10').set('Cookie', admin);
-    expect(list.body.items[0].channelTitle).toBe('Rapid Motivation Shorts');
+    expect(list.body.items[0].channelTitle).toBe(named.body.name);
 
-    const cleared = await patch({ displayName: null, pageName: null });
-    expect(cleared.body).toMatchObject({ name: 'Energia Instantânea', displayName: null, pageName: null });
+    expect((await patch({ pageName: null })).body.pageName).toBeNull();
     expect((await api().get('/api/public/blog/energia-instantanea')).body.title).toBe('Energia Instantânea');
+  });
+
+  it('shows the cards of a page: paid ones only with an identified seller', async () => {
+    await patch({ publicSlug: 'energia-instantanea' });
+    const put = (offers: unknown, cookie = admin) => api().put(`/api/channels/${seeded.channelId}/offers`).set('Origin', ORIGIN).set('Cookie', cookie).send({ offers });
+    const free = { title: 'Free guide', description: 'Three habits.', price: '', url: 'https://example.com/guide' };
+    const paid = { title: 'Planner', description: 'One sheet a day.', price: 'R$ 9', url: 'https://pay.example.com/planner' };
+    expect((await put([free], mod)).status).toBe(403);
+    expect((await put([{ ...free, url: 'javascript:alert(1)' }])).status).toBe(400);
+    expect((await put(Array.from({ length: 7 }, () => free))).status).toBe(400);
+    const saved = await put([free, paid]).expect(200);
+    expect(saved.body).toMatchObject({ offers: [free, paid], sellerIdentified: false });
+    const page = () => api().get('/api/public/blog/energia-instantanea');
+    expect((await page()).body.offers).toEqual({ items: [free], seller: null });
+
+    await api().put(`/api/channels/${seeded.channelId}/product`).set('Origin', ORIGIN).set('Cookie', admin).send(validProduct()).expect(200);
+    expect((await page()).body.offers).toEqual({ items: [free, paid], seller: validProduct().seller });
+
+    await api().delete(`/api/channels/${seeded.channelId}`).set('Origin', ORIGIN).set('Cookie', admin).expect(204);
+    expect((await page()).body.offers).toEqual({ items: [], seller: null });
   });
 
   it('reads from YouTube which videos are public and shows only those, without anything internal', async () => {

@@ -82,7 +82,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
     const res = await callback({ code: 'code-1', state, scope: 'x' });
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('http://127.0.0.1:5180/channels?result=connected');
+    expect(res.headers.location).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
     expect(google.tokenRequests[0]!.get('redirect_uri')).toBe('http://127.0.0.1:5180/api/channels/oauth/callback');
 
     const row = await prisma.youtubeChannel.findFirstOrThrow();
@@ -99,34 +99,27 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect(JSON.stringify(list.body)).not.toMatch(/refresh-|access-|Ciphertext/);
   });
 
-  it('gives a new channel the name picked on the theme for its language', async () => {
-    await prisma.niche.update({ where: { id: nicheId }, data: { channelNameIdeas: [{ language: 'pt-BR', createdAt: '2026-12-01T00:00:00.000Z', chosen: 'Pausa Calma', names: [{ name: 'Pausa Calma', why: 'fits' }] }] } });
-    grant('code-1', { id: 'UC_calm_pt', title: 'Conta do YouTube' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
-    const row = await prisma.youtubeChannel.findFirstOrThrow();
-    expect(row).toMatchObject({ title: 'Conta do YouTube', displayName: 'Pausa Calma', pageName: null });
-
-    // Reconnecting keeps the name an admin changed meanwhile.
-    await prisma.youtubeChannel.update({ where: { id: row.id }, data: { displayName: 'Outro nome' } });
-    const res = await post(`/api/channels/${row.id}/reconnect`, {});
-    grant('code-2', { id: 'UC_calm_pt', title: 'Conta do YouTube' });
-    await callback({ code: 'code-2', state: new URL(res.body.url).searchParams.get('state')! });
-    expect((await prisma.youtubeChannel.findFirstOrThrow()).displayName).toBe('Outro nome');
+  it('names a connected channel after the niche, and gives it one YouTube account', async () => {
+    grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
+    const back = await loc({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
+    expect(back).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
+    expect((await api().get('/api/channels').set('Cookie', mod)).body[0]).toMatchObject({ name: 'Calm', title: 'Calma', themeId: null, themeName: null, offers: [] });
+    expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
   });
 
-  it('one active channel per niche and language: 409 channel_exists', async () => {
+  it('one active YouTube account per channel, whatever the language: 409 channel_exists', async () => {
     const state = await startConnect({ nicheId, language: 'en' });
     grant('code-1', { id: 'UC_a', title: 'A' });
     await callback({ code: 'code-1', state });
     const again = await post('/api/channels/connect', { nicheId, language: 'en' });
     expect(again.status).toBe(409);
     expect(again.body.error).toBe('channel_exists');
-    expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(200);
+    expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
   });
 
-  it('a second consent finished for the same niche and language is refused at the callback', async () => {
+  it('a second consent finished for the same channel, even in another language, is refused at the callback', async () => {
     const s1 = await startConnect({ nicheId, language: 'en' });
-    const s2 = await startConnect({ nicheId, language: 'en' });
+    const s2 = await startConnect({ nicheId, language: 'es' });
     grant('code-1', { id: 'UC_a', title: 'A' });
     grant('code-2', { id: 'UC_b', title: 'B' });
     expect((await callback({ code: 'code-1', state: s1 })).headers.location).toMatch(/result=connected$/);
@@ -135,8 +128,9 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   });
 
   it('the same YouTube channel cannot serve two niches or languages', async () => {
+    const other = (await prisma.niche.create({ data: { name: 'Other', slug: 'other' } })).id;
     const s1 = await startConnect({ nicheId, language: 'en' });
-    const s2 = await startConnect({ nicheId, language: 'es' });
+    const s2 = await startConnect({ nicheId: other, language: 'es' });
     grant('code-1', { id: 'UC_a', title: 'A' });
     grant('code-2', { id: 'UC_a', title: 'A' });
     await callback({ code: 'code-1', state: s1 });
@@ -153,7 +147,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     for (const params of [{ code: 'code-1', state: tampered }, { code: 'code-1' }, { code: 'code-1', state: 'garbage' }] as Record<string, string>[]) {
       const res = await callback(params);
       expect(res.status).toBe(302);
-      expect(res.headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=invalid_state');
+      expect(res.headers.location).toBe('http://127.0.0.1:5180/themes?result=error&reason=invalid_state');
     }
     expect(google.tokenRequests).toHaveLength(0);
     expect(await prisma.youtubeChannel.count()).toBe(0);
@@ -164,7 +158,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     const state = await startConnect({ nicheId, language: 'en' });
     const other = await loginAs(app, 'other-admin@example.com', 'admin');
     for (const cookie of [null, mod, other]) {
-      expect((await callback({ code: 'code-1', state }, cookie)).headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=session_mismatch');
+      expect((await callback({ code: 'code-1', state }, cookie)).headers.location).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=error&reason=session_mismatch`);
     }
     // Demoted after starting: the state no longer works.
     const owner = await prisma.user.findFirstOrThrow({ where: { email: 'owner@example.com' } });
