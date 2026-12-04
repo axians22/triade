@@ -60,8 +60,7 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <section className={`rounded-lg border border-line bg-surface p-4 sm:p-6 ${className}`}>{children}</section>;
 }
 
-/** Where the page sits: Niches › niche › channel › video. The last item is the page itself. */
-/** `tag` says what a step is (theme, channel, page). */
+/** Where the page sits: Themes › theme › channel › page or video. The last item is the page itself; `tag` says what a step is. */
 export function Crumbs({ items }: { items: { to?: string; label: string; tag?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-2 text-sm text-muted">

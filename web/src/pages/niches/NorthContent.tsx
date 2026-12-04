@@ -1,26 +1,8 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { WalkthroughNext } from '../../components/Walkthrough.tsx';
-import { useNavigate, useParams } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
-import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner, TextArea, TextField } from '../../components/ui.tsx';
+import { type FormEvent, useState } from 'react';
+import { Badge, Button, Card, formatDateTime, Notice, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import type { Channel, Niche, NicheReferences, North } from '../../lib/types.ts';
-import { ChannelNamesCard } from './ChannelNames.tsx';
-import { NicheChannels } from './NicheChannels.tsx';
-import { ReferenceVideosCard } from './ReferenceVideos.tsx';
-import {
-  apiPathToKey,
-  draftToNorth,
-  emptyNorthDraft,
-  LIST_FIELDS,
-  NORTH_MAX_TEXT,
-  NORTH_TEXT_FIELDS,
-  type NorthDraft,
-  northTextLength,
-  northToDraft,
-  validateNorth,
-} from './north-form.ts';
-
+import type { Niche, North, NorthInput } from '../../lib/types.ts';
+import { apiPathToKey, draftToNorth, emptyNorthDraft, LIST_FIELDS, NORTH_MAX_TEXT, NORTH_TEXT_FIELDS, type NorthDraft, northTextLength, northToDraft, validateNorth } from './north-form.ts';
 function NorthView({ north }: { north: North }) {
   const rows: [string, string][] = [
     ...NORTH_TEXT_FIELDS.map((f): [string, string] => [f.label, north[f.key] || '—']),
@@ -43,8 +25,9 @@ function NorthView({ north }: { north: North }) {
   );
 }
 
-function NorthForm({ nicheId, current, onSaved }: { nicheId: string; current: North | null; onSaved: (n: North) => void }) {
-  const [draft, setDraft] = useState<NorthDraft>(() => (current ? northToDraft(current) : emptyNorthDraft()));
+/** `initial` fills the form without saving: the current version, or a draft to review. */
+export function NorthForm({ nicheId, initial, onSaved }: { nicheId: string; initial: NorthInput | null; onSaved: (n: North) => void }) {
+  const [draft, setDraft] = useState<NorthDraft>(() => (initial ? northToDraft(initial) : emptyNorthDraft()));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
@@ -106,80 +89,21 @@ function NorthForm({ nicheId, current, onSaved }: { nicheId: string; current: No
   );
 }
 
-/** One niche: its channels, its reference videos, its content rules (the north: admins edit it, each save is a new version) and the version history. */
-export function NicheDetailPage() {
-  const { id = '' } = useParams();
-  const user = useUser();
-  const navigate = useNavigate();
-  const [niche, setNiche] = useState<Niche | null>(null);
-  const [versions, setVersions] = useState<North[]>([]);
+/** The content rules of a channel (the north: admins edit it, each save is a new version) and the version history. */
+export function ContentCards({ niche, versions, canEdit, onSaved }: { niche: Niche; versions: North[]; canEdit: boolean; onSaved: (n: North) => void }) {
   const [viewing, setViewing] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
-  const [channels, setChannels] = useState<Channel[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([api<Niche>('GET', `/niches/${id}`), api<North[]>('GET', `/niches/${id}/norths`)])
-      .then(([n, v]) => {
-        if (cancelled) return;
-        setNiche(n);
-        setVersions(v);
-        setError(null);
-      })
-      .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  // Stable: the card polls a search with it, and a new function on every render would restart the wait.
-  const referencesChanged = useCallback((references: NicheReferences) => setNiche((old) => (old ? { ...old, references } : old)), []);
-
-  const remove = async () => {
-    if (!niche || !window.confirm(`Delete the theme “${niche.name}” and its content rules?`)) return;
-    try {
-      await api('DELETE', `/niches/${niche.id}`);
-      navigate('/themes');
-    } catch (e) {
-      setDeleteError(errorMessage(e));
-    }
-  };
-
-  if (error) return <Notice tone="danger">{error}</Notice>;
-  if (!niche) return <Spinner label="Loading theme…" />;
   const current = niche.north;
   const shown = viewing !== null ? versions.find((v) => v.version === viewing) : null;
-  const canEdit = user.isAdmin;
   const showForm = canEdit && (editing || !current);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { label: niche.name, tag: 'theme' }]} />
-      <PageHeader
-        title={niche.name}
-        description={niche.slug}
-        actions={
-          canEdit && (
-            <Button variant="danger" onClick={() => void remove()}>
-              Delete theme
-            </Button>
-          )
-        }
-      />
-      </div>
-      {deleteError && <Notice tone="danger">{deleteError}</Notice>}
-      <NicheChannels niche={niche} admin={user.isAdmin} onLoaded={setChannels} />
-      <ReferenceVideosCard niche={niche} canEdit={canEdit} onChanged={referencesChanged} />
-      <ChannelNamesCard niche={niche} canEdit={canEdit} onChanged={(n) => setNiche((old) => (old ? { ...old, channelNameIdeas: n.channelNameIdeas } : old))} />
-      <WalkthroughNext to={channels[0] ? `/channels/${channels[0].id}` : null} label="Continue: open the channel" hint="Check the content below, then connect the channel above to continue." />
+    <>
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-semibold">Content</h2>
-          <p className="basis-full text-sm text-muted">What this theme talks about and how. Every script of its channels follows these rules.</p>
+          <p className="basis-full text-sm text-muted">What this channel talks about and how. Every script follows these rules.</p>
           {current ? <Badge tone="ok">Current version: v{current.version}</Badge> : <Badge tone="warn">No content yet</Badge>}
           {current && <span className="text-xs text-muted">saved {formatDateTime(current.createdAt)}</span>}
           {canEdit && current && !editing && (
@@ -204,17 +128,16 @@ export function NicheDetailPage() {
             <Notice tone="ok">Content saved as version {savedVersion}.</Notice>
           </div>
         )}
-        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this theme’s content rules yet. Videos need them.</p>}
+        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this channel’s content yet. Videos need it.</p>}
         {showForm && (
           <NorthForm
             key={current?.version ?? 0}
             nicheId={niche.id}
-            current={current}
+            initial={current}
             onSaved={(saved) => {
               setEditing(false);
               setSavedVersion(saved.version);
-              setNiche((n) => (n ? { ...n, north: saved } : n));
-              setVersions((v) => [saved, ...v.filter((x) => x.version !== saved.version)]);
+              onSaved(saved);
             }}
           />
         )}
@@ -244,6 +167,6 @@ export function NicheDetailPage() {
           </ul>
         )}
       </Card>
-    </div>
+    </>
   );
 }

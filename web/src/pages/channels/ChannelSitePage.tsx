@@ -1,18 +1,20 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Badge, Button, buttonClass, Card, Crumbs, Notice, PageHeader, Spinner, TextField } from '../../components/ui.tsx';
+import { Button, buttonClass, Card, Notice, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { Channel } from '../../lib/types.ts';
+import { ChannelOffers } from './ChannelOffers.tsx';
 import { ChannelProduct } from './ChannelProduct.tsx';
 import { ChannelPublicPage } from './ChannelPublicPage.tsx';
+import { useChannel } from './ChannelScreen.tsx';
 
 /** What the page is called: the name an admin gave it, else the YouTube title. */
 export const pageNameOf = (c: Channel) => c.pageName ?? c.title;
 
-/** One of the two names of a channel; saving it empty goes back to the YouTube title. */
-export function NameForm({ channel, field, label, hint, onChanged }: { channel: Channel; field: 'displayName' | 'pageName'; label: string; hint: string; onChanged: () => void }) {
-  const [value, setValue] = useState(channel[field] ?? '');
+/** The name of the page; saving it empty goes back to the YouTube title. */
+export function PageNameForm({ channel, onChanged }: { channel: Channel; onChanged: () => void }) {
+  const [value, setValue] = useState(channel.pageName ?? '');
   const [error, setError] = useState<string | undefined>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,12 +27,12 @@ export function NameForm({ channel, field, label, hint, onChanged }: { channel: 
     setError(undefined);
     setBusy(true);
     try {
-      await api('PATCH', `/channels/${channel.id}`, { [field]: name || null });
+      await api('PATCH', `/channels/${channel.id}`, { pageName: name || null });
       setValue(name);
       setSaved(true);
       onChanged();
     } catch (err) {
-      setError(fieldErrors(err)[field] ?? errorMessage(err));
+      setError(fieldErrors(err).pageName ?? errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -38,111 +40,58 @@ export function NameForm({ channel, field, label, hint, onChanged }: { channel: 
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[minmax(0,24rem)_auto] sm:items-start">
-      <TextField label={label} name={field} value={value} onChange={(e) => setValue(e.target.value)} error={error} hint={hint} maxLength={100} />
+      <TextField label="Name of the page" name="pageName" value={value} onChange={(e) => setValue(e.target.value)} error={error} hint={`Shown at the top of the page and on what it sells. Leave empty to use “${channel.title}”.`} maxLength={100} />
       <div className="flex items-center gap-3 sm:pt-6">
         <Button type="submit" busy={busy}>
           Save name
         </Button>
-        {saved && (
-          <output className="text-sm text-muted">Saved.</output>
-        )}
+        {saved && <output className="text-sm text-muted">Saved.</output>}
       </div>
     </form>
   );
 }
 
-function PageState({ channel }: { channel: Channel }) {
-  return channel.publicSlug ? <Badge tone="ok">Public</Badge> : <Badge tone="warn">Not public</Badge>;
-}
-
-/** On the channel page: the way into its page. */
-export function PageCard({ channel }: { channel: Channel }) {
-  return (
-    <Card>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">Channel page</h2>
-          <p className="break-words text-sm text-muted">
-            <strong>{pageNameOf(channel)}</strong>
-            {channel.publicSlug ? ` · /blog/${channel.publicSlug}` : ''} · the single page where the channel sells its things and shows its videos.
-          </p>
-        </div>
-        <PageState channel={channel} />
-        <Link to={`/channels/${channel.id}/page`} className={buttonClass('secondary')}>
-          Open page
-        </Link>
-      </div>
-    </Card>
-  );
-}
-
-/** The single page of a channel: its name, its public address and what it sells. */
-export function ChannelSitePage() {
-  const { id = '' } = useParams();
+/** The sales page tab: the single page of the channel, its name, its public address and what it sells. */
+export function ChannelPageTab() {
+  const { niche, youtube, reload } = useChannel();
   const user = useUser();
-  const [channel, setChannel] = useState<Channel | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    api<Channel[]>('GET', '/channels')
-      .then((all) => {
-        const found = all.find((c) => c.id === id);
-        if (!found) return setError('Not found. It may have been removed.');
-        setChannel(found);
-        setError(null);
-      })
-      .catch((e: unknown) => setError(errorMessage(e)));
-  }, [id]);
-
-  useEffect(load, [load]);
-
-  if (error && !channel) return <Notice tone="danger">{error}</Notice>;
-  if (!channel) return <Spinner label="Loading page…" />;
-  const name = pageNameOf(channel);
-
+  if (!youtube) {
+    return (
+      <Card>
+        <h2 className="text-lg font-semibold">Sales page</h2>
+        <p className="mt-1 text-sm text-muted">The page of the channel is set up once the channel is connected to its YouTube account.</p>
+        <div className="mt-3">
+          <Link to={`/channels/${niche.id}/settings`} className={buttonClass('primary')}>
+            Connect YouTube
+          </Link>
+        </div>
+      </Card>
+    );
+  }
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <Crumbs
-          items={[
-            { to: '/themes', label: 'Themes' },
-            { to: `/themes/${channel.nicheId}`, label: channel.nicheName, tag: 'theme' },
-            { to: `/channels/${channel.id}`, label: channel.name, tag: 'channel' },
-            { label: name, tag: 'page' },
-          ]}
-        />
-        <PageHeader
-          title={name}
-          description="The single page of the channel: what it sells and its videos."
-          actions={
-            <>
-              <PageState channel={channel} />
-              {channel.publicSlug && (
-                <a href={`/blog/${channel.publicSlug}`} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
-                  View page
-                </a>
-              )}
-            </>
-          }
-        />
-      </div>
-      {error && <Notice tone="danger">{error}</Notice>}
-      {!channel.active && <Notice tone="warn">This channel is disconnected: its page sells nothing. Reconnect it on the channel page.</Notice>}
-      {user.isAdmin && (
-        <Card>
-          <h2 className="mb-3 text-lg font-semibold">Page name</h2>
-          <NameForm key={channel.id} channel={channel} field="pageName" label="Name of the page" hint={`Shown at the top of the page and on what it sells. Leave empty to use “${channel.title}”.`} onChanged={load} />
-        </Card>
-      )}
-      {channel.active && (
+    <>
+      {!youtube.active && <Notice tone="warn">This channel is disconnected: its page sells nothing. Reconnect it in Settings.</Notice>}
+      <Card>
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <h2 className="min-w-0 flex-1 break-words text-lg font-semibold">{pageNameOf(youtube)}</h2>
+          {youtube.publicSlug && (
+            <a href={`/blog/${youtube.publicSlug}`} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
+              View page
+            </a>
+          )}
+        </div>
+        {user.isAdmin && <PageNameForm key={youtube.id} channel={youtube} onChanged={reload} />}
+      </Card>
+      {youtube.active && (
         <Card>
           <h2 className="text-lg font-semibold">Address and products</h2>
           <div className="flex flex-col gap-3 pt-3">
-            <ChannelPublicPage channel={channel} admin={user.isAdmin} onChanged={load} />
-            <ChannelProduct channel={channel} admin={user.isAdmin} onChanged={load} />
+            <ChannelPublicPage channel={youtube} admin={user.isAdmin} onChanged={reload} />
+            <ChannelProduct channel={youtube} admin={user.isAdmin} onChanged={reload} />
+            <ChannelOffers key={youtube.id} channel={youtube} admin={user.isAdmin} onChanged={reload} />
           </div>
         </Card>
       )}
-    </div>
+    </>
   );
 }

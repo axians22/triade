@@ -127,6 +127,31 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect(await prisma.youtubeChannel.count()).toBe(1);
   });
 
+  it('connecting again after a disconnect keeps the same row, page and videos, even in another language', async () => {
+    grant('code-1', { id: 'UC_a', title: 'A' });
+    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
+    const [row] = await prisma.youtubeChannel.findMany();
+    await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { publicSlug: 'my-page', voiceName: 'en-US-AriaNeural' } });
+    await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { active: false } });
+    grant('code-2', { id: 'UC_b', title: 'B' });
+    expect((await callback({ code: 'code-2', state: await startConnect({ nicheId, language: 'es' }) })).headers.location).toMatch(/result=connected$/);
+    expect(await prisma.youtubeChannel.findMany()).toEqual([expect.objectContaining({ id: row!.id, youtubeChannelId: 'UC_b', language: 'es', publicSlug: 'my-page', voiceName: null, active: true })]);
+  });
+
+  it('a disconnected account cannot be reconnected while the channel has another one', async () => {
+    grant('code-1', { id: 'UC_a', title: 'A' });
+    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
+    const [row] = await prisma.youtubeChannel.findMany();
+    // A second row, as channels connected before ADR 0025 could have.
+    await prisma.youtubeChannel.create({ data: { id: '99999999-9999-4999-8999-999999999999', youtubeChannelId: 'UC_old', title: 'Old', nicheId, language: 'es', active: false, connectedAt: new Date(), expiresAt: new Date() } });
+    const { body } = await post('/api/channels/99999999-9999-4999-8999-999999999999/reconnect', {});
+    const state = new URL(body.url).searchParams.get('state')!;
+    grant('code-2', { id: 'UC_old', title: 'Old' });
+    expect((await callback({ code: 'code-2', state })).headers.location).toMatch(/reason=channel_exists$/);
+    expect(await prisma.youtubeChannel.count({ where: { active: true } })).toBe(1);
+    expect(row!.active).toBe(true);
+  });
+
   it('the same YouTube channel cannot serve two niches or languages', async () => {
     const other = (await prisma.niche.create({ data: { name: 'Other', slug: 'other' } })).id;
     const s1 = await startConnect({ nicheId, language: 'en' });

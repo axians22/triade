@@ -251,7 +251,7 @@ export function SettingsPage() {
             <Panel id="discovery" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">Discovery</h2>
-              <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a theme from them.</p>
+              <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a channel from them.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <TextArea

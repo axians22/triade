@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
-import { channel, product } from '../../test/fixtures.ts';
+import { channel, channelScreen, NICHE_ID, product } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { stopReason } from './ChannelEbook.tsx';
 import { startDraft } from './ChannelProduct.tsx';
@@ -16,7 +16,7 @@ const full = (over: Record<string, unknown> = {}) => ({
   ...summary(over), brief: { topic: 'Dinheiro do mês', chapters: 3, notes: '' }, finishedAt: '', productDraft: draft,
   files: [{ index: 0, title: 'Riqueza sem sorte', name: 'riqueza-sem-sorte.pdf' }, { index: 1, title: 'Trinta lembretes', name: 'trinta-lembretes.pdf' }],
 });
-const routes = (current: () => Record<string, unknown>) => ({ 'GET /niches': { body: [] }, 'GET /channels': () => ({ body: [current()] }) });
+const routes = (current: () => Record<string, unknown>) => ({ ...channelScreen(), 'GET /channels': () => ({ body: [current()] }) });
 
 describe('e-book of a channel in the panel', () => {
   it('says why the writing stopped', () => {
@@ -48,7 +48,7 @@ describe('e-book of a channel in the panel', () => {
         return { body: current.ebook };
       },
     });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'E-book of Energia Instantânea' });
     await userEvent.click(within(section).getByRole('button', { name: 'Write the e-book with AI' }));
     await userEvent.type(within(section).getByLabelText('What the e-book is about'), 'Ideias simples para o dinheiro do mês');
@@ -90,7 +90,7 @@ describe('e-book of a channel in the panel', () => {
         return { status: 202, body: current.ebook };
       },
     });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'E-book of Inventions EN' });
     expect(within(section).getByText(/reached its limit for now.*2 of 6 parts are written/)).toBeInTheDocument();
     expect(within(section).getByRole('button', { name: 'Delete e-book' })).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe('e-book of a channel in the panel', () => {
       },
     });
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'E-book of Inventions EN' });
     const retry = await within(section).findByRole('button', { name: 'Try again' });
     expect(within(section).queryByRole('button', { name: 'I read it: approve for sale' })).not.toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('e-book of a channel in the panel', () => {
       'GET /channels/:id/ebook': { body: full() },
       'POST /channels/:id/ebook/approve': { status: 409, body: { error: 'invalid_state', message: 'Only the finished e-book you read can be approved; reload the page' } },
     });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'E-book of Inventions EN' });
     const before = () => calls.filter((c) => c.method === 'GET' && c.path === '/channels').length;
     const approve = await within(section).findByRole('button', { name: 'I read it: approve for sale' });
@@ -152,7 +152,7 @@ describe('e-book of a channel in the panel', () => {
       ...routes(() => channel({ publicSlug: 'inventions-en', product: { ...product(), updatedAt: '' }, productMissing: ['ebook'], ebook: summary() })),
       'GET /channels/:id/ebook': { body: full() },
     });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Inventions EN' });
     expect(within(section).getByText('Not on the page yet')).toBeInTheDocument();
     expect(within(section).getByText('Still missing: your approval of the e-book.')).toBeInTheDocument();
@@ -164,7 +164,7 @@ describe('e-book of a channel in the panel', () => {
 
   it('a moderator sees nothing where there is no e-book', async () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, ...routes(() => channel()) });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     await screen.findByRole('region', { name: 'Product of Inventions EN' });
     expect(screen.queryByRole('region', { name: 'E-book of Inventions EN' })).not.toBeInTheDocument();
   });

@@ -58,7 +58,7 @@ export const GUIDE_STEPS: readonly Step[] = [
         <Terms
           items={[
             ['YouTube Data API', 'Needed by Discovery. Use the same Google Cloud project as the Google client of step 2.'],
-            ['One AI provider', 'One is enough (Gemini, Groq, Cerebras…). It writes the draft north and the video scripts.'],
+            ['One AI provider', 'One is enough (Gemini, Groq, Cerebras…). It writes the draft content and the video scripts.'],
             ['Pexels or Pixabay', 'One stock footage key is needed to render videos; Pexels is used when both are saved. Discovery does not use them.'],
           ]}
         />
@@ -138,17 +138,17 @@ export const GUIDE_STEPS: readonly Step[] = [
   {
     id: 'pick-niche',
     clip: 'pick-niche',
-    title: 'Read the candidates and pick a theme',
+    title: 'Read the candidates and pick a channel',
     where: { label: 'Discovery', to: '/discovery' },
     body: (
       <>
-        <p>Each card is a candidate theme, highest score first.</p>
+        <p>Each card is a candidate channel, highest score first.</p>
         <Terms
           items={[
             ['Score', 'Grows with more distinct channels, more views and a higher ratio.'],
             ['Outlier channels', 'How many different channels had an outlier. The number that matters most: many channels mean demand, a single one may be luck.'],
             ['Median ratio', 'How many times above their channel’s median the outliers were.'],
-            ['Draft north', 'The north drafted by the AI. Click to open it.'],
+            ['Draft content', 'The content drafted by the AI. Click to open it.'],
             ['Outlier videos', 'Up to 10 sample videos with views, ratio, length and channel. The title opens the video on YouTube.'],
           ]}
         />
@@ -157,7 +157,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           search by most viewed brings videos from elsewhere, so the score alone is not enough.
         </p>
         <p>
-          <Ui>Create theme</Ui> creates the theme with the draft as its first north. <Ui>Dismiss</Ui> removes the candidate from the new ones.
+          <Ui>Create channel</Ui> creates the channel with the draft as its first content. <Ui>Set up channel</Ui> then takes you through its steps: pick the theme it belongs to and go on. <Ui>Dismiss</Ui> removes the candidate from the new ones.
         </p>
       </>
     ),
@@ -166,31 +166,42 @@ export const GUIDE_STEPS: readonly Step[] = [
         file: 'candidate',
         width: 1680,
         height: 2406,
-        alt: 'The candidate card Quick Motivational Shorts: score 1750.1, 39 outlier channels, median ratio 65.3, the draft north open, ten sample videos and the Create theme and Dismiss buttons',
-        caption: 'The sample videos come after the draft north, and the buttons are at the end of the card.',
+        alt: 'The candidate card Quick Motivational Shorts: score 1750.1, 39 outlier channels, median ratio 65.3, the draft content open, ten sample videos and the buttons at the end',
+        caption: 'The sample videos come after the draft content, and the buttons are at the end of the card.',
       },
     ],
   },
   {
-    id: 'review-north',
-    clip: 'review-north',
+    id: 'theme-channel',
+    title: 'Put the channel in a theme',
+    where: { label: 'Themes', to: '/themes' },
+    body: (
+      <>
+        <p>
+          A <strong>theme</strong> is a broad subject, such as Sport or Comedy. Each theme holds channels, and each channel is one subject with its own content, YouTube account and page.
+        </p>
+        <p>
+          Press <Ui>+ New</Ui> to register one by hand, in steps: theme, channel, content, reference videos, YouTube and page. Each step is saved, so you can stop and come back with <Ui>Continue setup</Ui>. <Ui>Find one for me</Ui> goes to Discovery instead.
+        </p>
+      </>
+    ),
+    shots: [],
+  },
+  {
+    id: 'review-content',
     title: 'Review the content',
     where: { label: 'Themes', to: '/themes' },
     body: (
       <>
         <p>
-          The content of a theme is the editorial line every video of it follows: narrator, topic, promise, structure, tone, audience, duration and forbidden topics. The AI draft is a starting point, so read all of it before
-          producing.
+          The content of a channel is the editorial line every video of it follows: narrator, topic, promise, structure, tone, audience, duration and forbidden topics. An AI draft is a starting point, so read all of it before producing.
         </p>
         <p>
-          Open the theme and press <Ui>Edit content</Ui> to change it. Each edit saves a new version, and the history stays on the same page.
+          In the setup, <Ui>Fill with AI</Ui> writes a draft. Later, open the channel, go to the <strong>Settings</strong> tab and press <Ui>Edit content</Ui>. Each edit saves a new version, and the history stays on the same tab.
         </p>
       </>
     ),
-    shots: [
-      { file: 'niches', width: 1920, height: 780, alt: 'The Themes page with the list of themes', caption: 'The list of themes, each with its content version.' },
-      { file: 'north', width: 1920, height: 1454, alt: 'The page of the theme Spiritual Short Narratives, with its content at version 1 and the version history', caption: 'The content of a theme created from Discovery. A Shorts theme gets a duration of 1 minute.' },
-    ],
+    shots: [],
   },
   {
     id: 'create-channel',
@@ -198,10 +209,10 @@ export const GUIDE_STEPS: readonly Step[] = [
     where: { label: 'On YouTube, outside the panel' },
     body: (
       <>
-        <p>The panel does not create the channel; it connects to one that already exists.</p>
+        <p>The panel does not create the channel on YouTube; it connects to one that already exists.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Need a name? Open the theme, go to <strong>Channel name ideas</strong>, type the language of the channel and press <Ui>Suggest names</Ui>. Pick one in the <Ui>Channel name</Ui> list: it stays saved and shows next to <Ui>Connect a channel</Ui>. Check on YouTube that the name and the handle are free.
+            Need a name? In the channel’s <strong>Settings</strong> tab, go to <strong>Channel name ideas</strong>, type the language and press <Ui>Suggest names</Ui>. Picking one in the <Ui>Channel name</Ui> list renames the channel in the panel. Check on YouTube that the name and the handle are free.
           </li>
           <li>
             Create the channel as a <strong>Brand Account</strong>, or in a Google account used only for it.
@@ -216,14 +227,13 @@ export const GUIDE_STEPS: readonly Step[] = [
   },
   {
     id: 'connect-channel',
-    clip: 'connect-channel',
-    title: 'Connect the channel to the theme',
+    title: 'Connect YouTube',
     where: { label: 'Themes', to: '/themes' },
     body: (
       <>
         <ol className="list-decimal space-y-1 pl-5">
           <li>
-            Open the theme of step 6 and find <strong>Connect a channel</strong> in its Channels card.
+            Open the channel, go to the <strong>Settings</strong> tab and find <strong>YouTube</strong>.
           </li>
           <li>
             In <strong>Language</strong>, type the language of the videos, such as <code>pt-BR</code>, <code>en</code> or <code>es</code>.
@@ -232,15 +242,27 @@ export const GUIDE_STEPS: readonly Step[] = [
             Press <Ui>Connect channel</Ui> and sign in to Google with the account that owns the channel. Allow upload access.
           </li>
         </ol>
-        <p>A theme takes one channel per language, and a YouTube channel can be connected to one theme only.</p>
-        <Notice tone="warn">While the Google app is in Testing mode, the authorization lasts 7 days. Home warns when a connection is about to end; reconnect the channel on its own page.</Notice>
+        <p>A channel takes one YouTube account, and a YouTube account can be connected to one channel only. For another language, create another channel.</p>
+        <Notice tone="warn">While the Google app is in Testing mode, the authorization lasts 7 days. Themes warns under Needs you when a connection is about to end; reconnect in the channel’s settings.</Notice>
       </>
     ),
-    shots: [{ file: 'channels', width: 1920, height: 810, alt: 'The Connect a channel form: language and the Connect channel button' }],
+    shots: [],
+  },
+  {
+    id: 'sales-page',
+    title: 'Name the page and add what you sell (optional)',
+    where: { label: 'Themes', to: '/themes' },
+    body: (
+      <>
+        <p>
+          Each channel has one public page. In the <strong>Sales page</strong> tab, give it a name, set its address, register the main product and add up to 6 cards with other things you offer. Paid cards only show once the product has the seller’s identification.
+        </p>
+      </>
+    ),
+    shots: [],
   },
   {
     id: 'first-video',
-    clip: 'first-video',
     title: 'Get the first video',
     where: { label: 'Themes', to: '/themes' },
     body: (
@@ -250,11 +272,10 @@ export const GUIDE_STEPS: readonly Step[] = [
           <Link to="/settings?tab=automation" className="text-brand underline">
             Settings › Automation
           </Link>
-          ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of the theme (the ones Discovery found, or the ones you searched with <Ui>Find reference videos</Ui> on the page of a theme made by hand) and writes an original topic that uses the same angle, in the language of the channel. In{' '}
-          <Ui>Suggest</Ui> mode the topic waits on the channel page until you press <Ui>Make this video</Ui>.
+          ), every connected channel gets a new video by itself, 2 to 3 a week: the AI takes the next outlier video of its references (the ones Discovery found, or the ones you searched with <Ui>Find reference videos</Ui>) and writes an original topic that uses the same angle, in the language of the channel. In <Ui>Suggest</Ui> mode the topic waits on the channel until you press <Ui>Make this video</Ui>.
         </p>
         <p>
-          Open the channel (Themes, then the theme, then the channel). Its page says when the next video comes, or why none does, and <Ui>Generate new video</Ui> makes one right away from the next outlier. Home lists what is waiting for you.{' '}
+          Open the channel in Themes. Its <strong>Videos</strong> tab says when the next video comes, or why none does, and <Ui>Generate new video</Ui> makes one right away from the next outlier. <strong>Needs you</strong>, at the top of Themes, lists what is waiting for you.{' '}
           <Link to="/videos/new" className="text-brand underline">
             Write a topic by hand
           </Link>{' '}
@@ -268,11 +289,11 @@ export const GUIDE_STEPS: readonly Step[] = [
           ]}
         />
         <p>
-          Every video goes through three steps (script, render and upload), which you follow on the channel page. It reaches YouTube as <strong>private</strong>: watch it, review it and publish it yourself in YouTube Studio.
+          Every video goes through three steps (script, render and upload), which you follow on the channel. It reaches YouTube as <strong>private</strong>: watch it, review it and publish it yourself in YouTube Studio.
         </p>
       </>
     ),
-    shots: [{ file: 'new-video', width: 1920, height: 450, alt: 'The New video page with no connected channel: a message and a link to Channels', caption: 'The page before a channel is connected.' }],
+    shots: [],
   },
 ];
 
@@ -290,8 +311,8 @@ function Figure({ shot }: { shot: Shot }) {
 export function GuidePage() {
   return (
     <div>
-      <PageHeader title="Guide" description="From an empty panel to the first video: find a theme with proof, review its content, connect the YouTube channel and ask for a video." />
-      <Notice>Steps 1 to 8 need an admin. A moderator can ask for videos (step 9) once a channel is connected.</Notice>
+      <PageHeader title="Guide" description="From an empty panel to the first video: find a channel idea with proof, put it in a theme, review its content, connect YouTube and ask for a video." />
+      <Notice>Steps 1 to 10 need an admin. A moderator can ask for videos (step 11) once a channel is connected.</Notice>
 
       <nav aria-label="Guide steps" className="mt-6">
         <ol className="flex flex-wrap gap-2">

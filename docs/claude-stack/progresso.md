@@ -38,6 +38,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | F2.13 | BPMN da aplicação | ✅ 03/12: quatro diagramas BPMN 2.0 (visão geral, nicho e canal, produção de vídeo, e-book e venda) desenhados do código e conferidos por segundo leitor, em [bpmn-2026-12-03](bpmn-2026-12-03/README.md), com oito pontos em aberto que o desenho revelou |
 | F2.14 | Escolher o nome do canal num select | ✅ 04/12: cartão **Channel name ideas** com um select por idioma; a escolha fica salva no nicho e aparece em **Connect a channel** ([plano](plano-2026-12-04-escolher-nome-do-canal.md), ADR 0016) |
 | F2.15 | Themes, nome do canal e página do canal (fase 1) | ✅ 04/12: **Themes** no lugar de Niches (endereços antigos redirecionam), trilha tema › canal › página, nome do canal e nome da página próprios, página do canal em `/channels/:id/page` ([plano](plano-2026-12-04-temas.md)) |
+| F2.16 | Tema › Canal › Página, com menos telas | ✅ 04/12: árvore de temas com os canais, canal em abas (vídeos, página de venda com cartões, ajustes), cadastro em etapas, uma conta do YouTube por canal ([plano](plano-2026-12-04-tema-canal-pagina.md), ADR 0025). Pendente: regravar capturas e clipes do Guia |
 
 ## Decisões já tomadas antes do /criar
 

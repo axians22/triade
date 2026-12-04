@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { Channel, Video } from '../../lib/types.ts';
@@ -7,9 +7,12 @@ import type { Channel, Video } from '../../lib/types.ts';
 export const THEME_MAX = 200;
 export const HOW_MAX = 1000;
 
-/** Staff ask for a video: a channel (niche + language), a theme and how it should be. */
+/** Staff ask for a video: a channel, a topic and how it should be. */
 export function NewVideoPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // The channel (its YouTube connection) the person came from.
+  const asked = params.get('channel') ?? '';
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [channelId, setChannelId] = useState('');
@@ -26,13 +29,13 @@ export function NewVideoPage() {
         if (cancelled) return;
         const active = list.filter((c) => c.active);
         setChannels(active);
-        setChannelId((id) => id || (active[0]?.id ?? ''));
+        setChannelId((id) => id || (active.find((c) => c.id === asked)?.id ?? active[0]?.id ?? ''));
       })
       .catch((e: unknown) => !cancelled && setLoadError(errorMessage(e)));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [asked]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -60,13 +63,13 @@ export function NewVideoPage() {
 
   return (
     <div>
-      <PageHeader title="New video" description="The script follows the content rules of the channel’s theme. The video is uploaded to YouTube as private." />
+      <PageHeader title="New video" description="The script follows the content of the channel. The video is uploaded to YouTube as private." />
       <Card>
         {channels.length === 0 ? (
           <p className="text-sm text-muted">
             There is no connected channel yet.{' '}
-            <Link to="/channels" className="text-brand underline">
-              Connect one on Channels
+            <Link to="/themes" className="text-brand underline">
+              Connect one in a channel’s settings
             </Link>
             .
           </p>
@@ -75,7 +78,7 @@ export function NewVideoPage() {
             <SelectField label="Channel" name="channelId" value={channelId} onChange={(e) => setChannelId(e.target.value)} error={errors.channelId}>
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} — {c.nicheName} · {c.language}
+                  {c.name} · {c.language}
                 </option>
               ))}
             </SelectField>

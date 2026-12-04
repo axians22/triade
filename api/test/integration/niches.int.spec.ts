@@ -104,6 +104,12 @@ describe('niches and versioned north (real database)', () => {
     expect(await prisma.nicheNorth.count()).toBe(0);
   });
 
+  it('a name in another alphabet gets a made-up slug', async () => {
+    const res = await send('post', '/api/niches', { name: '静かな時間' }, admin);
+    expect(res.status).toBe(201);
+    expect(res.body.slug).toMatch(/^channel-[0-9a-f]{8}$/);
+  });
+
   it('slugs are unique (409 slug_taken), on create and on rename', async () => {
     await send('post', '/api/niches', { name: 'Calm' }, admin);
     const dup = await send('post', '/api/niches', { name: 'Calm' }, admin);

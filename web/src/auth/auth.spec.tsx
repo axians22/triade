@@ -183,7 +183,7 @@ describe('sign-in and access', () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } } });
     renderApp('/');
     const menu = within(await screen.findByRole('navigation', { name: 'Main' }));
-    expect(menu.getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discovery', 'Themes']);
+    expect(menu.getAllByRole('link').map((a) => a.textContent)).toEqual(['Themes']);
     expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/guide');
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();

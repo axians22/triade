@@ -1,7 +1,7 @@
 # Tríade
 
 Tríade is a faceless-video factory for YouTube that runs entirely on one server at zero cost. Phase 1 (this code)
-turns a theme typed by a moderator into a finished MP4 and uploads it to a connected YouTube channel as **private**:
+turns a topic typed by a moderator, or taken from a reference video, into a finished MP4 and uploads it to a connected YouTube channel as **private**:
 
 1. **Script:** a free AI provider writes the title, description, script and stock-footage search terms, following
    the **north** of the channel's niche (narrator, theme, promise, structure, tone, audience, forbidden topics).
@@ -22,14 +22,14 @@ browser ──▶ web (SPA + /api proxy) ──▶ api (NestJS + in-process work
 
 | Folder | What it is |
 |---|---|
-| `api/` | NestJS 12 API under `/api`: Google sign-in and sessions, roles, settings, encrypted API keys, niches and their versioned north, YouTube channels (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
+| `api/` | NestJS 12 API under `/api`: Google sign-in and sessions, roles, settings, encrypted API keys, themes, channels (`niche` in the code) and their versioned content, their YouTube connections (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
 | `web/` | React 19 + Vite + React Router + Tailwind 4 panel, in English. `web/server/server.mjs` serves the build and proxies `/api` in the container. |
 | `factory/` | The MoneyPrinterTurbo image (tag `v1.3.11`, commit checked at build time), API only, non-root. |
 | `docker/` | Postgres init script (creates the `triade_test` database). |
 | `docs/claude-stack/` | Engineering docs in Portuguese: [architecture](docs/claude-stack/arquitetura.md), [ADRs](docs/claude-stack/adr/), [plan](docs/claude-stack/plano-2026-11-29-triade-fase1.md), [progress](docs/claude-stack/progresso.md), [BPMN of the application](docs/claude-stack/bpmn-2026-12-03/README.md). |
 
 Roles: **user** (signed in, waiting for access), **moderator** (videos; format, durations and voice settings) and
-**admin** (everything: settings, API keys, users, niches and their north, channels).
+**admin** (everything: settings, API keys, users, themes, channels and their content).
 
 ## Requirements
 
@@ -122,45 +122,43 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    Settings > AI for scripts sets the provider order and models.
 3. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
-4. **Discovery:** run it and press "Create theme" on a candidate. Or create a theme by hand in **Themes** and, on its
-   page, use **Find reference videos** (a search term and a language) so that its channels get automatic videos too
-   ([ADR 0022](docs/claude-stack/adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)).
-   Opening Discovery starts a four-step walkthrough (pick a theme, check the content, create the channel, first
-   video) that follows you from page to page; **Exit walkthrough** or the menu leaves it.
-5. **The theme page:** review its **Content** (the rules every script follows, called `north` in the code and the
-   API). Every edit is saved as a new version; a video keeps the version current when it was created.
-6. **Connect a channel** (admin), on the theme page: type the language, sign in to Google with the account that owns
-   the YouTube channel and allow access. Back in the panel the channel shows "Connected" and its expiry.
-7. **The channel page** (Themes, the theme, the channel): **Generate new video** makes one right away from the next
-   outlier video of the theme, with nothing to type (or "Write a topic by hand"). The list refreshes by itself until
+4. **Themes > + New** (admin) registers a channel in steps, each one saved: **Theme** (a broad subject, such as Sport),
+   **Channel** (its name; the AI can suggest one), **Content** (the rules every script follows, called `north` in the code
+   and the API; **Fill with AI** writes a draft to review), **References** (**Find reference videos**, so that automatic
+   videos have something to model, [ADR 0022](docs/claude-stack/adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)),
+   **YouTube** and **Page**. **Continue setup** resumes a channel that has no content yet. **Find one for me** goes to
+   Discovery, where **Create channel** and then **Set up channel** lead into the same steps.
+5. **Connect the YouTube account** (admin), in the setup or in the channel's **Settings** tab: type the language, sign in
+   to Google with the account that owns the YouTube channel and allow access. A channel takes one account at a time.
+6. **The channel** (Themes, then its name), **Videos** tab: **Generate new video** makes one right away from the next
+   outlier video of its references, with nothing to type (or "Write a topic by hand"). The list refreshes by itself until
    the video is uploaded as private, with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it, and an admin can Delete it (only here: the copy on YouTube stays).
 
-The panel follows theme › channel › page and video (ADR 0020). A **theme** is what is called `niche` in the code, the API
-and the database; the video's own subject (`theme` in the code) shows as **topic**. A channel has a name of its own in
-the panel (else its YouTube title) and a single **page** (`/channels/<id>/page`), with its own name, public address and
-product. On **Themes**, the **Country** select lists the themes of one
-country or of all of them (the default); the country comes from the language of the theme's channels or, while it has no
-channel, of the Discovery candidates it was created from (`pt` and `pt-BR` are Brazil, `en` the United States, `es` Mexico). **Home** shows what needs you: videos to watch and publish,
-topics waiting for approval and channels to reconnect. Guide and Settings are the icons on the right of the menu;
-Users is a tab of Settings.
+The panel follows theme › channel › page ([ADR 0025](docs/claude-stack/adr/0025-tema-canal-e-pagina-em-menos-telas.md)).
+**Themes**, the first screen, shows what needs you (videos to watch and publish, topics waiting for approval, accounts
+to reconnect) and every theme with its channels. Each channel has three tabs: **Videos**, **Sales page** and
+**Settings** (name and theme, YouTube account and identity, content and its versions, reference videos, name ideas). A
+channel is what is called `niche` in the code, the API and the database; its YouTube connection is the `youtube_channels`
+row; the video's own subject (`theme` in the code) shows as **topic**. Guide and Settings are the icons on the right of
+the menu; Users is a tab of Settings.
 
 ## Discovery: find themes automatically
 
 Discovery searches broad seed topics on YouTube, in English, Portuguese and Spanish, for recent videos that got far
 more views than their own channel usually gets (outliers: views ÷ the median of the channel's last 20 videos, 3× by
 default). Each seed × language becomes a ranked candidate with its best outlier videos and, when an AI key is set, a
-draft niche and north written by the free AI (it models the format, never copies content). See
+draft channel and content written by the free AI (it models the format, never copies content). See
 [ADR 0015](docs/claude-stack/adr/0015-descoberta-de-nichos-por-outliers.md).
 
 1. **Get a YouTube Data API key** in the same Google Cloud project as the OAuth client: APIs & Services > Library >
    enable **YouTube Data API v3**; then APIs & Services > Credentials > Create credentials > **API key**. Edit the key
    and, under API restrictions, restrict it to **YouTube Data API v3**.
 2. **Settings > API keys > YouTube Data API** (admin): paste the key and press "Test key" (spends 1 unit).
-3. **Discovery > Run now.** The page shows progress and refreshes by itself. Turn a candidate into a niche with
-   **Create theme** (the theme and its first north version are created from the draft, and stay editable in Themes),
-   or **Dismiss** it. The **Theme** select lists the candidates of one searched niche (the seed), or of all of
-   them, which is the default; it works together with the language and status filters.
+3. **Themes > + New > Find one for me > Run now.** The page shows progress and refreshes by itself. Turn a candidate
+   into a channel with **Create channel** (the channel and its first content version are created from the draft, and stay
+   editable), then **Set up channel** to put it in a theme; or **Dismiss** it. The **Topic** select lists the candidates
+   of one searched seed, or of all of them, which is the default; it works together with the language and status filters.
 
 Quota: a Google Cloud project has 10,000 YouTube units a day, shared with video uploads (about 1,600 each). A search
 costs 100 units; reading videos, channels and playlists costs 1 per call (videos and channels up to 50 per call).
@@ -173,9 +171,9 @@ runs out mid-run, the run ends with what it found; the quota resets at midnight 
 ## Automatic videos from outliers
 
 With **Settings > Automation > Automation mode** on **Automatic**, nobody types a topic: every 10 minutes Tríade looks
-at each connected channel and, when it is due, takes the next unused outlier video of its theme (the ones Discovery
+at each connected channel and, when it is due, takes the next unused outlier video of its references (the ones Discovery
 found) and asks the free AI for an original topic that uses the same angle, in the channel's language. The topic
-becomes a video at once. In **Suggest** mode the topic waits on the channel page (and shows on Home) until staff press **Make this video** or
+becomes a video at once. In **Suggest** mode the topic waits on the channel (and shows under **Needs you**) until staff press **Make this video** or
 **Dismiss**; **Direct** turns the automation off. The pace is the weekly range in Settings (2 to 3 videos a week by
 default), and the **Automation** card on Videos says when each channel gets its next video, or why it gets none. Only
 the idea of an outlier is reused: the script, the narration and the footage are always new. See
@@ -183,24 +181,27 @@ the idea of an outlier is reused: the script, the narration and the footage are 
 
 ## Channel identity
 
-On its own page (Themes, the theme, the channel), each channel has an **Identity**: its own narration
+In its **Settings** tab, each connected channel has an **Identity**: its own narration
 voice, a tagline, the "About" text, the sentence that closes every video and three colours. **Create identity** asks
-the free AI for it from the channel name and the niche north; **Edit identity** changes it by hand. From then on the
+the free AI for it from the channel name and its content; **Edit identity** changes it by hand. From then on the
 sign-off is the last sentence of every script and the tagline the last line of every description. The avatar and the
 banner are drawn from the name and the colours and downloaded as PNG (800×800 and 2560×1440) to upload in YouTube
 Studio > Customisation. See [ADR 0018](docs/claude-stack/adr/0018-identidade-do-canal.md).
 
 ## Public channel pages
 
-On the page of a channel (**Open page**), **Publish page** gives it an address, `/blog/<address>`, that anyone can open without signing in:
+In the **Sales page** tab of a channel, **Publish page** gives it an address, `/blog/<address>`, that anyone can open without signing in:
 the channel's identity and its videos, each with the player and the narration as the text of the post. `/blog` lists
-the public channels under their theme. A video shows only after you make it public in YouTube Studio (uploads stay
+the public channels under their theme. The page has a name of its own (else the YouTube title). A video shows only after you make it public in YouTube Studio (uploads stay
 private); Tríade reads that from YouTube every 30 minutes, or at once with **Check YouTube now**. The pages come with
 their own title, description and `VideoObject` data, plus `/sitemap.xml` and a `robots.txt` that allows only `/blog`.
 Each IP gets 120 requests a minute on the public routes. See
 [ADR 0019](docs/claude-stack/adr/0019-paginas-publicas-dos-canais.md).
 
-**Product for sale**, on that same screen, turns that public page into the sales page of one digital product (an
+**More cards on the page** adds up to 6 other offers, each with a title, a description, a price (empty means free) and
+an https link. A paid card shows only while the product has the seller identified.
+
+**Product for sale**, on that same tab, turns that public page into the sales page of one digital product (an
 e-book, a guide): what it is, who it is for, the chapters, an excerpt, the price, the days to give up and who sells.
 Tríade takes no payment: **Buy** opens the checkout link you paste (https only). The product shows only when it has
 that link and the seller's name, CPF or CNPJ, address and e-mail; until then the panel lists what is missing and the

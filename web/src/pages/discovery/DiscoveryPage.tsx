@@ -43,7 +43,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={tone}>{run.status === 'RUNNING' || run.status === 'QUEUED' ? 'Running' : run.status === 'DONE' ? 'Done' : 'Failed'}</Badge>
         <span className="text-muted">
-          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'niche' ? 'Search from a theme page' : 'Manual run'} · {formatDateTime(run.startedAt)}
+          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'niche' ? 'Search from a channel' : 'Manual run'} · {formatDateTime(run.startedAt)}
         </span>
         {active(run) && <Spinner />}
       </div>
@@ -124,7 +124,7 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
           <>
             <p className="text-sm">{c.draft.summary}</p>
             <details className="rounded-md border border-line p-3 text-sm">
-              <summary className="cursor-pointer font-medium">Draft north</summary>
+              <summary className="cursor-pointer font-medium">Draft content</summary>
               <dl className="mt-3 flex flex-col gap-2">
                 {(
                   [
@@ -148,8 +148,8 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
         ) : (
           <p className="text-sm text-muted">
             {c.draftStatus === 'skipped'
-              ? 'Found by “Find reference videos” on the theme page: these are reference videos of that theme, so no draft was written.'
-              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} Creating the theme gives one without a north, to write by hand.`}
+              ? 'Found by “Find reference videos” on a channel: these are reference videos of that channel, so no draft was written.'
+              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} The channel is then created without content, to write by hand.`}
           </p>
         )}
 
@@ -182,14 +182,14 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
           {c.status === 'CREATED' && c.createdNicheId && (
-            <Link to={`/themes/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
-              Open theme
+            <Link to={admin ? `/themes/new?step=theme&channel=${c.createdNicheId}` : `/channels/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
+              {admin ? 'Set up channel' : 'Open channel'}
             </Link>
           )}
           {admin && c.status === 'NEW' && (
             <>
               <Button variant="primary" onClick={() => void create()} busy={busy === 'create'} disabled={busy !== null}>
-                Create theme
+                Create channel
               </Button>
               <Button onClick={() => void dismiss()} busy={busy === 'dismiss'} disabled={busy !== null}>
                 Dismiss
@@ -203,7 +203,7 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
 }
 
 /**
- * Discovery (ADR 0015): niches found from outlier videos on YouTube. Admins run it and turn a candidate into a niche;
+ * Discovery (ADR 0015): channel ideas found from outlier videos on YouTube. Admins run it and turn a candidate into a channel;
  * moderators only read.
  */
 export function DiscoveryPage() {
@@ -289,7 +289,7 @@ export function DiscoveryPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Discovery"
-        description="Themes found from YouTube videos that got far more views than their channel usually gets."
+        description="Channel ideas found from YouTube videos that got far more views than their channel usually gets."
         actions={
           admin && (
             <Button variant="primary" onClick={() => void runNow()} busy={starting} disabled={running}>
@@ -306,8 +306,8 @@ export function DiscoveryPage() {
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56">
-          <SelectField label="Theme" value={seed} onChange={(e) => setSeed(e.target.value)}>
-            <option value="">All themes</option>
+          <SelectField label="Topic" value={seed} onChange={(e) => setSeed(e.target.value)}>
+            <option value="">All topics</option>
             {/* A niche picked before its candidates were removed stays in the list, so the select never shows a blank. */}
             {[...new Set([...seeds, ...(seed ? [seed] : [])])].map((s) => (
               <option key={s} value={s}>
@@ -341,8 +341,8 @@ export function DiscoveryPage() {
         <Card>
           <h2 className="font-semibold">Nothing matches these filters</h2>
           <p className="mt-2 text-sm text-muted">
-            No {status ? `${STATUS_FILTERS.find((f) => f.id === status)?.label.toLowerCase()} ` : ''}candidates{seed ? ` for the theme “${seed}”` : ''}
-            {language ? ` in ${LANGUAGE_NAMES[language as keyof typeof LANGUAGE_NAMES] ?? language}` : ''}. Pick another status, or go back to all themes and languages.
+            No {status ? `${STATUS_FILTERS.find((f) => f.id === status)?.label.toLowerCase()} ` : ''}candidates{seed ? ` for the topic “${seed}”` : ''}
+            {language ? ` in ${LANGUAGE_NAMES[language as keyof typeof LANGUAGE_NAMES] ?? language}` : ''}. Pick another status, or go back to all topics and languages.
           </p>
           <div className="mt-3">
             <Button
@@ -351,7 +351,7 @@ export function DiscoveryPage() {
                 setLanguage('');
               }}
             >
-              Show all themes
+              Show all topics
             </Button>
           </div>
         </Card>
@@ -368,7 +368,7 @@ export function DiscoveryPage() {
               <Link to="/settings" className="text-info underline">
                 Settings › API keys › YouTube Data API
               </Link>
-              . An AI key there also lets Discovery draft each theme&apos;s north.
+              . An AI key there also lets Discovery draft each channel&apos;s content.
             </li>
             <li>{admin ? 'Press Run now. A run takes a few minutes and spends at most the quota set in Settings › Discovery.' : 'Ask an admin to run Discovery.'}</li>
           </ol>

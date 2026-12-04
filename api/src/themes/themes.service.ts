@@ -51,7 +51,7 @@ export class ThemesService {
   ) {}
 
   async list(): Promise<ThemeView[]> {
-    const rows = await this.prisma.theme.findMany({ select: { id: true, name: true }, take: THEMES_MAX });
+    const rows = await this.prisma.theme.findMany({ select: { id: true, name: true }, orderBy: { createdAt: 'asc' }, take: THEMES_MAX });
     return rows.toSorted(byName);
   }
 
@@ -86,8 +86,14 @@ export class ThemesService {
   }
 
   async create(actorId: string, name: string): Promise<ThemeView> {
-    if ((await this.prisma.theme.count()) >= THEMES_MAX) throw new AppException(ErrorCode.CONFLICT, `At most ${THEMES_MAX} themes`, HttpStatus.CONFLICT);
-    const row = await unique(() => this.prisma.theme.create({ data: { name }, select: { id: true, name: true } }));
+    const row = await unique(() =>
+      this.prisma.$transaction(async (tx) => {
+        // One creation at a time, so that the bound holds.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('themes'))`;
+        if ((await tx.theme.count()) >= THEMES_MAX) throw new AppException(ErrorCode.CONFLICT, `At most ${THEMES_MAX} themes`, HttpStatus.CONFLICT);
+        return tx.theme.create({ data: { name }, select: { id: true, name: true } });
+      }),
+    );
     this.logger.log(`Theme ${row.id} created by ${actorId}`);
     return row;
   }

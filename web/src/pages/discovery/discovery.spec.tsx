@@ -50,18 +50,16 @@ describe('Discovery page', () => {
     // The language filter goes to the API.
     await userEvent.selectOptions(screen.getByLabelText('Language'), 'pt');
     await waitFor(() => expect(calls.some((c) => c.query.get('language') === 'pt')).toBe(true));
-    // Discovery is the first menu item.
-    expect(screen.getAllByRole('link', { name: 'Discovery' })[0]).toHaveAttribute('href', '/discovery');
   });
 
-  it('words a search made from a theme page: its run and its candidate without a draft', async () => {
+  it('words a search made from a channel: its run and its candidate without a draft', async () => {
     mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
       'GET /discovery/runs': { body: { latest: run({ trigger: 'niche', note: 'budget_reached' }), recent: [] } },
       'GET /discovery/candidates': { body: [candidate({ draft: null, draftStatus: 'skipped', status: 'CREATED' })] },
     });
     renderApp('/discovery');
-    expect(await screen.findByText(/Search from a theme page/)).toBeInTheDocument();
+    expect(await screen.findByText(/Search from a channel/)).toBeInTheDocument();
     expect(screen.getByText('The search stopped at the quota budget of a run (Settings › Discovery).')).toBeInTheDocument();
     expect(screen.queryByText(/not searched yet/)).not.toBeInTheDocument();
     expect(screen.queryByText(/no AI provider has a key/i)).not.toBeInTheDocument();
@@ -85,7 +83,7 @@ describe('Discovery page', () => {
     expect(screen.getByRole('button', { name: 'Running…' })).toBeDisabled();
   });
 
-  it('creates a theme from a candidate and links to it; dismisses another', async () => {
+  it('creates a channel from a candidate and links to it; dismisses another', async () => {
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
@@ -95,9 +93,9 @@ describe('Discovery page', () => {
     });
     renderApp('/discovery');
     const first = (await screen.findByRole('heading', { name: 'Forgotten empires explained' })).closest('li')!;
-    await userEvent.click(within(first).getByRole('button', { name: 'Create theme' }));
-    expect(await within(first).findByRole('link', { name: 'Open theme' })).toHaveAttribute('href', `/themes/${NICHE_ID}`);
-    expect(within(first).queryByRole('button', { name: 'Create theme' })).not.toBeInTheDocument();
+    await userEvent.click(within(first).getByRole('button', { name: 'Create channel' }));
+    expect(await within(first).findByRole('link', { name: 'Set up channel' })).toHaveAttribute('href', `/themes/new?step=theme&channel=${NICHE_ID}`);
+    expect(within(first).queryByRole('button', { name: 'Create channel' })).not.toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/discovery/candidates/c1/create-niche')).toBe(true);
 
     const second = screen.getByRole('heading', { name: 'space' }).closest('li')!;
@@ -126,7 +124,7 @@ describe('Discovery page', () => {
     renderApp('/discovery');
     await screen.findByRole('heading', { name: 'Forgotten empires explained' });
     expect(screen.queryByRole('button', { name: 'Run now' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create theme' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create channel' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
   });
 
@@ -139,10 +137,10 @@ describe('Discovery page', () => {
     });
     renderApp('/discovery');
     await screen.findByRole('heading', { name: 'Forgotten empires explained' });
-    const select = screen.getByLabelText('Theme');
+    const select = screen.getByLabelText('Topic');
     expect(select).toHaveValue('');
     expect(await within(select).findByRole('option', { name: 'Space' })).toBeInTheDocument();
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All themes', 'History', 'Space']);
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['All topics', 'History', 'Space']);
     expect(calls.find((c) => c.path.startsWith('/discovery/candidates'))!.query.has('seed')).toBe(false);
 
     await userEvent.selectOptions(select, 'space');
@@ -165,13 +163,13 @@ describe('Discovery page', () => {
     });
     renderApp('/discovery');
     await screen.findByRole('heading', { name: 'Forgotten empires explained' });
-    await userEvent.selectOptions(screen.getByLabelText('Theme'), await screen.findByRole('option', { name: 'Space' }));
+    await userEvent.selectOptions(screen.getByLabelText('Topic'), await screen.findByRole('option', { name: 'Space' }));
     expect(await screen.findByRole('heading', { name: 'Nothing matches these filters' })).toBeInTheDocument();
-    expect(screen.getByText(/No new candidates for the theme “space”/)).toBeInTheDocument();
+    expect(screen.getByText(/No new candidates for the topic “space”/)).toBeInTheDocument();
     expect(screen.queryByText(/Create an API key/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Show all themes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show all topics' }));
     expect(await screen.findByRole('heading', { name: 'Forgotten empires explained' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Theme')).toHaveValue('');
+    expect(screen.getByLabelText('Topic')).toHaveValue('');
   });
 
   it('shows the answer to the latest filter, even when an older one arrives later', async () => {
@@ -190,7 +188,7 @@ describe('Discovery page', () => {
       },
     });
     renderApp('/discovery');
-    const select = await screen.findByLabelText('Theme');
+    const select = await screen.findByLabelText('Topic');
     await within(select).findByRole('option', { name: 'Space' });
     await userEvent.selectOptions(select, 'history');
     await userEvent.selectOptions(select, 'space');

@@ -6,17 +6,17 @@ import { api, errorMessage } from '../../lib/api.ts';
 import type { Automation, AutomationChannel, VideoIdea, VideoSource } from '../../lib/types.ts';
 
 const MODE_TEXT: Record<Automation['mode'], string> = {
-  auto: 'Automatic: each channel gets a new video by itself, modelled on an outlier video of its theme.',
-  suggest: 'Suggest: each channel gets a topic modelled on an outlier video of its theme; it becomes a video when you approve it.',
+  auto: 'Automatic: each channel gets a new video by itself, modelled on an outlier video of its references.',
+  suggest: 'Suggest: each channel gets a topic modelled on an outlier video of its references; it becomes a video when you approve it.',
   direct: 'Direct: videos are made only when someone types a topic in New video.',
 };
 
 export const BLOCKED: Record<NonNullable<AutomationChannel['reason']>, string> = {
   off: 'Automation is off (Direct mode).',
   token: 'The YouTube token expired or was refused: reconnect the channel.',
-  no_north: 'The theme has no content rules yet.',
+  no_north: 'The channel has no content yet.',
   pending: 'A topic is waiting for your approval.',
-  no_outliers: 'No unused reference (outlier) videos left: open the theme and use Find reference videos, or wait for the next Discovery run.',
+  no_outliers: 'No unused reference (outlier) videos left: open the channel settings and use Find reference videos, or wait for the next Discovery run.',
   busy: 'A video is being made; the next topic comes after it.',
 };
 

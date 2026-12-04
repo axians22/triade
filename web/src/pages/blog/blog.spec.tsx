@@ -1,13 +1,13 @@
 import { waitFor, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
-import { channel, NICHE_ID } from '../../test/fixtures.ts';
+import { channel, channelScreen, NICHE_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { slugOf } from '../channels/ChannelPublicPage.tsx';
 import { blogDate, blogText } from './blog-text.ts';
 
 const identity = { tagline: 'Um minuto para virar o dia', about: 'Todo dia, um minuto de foco.', colors: { background: '#101820', primary: '#fee715', accent: '#ff5a36' } };
-const card = { slug: 'energia', title: 'Energia Instantânea', language: 'pt-BR', identity, posts: 1 };
+const card = { slug: 'energia', title: 'Energia Instantânea', language: 'pt-BR', identity, posts: 1, offers: { items: [], seller: null, withdrawalDays: null } };
 const item = { id: 'VwSCg49tqDo', title: 'Foco em um minuto', excerpt: 'Um empurrão rápido.', publishedAt: '2026-12-01T10:00:00.000Z', aspect: '9:16' };
 
 describe('public channel pages', () => {
@@ -57,12 +57,13 @@ describe('public channel pages', () => {
     expect(within(screen.getByRole('region', { name: 'Mais deste canal' })).getByRole('link', { name: /Outro vídeo/ })).toHaveAttribute('href', '/blog/energia/otherVid001');
   });
 
-  it('lists the channels under their theme, and says when a page does not exist', async () => {
-    mockApi({ 'GET /public/blog': { body: { niches: [{ name: 'Motivation', slug: 'motivation', channels: [card] }] } } });
+  it('lists the channels under their theme, those with none last, and says when a page does not exist', async () => {
+    mockApi({ 'GET /public/blog': { body: { themes: [{ id: 't1', name: 'Motivation', channels: [card] }, { id: null, name: null, channels: [{ ...card, slug: 'solto', title: 'Solto' }] }] } } });
     const first = renderApp('/blog');
     const niche = await screen.findByRole('region', { name: 'Motivation' });
     expect(within(niche).getByRole('link', { name: /Energia Instantânea/ })).toHaveAttribute('href', '/blog/energia');
     expect(within(niche).getByText('1 vídeo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Solto/ })).toHaveAttribute('href', '/blog/solto');
     first.unmount();
     renderApp('/blog/nope');
     expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -79,7 +80,7 @@ describe('Public page of a channel in the panel', () => {
     let current = channel({ title: 'Energia Instantânea' });
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches': { body: [] },
+      ...channelScreen(),
       'GET /channels': () => ({ body: [current] }),
       'PATCH /channels/:id': (req) => {
         current = { ...current, ...(req.body as object) };
@@ -88,7 +89,7 @@ describe('Public page of a channel in the panel', () => {
       'POST /blog/sync': { body: { channels: 1, checked: 3, public: 2, failed: 0 } },
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'Public page of Energia Instantânea' });
     expect(within(section).getByText('Not published')).toBeInTheDocument();
     const address = within(section).getByLabelText('Page address');
@@ -110,28 +111,50 @@ describe('Public page of a channel in the panel', () => {
     expect(calls.findLast((c) => c.method === 'PATCH')?.body).toEqual({ publicSlug: null });
   });
 
-  it('the theme page manages the channels of that theme', async () => {
-    mockApi({
-      'GET /auth/me': { body: { user: MODERATOR } },
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: null, channelNameIdeas: [] } },
-      'GET /niches/:id/norths': { body: [] },
-      'GET /channels': { body: [channel({ publicSlug: 'inventions-en' }), channel({ id: 'other', title: 'Other theme', nicheId: 'another' })] },
-    });
-    renderApp(`/themes/${NICHE_ID}`);
-    expect(await screen.findByRole('link', { name: 'Inventions EN' })).toHaveAttribute('href', `/channels/${channel().id}`);
-    expect(screen.queryByText('Other theme')).not.toBeInTheDocument();
-  });
-
   it('the channel page shows the public page of the channel', async () => {
     mockApi({
       'GET /auth/me': { body: { user: MODERATOR } },
+      ...channelScreen(),
       'GET /channels': { body: [channel({ publicSlug: 'inventions-en' })] },
       'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
       'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } },
     });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'Public page of Inventions EN' });
     expect(within(section).getByRole('link', { name: '/blog/inventions-en' })).toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: 'Take offline' })).not.toBeInTheDocument();
+  });
+});
+
+describe('cards of the public page', () => {
+  const offers = {
+    items: [
+      { title: 'Checklist da manhã', description: 'Uma folha para imprimir.', price: '', url: 'https://example.com/checklist.pdf' },
+      { title: 'Planner', description: 'Doze semanas.', price: 'R$ 19', url: 'https://pay.example.com/planner' },
+      { title: 'Ruim', description: 'Endereço inseguro.', price: '', url: 'javascript:alert(1)' },
+    ],
+    seller: { name: 'Fulano de Tal', taxId: '00.000.000/0001-00', address: 'Rua Exemplo, 100', email: 'contato@example.com' },
+    withdrawalDays: 30,
+  };
+  const body = { ...card, offers, youtubeChannelId: 'UC123', items: [item], page: 1, pageSize: 24 };
+
+  it('shows free and paid cards, links only to https and says who sells', async () => {
+    mockApi({ 'GET /public/blog/energia': { body } });
+    renderApp('/blog/energia');
+    expect(await screen.findByRole('heading', { name: 'Checklist da manhã' })).toBeInTheDocument();
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('https://example.com/checklist.pdf');
+    expect(hrefs).toContain('https://pay.example.com/planner');
+    expect(hrefs.some((h) => h?.startsWith('javascript:'))).toBe(false);
+    expect(screen.getByText('R$ 19')).toBeInTheDocument();
+    expect(screen.getByText(/Fulano de Tal/)).toBeInTheDocument();
+    expect(screen.getByText(/30 dias/)).toBeInTheDocument();
+  });
+
+  it('keeps the cards off older pages of videos', async () => {
+    mockApi({ 'GET /public/blog/energia': { body: { ...body, posts: 60, page: 2 } } });
+    renderApp('/blog/energia?page=2');
+    expect(await screen.findByRole('navigation', { name: 'Páginas' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Checklist da manhã' })).not.toBeInTheDocument();
   });
 });

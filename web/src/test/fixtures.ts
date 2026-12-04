@@ -58,7 +58,10 @@ export function channel(over: Record<string, unknown> = {}) {
     youtubeChannelId: 'UC123',
     title: 'Inventions EN',
     name: (over.name ?? over.title ?? 'Inventions EN') as string,
-    displayName: null,
+    themeId: null,
+    themeName: null,
+    offers: [],
+    sellerIdentified: false,
     pageName: null,
     nicheId: NICHE_ID,
     nicheName: 'Inventions',
@@ -77,6 +80,16 @@ export function channel(over: Record<string, unknown> = {}) {
     active: true,
     ...over,
   };
+}
+
+/** One channel as GET /niches/:id gives it. */
+export function niche(over: Record<string, unknown> = {}) {
+  return { id: NICHE_ID, name: 'Inventions', slug: 'inventions', themeId: null, themeName: null, createdAt: '2026-11-29T12:00:00.000Z', north: null, channelNameIdeas: [], references: { sources: [], videos: 0 }, ...over };
+}
+
+/** What the screen of a channel reads besides GET /channels. */
+export function channelScreen(over: Record<string, unknown> = {}) {
+  return { 'GET /niches/:id': { body: niche(over) }, 'GET /niches/:id/norths': { body: [] }, 'GET /themes': { body: [] } };
 }
 
 export const VIDEO_ID = '33333333-3333-4333-8333-333333333333';

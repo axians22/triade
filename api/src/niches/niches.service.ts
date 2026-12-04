@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
 import { outliersLeft } from '../automation/ideas.domain.js';
@@ -123,7 +124,8 @@ export class NichesService {
   }
 
   async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput; themeId?: string | null }): Promise<NicheView> {
-    const slug = input.slug ?? slugify(input.name);
+    // A name in another alphabet has letters but nothing to build a slug from: it gets a made-up one.
+    const slug = input.slug ?? (slugify(input.name) || (/[\p{L}\p{N}]/u.test(input.name) ? `channel-${randomUUID().slice(0, 8)}` : ''));
     if (!slug) throw AppException.validation([{ path: 'slug', message: 'Give a slug: the name has no letters or digits to build one from' }]);
     if (input.themeId) await this.ensureTheme(input.themeId);
     const niche = await this.uniqueSlug(() =>

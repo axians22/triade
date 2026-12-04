@@ -13,15 +13,16 @@ describe('offers of a channel page', () => {
     expect(offersSchema.safeParse([{ ...free, url: 'javascript:alert(1)' }]).success).toBe(false);
     expect(offersSchema.safeParse([{ ...free, title: '<b>x</b>' }]).success).toBe(false);
     expect(offersSchema.safeParse([{ ...free, extra: 1 }]).success).toBe(false);
+    expect(offersSchema.safeParse([{ ...free, description: 'a\u0000b' }]).success).toBe(false);
   });
 
   it('shows paid cards only with an identified seller, and nothing on a disconnected channel', () => {
     const offers = [free, paid];
-    expect(publicOffers({ active: true, offers, product: null })).toEqual({ items: [free], seller: null });
+    expect(publicOffers({ active: true, offers, product: null })).toEqual({ items: [free], seller: null, withdrawalDays: null });
     const product = { ...validProduct(), updatedAt: '2026-12-04T00:00:00.000Z' };
-    expect(publicOffers({ active: true, offers, product })).toEqual({ items: offers, seller: validProduct().seller });
-    expect(publicOffers({ active: true, offers: [free], product })).toEqual({ items: [free], seller: null });
-    expect(publicOffers({ active: false, offers, product })).toEqual({ items: [], seller: null });
+    expect(publicOffers({ active: true, offers, product })).toEqual({ items: offers, seller: validProduct().seller, withdrawalDays: validProduct().withdrawalDays });
+    expect(publicOffers({ active: true, offers: [free], product })).toEqual({ items: [free], seller: null, withdrawalDays: null });
+    expect(publicOffers({ active: false, offers, product })).toEqual({ items: [], seller: null, withdrawalDays: null });
   });
 
   it('reads a broken stored value as no cards', () => {

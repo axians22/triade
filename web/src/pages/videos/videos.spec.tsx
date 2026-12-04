@@ -17,7 +17,7 @@ describe('New video', () => {
     });
     renderApp('/videos/new');
     const select = await screen.findByLabelText('Channel');
-    expect(within(select).getByRole('option', { name: 'Inventions EN — Inventions · en' })).toBeInTheDocument();
+    expect(within(select).getByRole('option', { name: 'Inventions EN · en' })).toBeInTheDocument();
     expect(within(select).queryByRole('option', { name: /Gone/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();
@@ -26,6 +26,12 @@ describe('New video', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(await screen.findByRole('heading', { name: 'The stapler' })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ channelId: channel().id, theme: 'The stapler', howItShouldBe: 'Funny' });
+  });
+
+  it('comes with the channel it was opened from', async () => {
+    mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [channel(), channel({ id: 'c2', title: 'Cosmos' })] } });
+    renderApp('/videos/new?channel=c2');
+    expect(await screen.findByLabelText('Channel')).toHaveValue('c2');
   });
 
   it('limits the topic to 200 characters and shows north_missing', async () => {
@@ -39,13 +45,13 @@ describe('New video', () => {
     await userEvent.clear(theme);
     await userEvent.type(theme, 'ok');
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
-    expect(await screen.findByText(/has no content rules yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/has no content yet/)).toBeInTheDocument();
   });
 
-  it('points to Channels when none is connected', async () => {
+  it('points to Themes when none is connected', async () => {
     mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [] } });
     renderApp('/videos/new');
-    expect(await screen.findByRole('link', { name: 'Connect one on Channels' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Connect one in a channel’s settings' })).toHaveAttribute('href', '/themes');
   });
 });
 
@@ -122,7 +128,7 @@ describe('Automation on the Videos page', () => {
     renderApp('/videos');
     expect(await screen.findByText(/^Automatic: each channel gets a new video by itself/)).toBeInTheDocument();
     expect(screen.getByText(/^Next video on /)).toBeInTheDocument();
-    expect(screen.getByText(/^No unused reference \(outlier\) videos left: open the theme and use Find reference videos/)).toBeInTheDocument();
+    expect(screen.getByText(/^No unused reference \(outlier\) videos left: open the channel settings and use Find reference videos/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Change in Settings' })).toHaveAttribute('href', '/settings?tab=automation');
     await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
     expect(await screen.findByText('A video is being made; the next topic comes after it.')).toBeInTheDocument();

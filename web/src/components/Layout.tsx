@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { useUser, useAuth } from '../auth/AuthContext.tsx';
 import { type Theme, useTheme } from '../lib/theme.ts';
 import { Badge, Button } from './ui.tsx';
-import { WalkthroughBar, WalkthroughProvider } from './Walkthrough.tsx';
 
 export interface NavItem {
   to: string;
@@ -13,11 +12,7 @@ export interface NavItem {
 }
 
 /** The panel's sections, in menu order: the pages follow theme › channel › video, all under Themes. */
-export const NAV: readonly NavItem[] = [
-  { to: '/', label: 'Home', match: /^\/$/ },
-  { to: '/discovery', label: 'Discovery', match: /^\/discovery/ },
-  { to: '/themes', label: 'Themes', match: /^\/(themes|channels|videos)(\/|$)/ },
-];
+export const NAV: readonly NavItem[] = [{ to: '/themes', label: 'Themes', match: /^\/($|themes|channels|videos|discovery)/ }];
 
 /** Set up once, then rarely opened: icons on the right of the menu. Users is a tab of Settings. */
 export const SIDE_NAV: readonly (NavItem & { icon: string })[] = [
@@ -50,14 +45,13 @@ export function Layout() {
     ));
 
   return (
-    <WalkthroughProvider>
     <div className="min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded focus:bg-surface focus:p-2">
         Skip to content
       </a>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-          <Link to="/" className="text-lg font-semibold">
+          <Link to="/themes" className="text-lg font-semibold">
             Tríade
           </Link>
           <nav aria-label="Main" className="hidden flex-1 md:block">
@@ -137,12 +131,10 @@ export function Layout() {
           </div>
         )}
       </header>
-      <WalkthroughBar />
       <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
         <Outlet />
       </main>
     </div>
-    </WalkthroughProvider>
   );
 }
 

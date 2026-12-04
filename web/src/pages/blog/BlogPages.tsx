@@ -4,6 +4,7 @@ import { api, ApiError } from '../../lib/api.ts';
 import type { BlogChannel, BlogChannelCard, BlogIndex, BlogPost, BlogPostCard } from '../../lib/types.ts';
 import { avatarSvg, inkOn, svgDataUrl } from '../channels/identity-art.ts';
 import { blogDate, blogText } from './blog-text.ts';
+import { Offers } from './Offers.tsx';
 import { SalesPage } from './SalesPage.tsx';
 
 /** A channel without an identity yet still gets a page. */
@@ -123,7 +124,7 @@ function PostGrid({ slug, language, posts }: { slug: string; language: string; p
   );
 }
 
-/** /blog: every public channel, under its niche. */
+/** /blog: every public channel, under its theme. */
 export function BlogIndexPage() {
   const res = usePublic<BlogIndex>('/public/blog');
   const language = typeof navigator === 'undefined' ? 'en' : navigator.language;
@@ -134,10 +135,10 @@ export function BlogIndexPage() {
     <Shell language={language}>
       <main className="mx-auto max-w-5xl px-4 py-10">
         <h1 className="text-3xl font-extrabold tracking-tight">{t.channels}</h1>
-        {res.data.niches.length === 0 && <p className="mt-6 text-muted">{t.noVideos}</p>}
-        {res.data.niches.map((n) => (
-          <section key={n.slug} aria-label={n.name} className="mt-8">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{n.name}</h2>
+        {res.data.themes.length === 0 && <p className="mt-6 text-muted">{t.noVideos}</p>}
+        {res.data.themes.map((n) => (
+          <section key={n.id} aria-label={n.name ?? t.channels} className="mt-8">
+            {n.name && <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{n.name}</h2>}
             <ul className="mt-3 grid gap-4 sm:grid-cols-2">
               {n.channels.map((c) => {
                 const { background, primary } = colorsOf(c);
@@ -176,6 +177,7 @@ export function BlogChannelPage() {
   const channel = res.state === 'ok' ? res.data : null;
   // Older pages of videos (?page=2…) do not repeat the sale.
   const product = channel && channel.page === 1 ? channel.product : null;
+  const offers = channel && channel.page === 1 && channel.offers.items.length > 0 ? <Offers channel={channel} /> : null;
   useTitle(channel ? (product ? `${product.headline} · ${channel.title}` : channel.identity ? `${channel.title}: ${channel.identity.tagline}` : channel.title) : null);
   if (!channel) return <Message kind={res.state === 'ok' ? 'loading' : res.state} />;
   const t = blogText(channel.language);
@@ -200,6 +202,7 @@ export function BlogChannelPage() {
       <SalesPage
         channel={channel}
         product={product}
+        offers={offers}
         videos={
           <>
             <PostGrid slug={channel.slug} language={channel.language} posts={channel.items} />
@@ -221,6 +224,7 @@ export function BlogChannelPage() {
             <p className="mt-2 whitespace-pre-wrap text-lg leading-relaxed">{channel.identity.about}</p>
           </section>
         )}
+        {offers && <div className="mt-10">{offers}</div>}
         <section aria-labelledby="blog-videos" className="mt-10">
           <h2 id="blog-videos" className="mb-4 text-2xl font-bold">
             {t.videos}

@@ -1,26 +1,27 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import { AuthGate } from './auth/AuthGate.tsx';
 import { AuthProvider } from './auth/AuthContext.tsx';
 import { Layout } from './components/Layout.tsx';
 import { BlogRoutes } from './pages/blog/BlogPages.tsx';
-import { ChannelPage } from './pages/channels/ChannelPage.tsx';
-import { ChannelSitePage } from './pages/channels/ChannelSitePage.tsx';
-import { ChannelsPage } from './pages/channels/ChannelsPage.tsx';
+import { ChannelPageTab } from './pages/channels/ChannelSitePage.tsx';
+import { ChannelScreen } from './pages/channels/ChannelScreen.tsx';
+import { ChannelSettingsTab } from './pages/channels/ChannelSettingsTab.tsx';
+import { ChannelVideosTab } from './pages/channels/ChannelVideosTab.tsx';
 import { DiscoveryPage } from './pages/discovery/DiscoveryPage.tsx';
-import { HomePage } from './pages/HomePage.tsx';
 import { GuidePage } from './pages/guide/GuidePage.tsx';
-import { NicheDetailPage } from './pages/niches/NicheDetailPage.tsx';
-import { NichesPage } from './pages/niches/NichesPage.tsx';
+import { NewChannelPage } from './pages/themes/NewChannelPage.tsx';
+import { ThemesPage } from './pages/themes/ThemesPage.tsx';
 import { NewVideoPage } from './pages/videos/NewVideoPage.tsx';
 import { VideoDetailPage } from './pages/videos/VideoDetailPage.tsx';
 import { VideosPage } from './pages/videos/VideosPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { SettingsPage } from './pages/settings/SettingsPage.tsx';
 
-/** Themes were called niches: old addresses (bookmarks, links already shared) keep working. */
-function OldNicheAddress() {
-  const { pathname, search, hash } = useLocation();
-  return <Navigate replace to={`${pathname.replace(/^\/niches/, '/themes')}${search}${hash}`} />;
+/** Sends an old address to its new one, keeping the query (Google's ?result=, bookmarks). */
+function Moved({ to }: { to: (id: string) => string }) {
+  const { id = '' } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate replace to={`${to(id)}${search}${hash}`} />;
 }
 
 function PanelRoutes() {
@@ -29,17 +30,23 @@ function PanelRoutes() {
       <AuthGate>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
+            <Route index element={<Moved to={() => '/themes'} />} />
+            <Route path="themes" element={<ThemesPage />} />
+            <Route path="themes/new" element={<NewChannelPage />} />
+            {/* What was a niche is a channel now. */}
+            <Route path="themes/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
+            <Route path="niches" element={<Moved to={() => '/themes'} />} />
+            <Route path="niches/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
+            <Route path="channels" element={<Moved to={() => '/themes'} />} />
+            <Route path="channels/:id" element={<ChannelScreen />}>
+              <Route index element={<ChannelVideosTab />} />
+              <Route path="page" element={<ChannelPageTab />} />
+              <Route path="settings" element={<ChannelSettingsTab />} />
+            </Route>
             <Route path="discovery" element={<DiscoveryPage />} />
             <Route path="videos" element={<VideosPage />} />
             <Route path="videos/new" element={<NewVideoPage />} />
             <Route path="videos/:id" element={<VideoDetailPage />} />
-            <Route path="channels" element={<ChannelsPage />} />
-            <Route path="channels/:id" element={<ChannelPage />} />
-            <Route path="themes" element={<NichesPage />} />
-            <Route path="themes/:id" element={<NicheDetailPage />} />
-            <Route path="niches/*" element={<OldNicheAddress />} />
-            <Route path="channels/:id/page" element={<ChannelSitePage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="users" element={<Navigate to="/settings?tab=users" replace />} />
             <Route path="guide" element={<GuidePage />} />

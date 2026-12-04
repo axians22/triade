@@ -29,8 +29,8 @@ function Handle({ name }: { name: string }) {
   return <p className="break-all font-mono text-xs text-muted">@{handleOf(name)}</p>;
 }
 
-/** The ideas of one language as a select; picking one saves it on the niche. */
-function Choice({ nicheId, entry, onChanged }: { nicheId: string; entry: ChannelNameIdeas; onChanged: (n: Niche) => void }) {
+/** The ideas of one language as a select; picking one saves it. */
+function Choice({ nicheId, entry, onChanged, onChosen }: { nicheId: string; entry: ChannelNameIdeas; onChanged: (n: Niche) => void; onChosen: (name: string) => Promise<void> }) {
   // The latest value being saved, shown until its request ends; on failure the stored choice comes back.
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +44,8 @@ function Choice({ nicheId, entry, onChanged }: { nicheId: string; entry: Channel
   const save = async (name: string, turn: number) => {
     try {
       onChanged(await api<Niche>('PUT', `/niches/${nicheId}/channel-names/choice`, { language: entry.language, name: name || null }));
+      // Picking a name renames the channel (only the latest pick).
+      if (name && turn === turns.current) await onChosen(name);
     } catch (err) {
       // The only invalid value a select can send is a name of a list replaced meanwhile (another tab).
       if (turn === turns.current) setError(err instanceof ApiError && err.code === 'validation_failed' ? 'That name is no longer in this list. Reload the page.' : errorMessage(err));
@@ -109,8 +111,8 @@ function Ideas({ entry }: { entry: ChannelNameIdeas }) {
   );
 }
 
-/** AI ideas for the name of a channel of this niche, one list per language. Admins ask for them and choose one; staff read them. */
-export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; canEdit: boolean; onChanged: (n: Niche) => void }) {
+/** AI ideas for the name of this channel, one list per language. Admins ask for them and pick one, which renames it; staff read them. */
+export function ChannelNamesCard({ niche, canEdit, onChanged, onChosen }: { niche: Niche; canEdit: boolean; onChanged: (n: Niche) => void; onChosen: (name: string) => Promise<void> }) {
   const ideas = niche.channelNameIdeas ?? [];
   const [language, setLanguage] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -140,7 +142,7 @@ export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; 
     <Card>
       <h2 className="text-lg font-semibold">Channel name ideas</h2>
       <p className="mt-1 text-sm text-muted">
-        Names for a YouTube channel of this theme, written by the AI from the theme’s content. They are ideas: before using one, search YouTube to check that the name and the handle are free.
+        Names written by the AI from the channel’s content. Picking one renames the channel here. Before using it on YouTube, search there to check that the name and the handle are free.
       </p>
       {canEdit && (
         <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-start">
@@ -159,7 +161,7 @@ export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; 
           </div>
         </form>
       )}
-      {!niche.north && canEdit && <p className="mt-3 text-xs text-muted">This theme has no content rules yet, so the ideas come from its name only. Write the content first for better names.</p>}
+      {!niche.north && canEdit && <p className="mt-3 text-xs text-muted">This channel has no content yet, so the ideas come from its name only. Write the content first for better names.</p>}
       {error && (
         <div className="mt-3">
           <Notice tone="danger">{error}</Notice>
@@ -170,7 +172,7 @@ export function ChannelNamesCard({ niche, canEdit, onChanged }: { niche: Niche; 
       ) : (
         <div className="mt-5 flex flex-col gap-6">
           {ideas.map((entry) =>
-            canEdit ? <Choice key={`${entry.language} ${entry.createdAt}`} nicheId={niche.id} entry={entry} onChanged={onChanged} /> : <Ideas key={entry.language} entry={entry} />,
+            canEdit ? <Choice key={`${entry.language} ${entry.createdAt}`} nicheId={niche.id} entry={entry} onChanged={onChanged} onChosen={onChosen} /> : <Ideas key={entry.language} entry={entry} />,
           )}
         </div>
       )}

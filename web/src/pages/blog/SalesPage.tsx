@@ -40,7 +40,7 @@ function useLetterSize(): { index: number; change: (by: number) => void } {
  * excerpt, the price, the right to give up and who sells. Tríade takes no payment: Buy opens the seller's link.
  * There is no countdown, crossed-out price, testimonial or pop-up, by design.
  */
-export function SalesPage({ channel, product, videos }: { channel: BlogChannel; product: PublicProduct; videos: ReactNode }) {
+export function SalesPage({ channel, product, offers, videos }: { channel: BlogChannel; product: PublicProduct; offers: ReactNode; videos: ReactNode }) {
   const t = salesText(channel.language);
   const size = useLetterSize();
   const pay = safePaymentUrl(product.paymentUrl);
@@ -266,6 +266,12 @@ export function SalesPage({ channel, product, videos }: { channel: BlogChannel; 
             </div>
           </div>
         </section>
+
+        {offers && (
+          <section>
+            <div className="sp-wrap">{offers}</div>
+          </section>
+        )}
 
         {product.faq.length > 0 && (
           <section aria-labelledby="sp-faq">

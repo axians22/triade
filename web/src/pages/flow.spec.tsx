@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../test/api-mock.ts';
-import { channel, NICHE_ID, video, VIDEO_ID } from '../test/fixtures.ts';
+import { channel, channelScreen, niche, NICHE_ID, video, VIDEO_ID } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
 
 const CHANNEL_ID = channel().id;
@@ -15,51 +15,29 @@ function routes(over: Record<string, MockHandler> = {}): Record<string, MockHand
     'GET /channels': { body: [channel()] },
     'GET /automation': { body: { mode: 'auto', channels: [plan()], ideas: [] } },
     'GET /videos': { body: page([]) },
+    ...channelScreen({ name: 'Inventions EN' }),
+    'GET /niches/:id': (_req, p) => (p.id === NICHE_ID ? { body: niche({ name: 'Inventions EN' }) } : { status: 404, body: { error: 'not_found' } }),
     ...over,
   };
 }
 
-describe('Home page', () => {
-  it('shows the numbers, what needs the person and what comes next', async () => {
+describe('Needs you, atop Themes', () => {
+  it('lists the videos to publish, the topics to approve and the connections to renew', async () => {
     mockApi(
       routes({
-        'GET /channels': { body: [channel(), channel({ id: 'c2', title: 'Cosmos', tokenState: 'expired' })] },
+        'GET /channels': { body: [channel(), channel({ id: 'c2', name: 'Cosmos', nicheId: 'n2', tokenState: 'expired' })] },
         'GET /automation': { body: { mode: 'suggest', channels: [plan()], ideas: [idea] } },
-        'GET /overview': {
-          body: {
-            counts: { niches: 2, channels: 3, videosLive: 4, videosInProgress: 1 },
-            toPublish: { total: 7, items: [video({ state: 'UPLOADED', title: 'The stapler story', youtubeVideoId: 'yt1' })] },
-            latest: [video({ state: 'UPLOADED', title: 'The stapler story', youtubePrivacy: 'public' }), video({ id: 'v2', theme: 'Paper clips', state: 'RENDERING' })],
-          },
-        },
+        'GET /overview': { body: { counts: { niches: 2, channels: 3, videosLive: 4, videosInProgress: 1 }, toPublish: { total: 7, items: [video({ state: 'UPLOADED', title: 'The stapler story', youtubeVideoId: 'yt1' })] }, latest: [] } },
+        'GET /themes/tree': { body: { items: [], total: 0, page: 1, pageSize: 50 } },
       }),
     );
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Themes: 2' })).toHaveAttribute('href', '/themes');
-    // Only the page's own menu item is the current one (Home's address is a prefix of every other).
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').filter((l) => l.getAttribute('aria-current')).map((l) => l.textContent)).toEqual(['Home']);
-    expect(screen.getByText('Videos live').nextSibling).toHaveTextContent('4');
-
-    const todo = within(screen.getByRole('heading', { name: 'Needs you' }).closest('section')!);
+    const todo = within((await screen.findByRole('heading', { name: 'Needs you' })).closest('section')!);
     expect(todo.getByRole('link', { name: 'Open video' })).toHaveAttribute('href', `/videos/${VIDEO_ID}`);
     expect(todo.getByText(/“The zipper” is waiting for your approval/)).toBeInTheDocument();
     expect(todo.getByText(/Cosmos · the YouTube connection stopped working/)).toBeInTheDocument();
-    expect(todo.getAllByRole('link', { name: 'Open channel' }).map((a) => a.getAttribute('href'))).toEqual([`/channels/${CHANNEL_ID}`, '/channels/c2']);
+    expect(todo.getAllByRole('link', { name: 'Open channel' }).map((a) => a.getAttribute('href'))).toEqual([`/channels/${NICHE_ID}`, '/channels/n2/settings']);
     expect(todo.getByText(/And 6 more videos waiting/)).toBeInTheDocument();
-
-    expect(screen.getByText(/Next video on/)).toBeInTheDocument();
-    const latest = within(screen.getByRole('heading', { name: 'Latest videos' }).closest('section')!);
-    expect(latest.getByText('Live')).toBeInTheDocument();
-    expect(latest.getByText('Rendering')).toBeInTheDocument();
-  });
-
-  it('points an empty panel to Discovery', async () => {
-    mockApi(routes({ 'GET /channels': { body: [] }, 'GET /automation': { body: { mode: 'auto', channels: [], ideas: [] } }, 'GET /overview': { body: { counts: { niches: 0, channels: 0, videosLive: 0, videosInProgress: 0 }, toPublish: { total: 0, items: [] }, latest: [] } } }));
-    renderApp('/');
-    expect(await screen.findByText('Start with Discovery')).toBeInTheDocument();
-    expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Discovery' })).toHaveAttribute('href', '/discovery');
   });
 });
 
@@ -75,11 +53,11 @@ describe('Channel page', () => {
         },
       }),
     );
-    renderApp(`/channels/${CHANNEL_ID}`);
+    renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('heading', { name: 'Inventions EN', level: 1 })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').filter((l) => l.getAttribute('aria-current')).map((l) => l.textContent)).toEqual(['Themes']);
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
-    expect(crumbs.getByRole('link', { name: 'Inventions' })).toHaveAttribute('href', `/themes/${NICHE_ID}`);
+    expect(crumbs.getByText('Inventions EN')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('link', { name: 'The stapler story' })).toHaveAttribute('href', `/videos/${VIDEO_ID}`);
     expect(screen.getByText(/modelled on “Outlier A”/)).toBeInTheDocument();
     expect(screen.getByText('Private: watch and publish')).toBeInTheDocument();
@@ -111,7 +89,7 @@ describe('Channel page', () => {
         },
       }),
     );
-    renderApp(`/channels/${CHANNEL_ID}`);
+    renderApp(`/channels/${NICHE_ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Generate new video' }));
     expect(await screen.findByText(/No unused reference \(outlier\) videos left/)).toBeInTheDocument();
 
@@ -124,7 +102,7 @@ describe('Channel page', () => {
 
   it('a moderator sees the videos but neither generates nor deletes; an unknown channel is not found', async () => {
     mockApi(routes({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /videos': { body: page([video({ state: 'FAILED', failureReason: 'script_invalid' })]) } }));
-    const first = renderApp(`/channels/${CHANNEL_ID}`);
+    const first = renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('link', { name: 'The stapler' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Generate new video' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
@@ -140,65 +118,10 @@ describe('Video page', () => {
     const calls = mockApi(routes({ 'GET /videos/:id': { body: video({ state: 'UPLOADED', title: 'The stapler story', jobs: [] }) }, 'DELETE /videos/:id': { status: 204 } }));
     renderApp(`/videos/${VIDEO_ID}`);
     const crumbs = within(await screen.findByRole('navigation', { name: 'Breadcrumb' }));
-    expect(crumbs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/themes', `/themes/${NICHE_ID}`, `/channels/${CHANNEL_ID}`]);
+    expect(crumbs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/themes', `/channels/${NICHE_ID}`]);
     await userEvent.click(screen.getByRole('button', { name: 'Delete video' }));
     expect(await screen.findByRole('heading', { name: 'Inventions EN', level: 1 })).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === `/videos/${VIDEO_ID}`)).toBe(true);
     confirm.mockRestore();
-  });
-});
-
-const walk = () =>
-  routes({
-    'GET /discovery/candidates': { body: [] },
-    'GET /discovery/runs': { body: { runs: [], total: 0, page: 1, pageSize: 5, running: null, quota: null } },
-    'GET /niches': { body: [{ id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', northVersion: 1, languages: [] }] },
-    'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: null, channelNameIdeas: [] } },
-    'GET /niches/:id/norths': { body: [] },
-    'GET /videos': { body: page([video({ state: 'UPLOADED' })]) },
-    'GET /videos/:id': { body: video({ state: 'UPLOADED', jobs: [] }) },
-    'GET /overview': { body: { counts: { niches: 1, channels: 1, videosLive: 0, videosInProgress: 0 }, toPublish: { total: 0, items: [] }, latest: [] } },
-  });
-const current = () => within(screen.getByRole('navigation', { name: 'Walkthrough' })).getByText(/·/, { selector: '[aria-current="step"]' }).textContent;
-
-describe('Walkthrough', () => {
-  beforeEach(() => window.sessionStorage.clear());
-
-  it('starts at Discovery, follows theme, channel and video, and ends at Home', async () => {
-    mockApi(walk());
-    const first = renderApp('/discovery');
-    await screen.findByRole('navigation', { name: 'Walkthrough' });
-    expect(current()).toBe('1 · Pick a theme');
-    first.unmount();
-
-    // The next pages are opened by the app's own links; the steps follow (kept for the browser session).
-    renderApp(`/themes/${NICHE_ID}`);
-    await screen.findByRole('heading', { name: 'Inventions', level: 1 });
-    expect(current()).toBe('2 · Check the content');
-    await userEvent.click(await screen.findByRole('link', { name: 'Continue: open the channel →' }));
-    await screen.findByRole('heading', { name: 'Inventions EN', level: 1 });
-    expect(current()).toBe('3 · Create the channel');
-    await userEvent.click(await screen.findByRole('link', { name: 'Continue: open the video →' }));
-    await waitFor(() => expect(current()).toBe('4 · First video'));
-    await userEvent.click(await screen.findByRole('link', { name: 'Finish: go to Home →' }));
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Walkthrough' })).not.toBeInTheDocument();
-  });
-
-  it('never shows on the free way in, through Themes', async () => {
-    mockApi(walk());
-    renderApp('/themes');
-    await userEvent.click(await screen.findByRole('link', { name: 'Inventions EN' }));
-    await screen.findByRole('heading', { name: 'Inventions EN', level: 1 });
-    expect(screen.queryByRole('navigation', { name: 'Walkthrough' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Continue/ })).not.toBeInTheDocument();
-  });
-
-  it('is left by the Exit link', async () => {
-    mockApi(walk());
-    renderApp('/discovery');
-    await userEvent.click(await screen.findByRole('link', { name: 'Exit walkthrough' }));
-    expect(await screen.findByRole('heading', { name: 'Themes' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Walkthrough' })).not.toBeInTheDocument();
   });
 });

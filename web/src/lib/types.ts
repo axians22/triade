@@ -219,6 +219,7 @@ export interface NicheSummary {
   name: string;
   slug: string;
   createdAt: string;
+  themeId: string | null;
   northVersion: number | null;
   /** The languages of its channels or, while it has none, of the Discovery candidates it came from (pt-BR, en...). */
   languages: string[];
@@ -245,10 +246,47 @@ export interface Niche {
   name: string;
   slug: string;
   createdAt: string;
+  themeId: string | null;
+  themeName: string | null;
   north: North | null;
   /** AI ideas for a channel name, one entry per language, newest first. */
   channelNameIdeas: ChannelNameIdeas[];
   references: NicheReferences;
+}
+
+/** A broad subject that groups channels (ADR 0025). */
+export interface Theme {
+  id: string;
+  name: string;
+}
+
+/** A channel (a niche) as the tree of themes lists it. */
+export interface TreeChannel {
+  id: string;
+  name: string;
+  hasContent: boolean;
+  youtube: { id: string; language: string; active: boolean; tokenState: TokenState; publicSlug: string | null } | null;
+}
+
+/** One line of GET /themes/tree: a channel under its theme, or a theme with no channel yet. */
+export interface TreeRow {
+  theme: (Theme & { channels: number }) | null;
+  channel: TreeChannel | null;
+}
+
+export interface TreePage {
+  items: TreeRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** A card of a channel page besides its product; an empty price means free. */
+export interface Offer {
+  title: string;
+  description: string;
+  price: string;
+  url: string;
 }
 
 export type TokenState = 'connected' | 'expiring' | 'expired' | 'error';
@@ -319,13 +357,14 @@ export interface Channel {
   youtubeChannelId: string;
   /** The title on YouTube. */
   title: string;
-  /** What the panel calls the channel: `displayName`, else `title`. */
+  /** What the panel calls the channel: the niche's name. */
   name: string;
-  displayName: string | null;
   /** The name of the public page; null uses `title`. */
   pageName: string | null;
   nicheId: string;
   nicheName: string;
+  themeId: string | null;
+  themeName: string | null;
   language: string;
   connectedAt: string;
   expiresAt: string;
@@ -337,6 +376,8 @@ export interface Channel {
   voiceName: string | null;
   /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
   publicSlug: string | null;
+  offers: Offer[];
+  sellerIdentified: boolean;
   product: ChannelProduct | null;
   /** What still keeps the product off the public page. */
   productMissing: ProductRequirement[];
@@ -464,6 +505,8 @@ export interface BlogChannel extends BlogChannelCard {
   youtubeChannelId: string;
   /** What the page sells; null when nothing. */
   product: PublicProduct | null;
+  /** The other cards; the seller comes with them when one is paid. */
+  offers: { items: Offer[]; seller: ProductInput['seller'] | null; withdrawalDays: number | null };
   /** One page of videos; `posts` is the total. */
   items: BlogPostCard[];
   page: number;
@@ -479,7 +522,7 @@ export interface BlogPost extends BlogPostCard {
 }
 
 export interface BlogIndex {
-  niches: { name: string; slug: string; channels: BlogChannelCard[] }[];
+  themes: { id: string; name: string | null; channels: BlogChannelCard[] }[];
 }
 
 export interface BlogSync {

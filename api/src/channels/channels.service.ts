@@ -314,20 +314,26 @@ export class ChannelsService {
           const row = await tx.youtubeChannel.findUnique({ where: { id: state.channelId } });
           if (!row) throw new ConnectError('not_found');
           if (row.youtubeChannelId !== channel.id) throw new ConnectError('channel_mismatch');
+          // A disconnected account does not come back while the channel has another one.
+          await lockNiche(tx, row.nicheId);
+          if (!row.active && (await tx.youtubeChannel.count({ where: { nicheId: row.nicheId, active: true } })) > 0) throw new ConnectError('channel_exists');
           await tx.youtubeChannel.update({ where: { id: row.id }, data: { ...fresh, ...this.encryptTokens(row.id, tokens) } });
           return row.id;
         }
-        // Locks the channel: two consents at once cannot give it two YouTube accounts.
-        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM niches WHERE id = ${state.nicheId}::uuid FOR UPDATE`;
-        if (locked.length === 0) throw new ConnectError('not_found');
-        const existing = await tx.youtubeChannel.findUnique({ where: { nicheId_language: { nicheId: state.nicheId, language: state.language } } });
+        await lockNiche(tx, state.nicheId);
         if ((await tx.youtubeChannel.count({ where: { nicheId: state.nicheId, active: true } })) > 0) throw new ConnectError('channel_exists');
         const sameYoutube = await tx.youtubeChannel.findUnique({ where: { youtubeChannelId: channel.id } });
-        if (sameYoutube && sameYoutube.id !== existing?.id) throw new ConnectError('channel_taken');
+        if (sameYoutube && sameYoutube.nicheId !== state.nicheId) throw new ConnectError('channel_taken');
+        // A channel keeps one row: connecting again takes over the disconnected one, with its page, product and videos,
+        // even in another language or with another YouTube account.
+        const rows = await tx.youtubeChannel.findMany({ where: { nicheId: state.nicheId }, orderBy: { connectedAt: 'desc' } });
+        const existing = rows.find((r) => r.id === sameYoutube?.id) ?? rows.find((r) => r.language === state.language) ?? rows[0];
         const id = existing?.id ?? randomUUID();
-        const data = { ...fresh, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
-        if (existing) await tx.youtubeChannel.update({ where: { id }, data });
-        else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId, language: state.language } });
+        const data = { ...fresh, language: state.language, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
+        // The voice and the identity are written in a language: another one starts without them.
+        const otherLanguage = existing && primaryLanguage(existing.language) !== primaryLanguage(state.language);
+        if (existing) await tx.youtubeChannel.update({ where: { id }, data: { ...data, ...(otherLanguage ? { voiceName: null, identity: Prisma.DbNull } : {}) } });
+        else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId } });
         return id;
       });
     } catch (err) {
@@ -352,6 +358,14 @@ export class ChannelsService {
   }
 }
 
+/** Locks the channel's niche: two consents at once cannot give it two YouTube accounts. */
+async function lockNiche(tx: Prisma.TransactionClient, nicheId: string): Promise<void> {
+  const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM niches WHERE id = ${nicheId}::uuid FOR UPDATE`;
+  if (locked.length === 0) throw new ConnectError('not_found');
+}
+
+const primaryLanguage = (tag: string) => tag.split('-')[0]!.toLowerCase();
+
 const emptyTokens = {
   accessCiphertext: null,
   accessIv: null,
@@ -371,7 +385,7 @@ function channelNotFound(): AppException {
 }
 
 function channelExists(): AppException {
-  return new AppException(ErrorCode.CHANNEL_EXISTS, 'This niche already has a channel in this language', HttpStatus.CONFLICT);
+  return new AppException(ErrorCode.CHANNEL_EXISTS, 'This channel already has a connected YouTube account', HttpStatus.CONFLICT);
 }
 
 /** An error description for the log: message only, never request bodies or tokens. */

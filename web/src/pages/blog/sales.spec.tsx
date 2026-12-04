@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
-import { channel, product } from '../../test/fixtures.ts';
+import { channel, channelScreen, NICHE_ID, product } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { joinRows, splitRows, toInput } from '../channels/ChannelProduct.tsx';
 import { safePaymentUrl } from './SalesPage.tsx';
@@ -10,7 +10,7 @@ import { salesText } from './sales-text.ts';
 const identity = { tagline: 'Um minuto para virar o dia', about: 'Todo dia, um minuto de foco.', colors: { background: '#101820', primary: '#fee715', accent: '#ff5a36' } };
 const card = { slug: 'energia', title: 'Energia Instantânea', language: 'pt-BR', identity, posts: 1, youtubeChannelId: 'UC123', pageSize: 24 };
 const item = { id: 'VwSCg49tqDo', title: 'Foco em um minuto', excerpt: 'Um empurrão rápido.', publishedAt: '2026-12-01T10:00:00.000Z', aspect: '9:16' };
-const page = (over: Record<string, unknown> = {}) => ({ body: { ...card, items: [item], page: 1, product: product(), ...over } });
+const page = (over: Record<string, unknown> = {}) => ({ body: { ...card, items: [item], page: 1, product: product(), offers: { items: [], seller: null, withdrawalDays: null }, ...over } });
 
 describe('sales page of a channel', () => {
   it('speaks the language of the channel and fills the numbers in', () => {
@@ -86,7 +86,7 @@ describe('sales page of a channel', () => {
 });
 
 const routes = (current: () => Record<string, unknown>) => ({
-  'GET /niches': { body: [] },
+  ...channelScreen(),
   'GET /channels': () => ({ body: [current()] }),
 });
 
@@ -117,7 +117,7 @@ describe('product of a channel in the panel', () => {
       },
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Energia Instantânea' });
     await userEvent.click(within(section).getByRole('button', { name: 'Add a product' }));
     await userEvent.type(within(section).getByLabelText('Title'), 'Riqueza sem sorte');
@@ -146,7 +146,7 @@ describe('product of a channel in the panel', () => {
       ...routes(() => channel()),
       'PUT /channels/:id/product': { status: 400, body: { error: 'validation_failed', message: 'Invalid input', details: [{ path: 'chapters.0.summary', message: 'Too small' }, { path: 'seller.email', message: 'Invalid email' }] } },
     });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Inventions EN' });
     await userEvent.click(within(section).getByRole('button', { name: 'Add a product' }));
     await userEvent.click(within(section).getByRole('button', { name: 'Save product' }));
@@ -157,7 +157,7 @@ describe('product of a channel in the panel', () => {
 
   it('a moderator reads the product and cannot change it', async () => {
     mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, ...routes(() => channel({ publicSlug: 'inventions-en', product: { ...product(), updatedAt: '' } })) });
-    renderApp(`/channels/${channel().id}/page`);
+    renderApp(`/channels/${NICHE_ID}/page`);
     const section = await screen.findByRole('region', { name: 'Product of Inventions EN' });
     expect(within(section).getByText('On the public page')).toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: 'Edit product' })).not.toBeInTheDocument();

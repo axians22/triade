@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { WalkthroughNext } from '../../components/Walkthrough.tsx';
 import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Video } from '../../lib/types.ts';
@@ -75,7 +74,7 @@ export function VideoDetailPage() {
     setActionError(null);
     try {
       await api('DELETE', `/videos/${encodeURIComponent(id)}`);
-      navigate(`/channels/${video.channelId}`);
+      navigate(`/channels/${video.nicheId}`);
     } catch (err) {
       setActionError(errorMessage(err));
       setBusy(null);
@@ -91,7 +90,7 @@ export function VideoDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { to: `/themes/${video.nicheId}`, label: video.nicheName }, { to: `/channels/${video.channelId}`, label: video.channelTitle }, { label: video.title ?? video.theme }]} />
+        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { to: `/channels/${video.nicheId}`, label: video.nicheName }, { label: video.title ?? video.theme }]} />
       <PageHeader
         title={video.title ?? video.theme}
         description={`${video.language} · content v${video.northVersion}`}
@@ -172,7 +171,6 @@ export function VideoDetailPage() {
         <h2 className="text-lg font-semibold">Script</h2>
         {video.script ? <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{video.script}</p> : <p className="mt-2 text-sm text-muted">Not written yet.</p>}
       </Card>
-      <WalkthroughNext to="/" label="Finish: go to Home" hint="" />
       {video.jobs && video.jobs.length > 0 && (
         <Card>
           <h2 className="text-lg font-semibold">Steps</h2>

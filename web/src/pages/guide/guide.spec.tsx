@@ -15,8 +15,9 @@ describe('Guide page', () => {
     const steps = within(screen.getByRole('navigation', { name: 'Guide steps' })).getAllByRole('link');
     expect(steps.map((a) => a.getAttribute('href'))).toEqual(GUIDE_STEPS.map((s) => `#${s.id}`));
     expect(screen.getByAltText(/^The candidate card/)).toHaveAttribute('src', '/guide/candidate.webp');
-    expect(screen.getByLabelText('Clip of step 5: Read the candidates and pick a theme')).toHaveAttribute('src', '/guide/pick-niche.webm');
-    expect(screen.queryByLabelText(/^Clip of step 7/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Clip of step 5: Read the candidates and pick a channel')).toHaveAttribute('src', '/guide/pick-niche.webm');
+    // The screens changed in ADR 0025: those steps wait for new recordings.
+    expect(screen.queryByLabelText(/^Clip of step 6/)).not.toBeInTheDocument();
   });
 
   it('is in the menu for a moderator too', async () => {

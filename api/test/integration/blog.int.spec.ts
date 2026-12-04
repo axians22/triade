@@ -116,13 +116,13 @@ describe('public channel pages (real database, faked YouTube)', () => {
     const saved = await put([free, paid]).expect(200);
     expect(saved.body).toMatchObject({ offers: [free, paid], sellerIdentified: false });
     const page = () => api().get('/api/public/blog/energia-instantanea');
-    expect((await page()).body.offers).toEqual({ items: [free], seller: null });
+    expect((await page()).body.offers).toEqual({ items: [free], seller: null, withdrawalDays: null });
 
     await api().put(`/api/channels/${seeded.channelId}/product`).set('Origin', ORIGIN).set('Cookie', admin).send(validProduct()).expect(200);
-    expect((await page()).body.offers).toEqual({ items: [free, paid], seller: validProduct().seller });
+    expect((await page()).body.offers).toEqual({ items: [free, paid], seller: validProduct().seller, withdrawalDays: validProduct().withdrawalDays });
 
     await api().delete(`/api/channels/${seeded.channelId}`).set('Origin', ORIGIN).set('Cookie', admin).expect(204);
-    expect((await page()).body.offers).toEqual({ items: [], seller: null });
+    expect((await page()).body.offers).toEqual({ items: [], seller: null, withdrawalDays: null });
   });
 
   it('reads from YouTube which videos are public and shows only those, without anything internal', async () => {

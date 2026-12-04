@@ -7,7 +7,7 @@ import { parseProduct, paymentUrlSchema, type ChannelProduct } from './channel-p
  */
 export const OFFERS_MAX = 6;
 
-const line = (max: number) => z.string().trim().max(max).regex(/^[^<>\r\n]*$/, 'must be one line of plain text');
+const line = (max: number) => z.string().trim().max(max).regex(/^[^<>\p{Cc}\p{Zl}\p{Zp}]*$/u, 'must be one line of plain text');
 
 export const offerSchema = z.strictObject({
   title: line(80).min(3),
@@ -35,12 +35,15 @@ export interface PublicOffers {
   items: Offer[];
   /** Shown under the cards when one of them is paid. */
   seller: Seller | null;
+  /** The days to give up a paid one, as the seller promised them on the product. */
+  withdrawalDays: number | null;
 }
 
 /** The cards anyone may see: none on a disconnected channel; paid ones only with an identified seller. */
 export function publicOffers(channel: { active: boolean; offers: unknown; product: unknown }): PublicOffers {
-  if (!channel.active) return { items: [], seller: null };
+  if (!channel.active) return { items: [], seller: null, withdrawalDays: null };
   const seller = identifiedSeller(channel.product);
   const items = parseOffers(channel.offers).filter((o) => o.price === '' || seller);
-  return { items, seller: items.some((o) => o.price !== '') ? seller : null };
+  const paid = items.some((o) => o.price !== '');
+  return { items, seller: paid ? seller : null, withdrawalDays: paid ? (parseProduct(channel.product)?.withdrawalDays ?? null) : null };
 }

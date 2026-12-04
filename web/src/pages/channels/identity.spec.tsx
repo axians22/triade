@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
-import { channel } from '../../test/fixtures.ts';
+import { channel, channelScreen, NICHE_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { voicesFor } from './ChannelIdentity.tsx';
 import { avatarSvg, bannerSvg, initials, inkOn } from './identity-art.ts';
@@ -41,14 +41,14 @@ describe('Channel identity', () => {
     let current = pt();
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches': { body: [] },
+      ...channelScreen(),
       'GET /channels': () => ({ body: [current] }),
       'POST /channels/:id/identity': () => {
         current = pt({ identity });
         return { body: current };
       },
     });
-    renderApp('/channels');
+    renderApp(`/channels/${NICHE_ID}/settings`);
     const card = await screen.findByRole('region', { name: 'Identity of Energia Instantânea' });
     expect(within(card).getByText(/^No identity yet/)).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Create identity' }));
@@ -66,7 +66,7 @@ describe('Channel identity', () => {
     let current = pt({ identity });
     const calls = mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches': { body: [] },
+      ...channelScreen(),
       'GET /channels': () => ({ body: [current] }),
       'PUT /channels/:id/identity': (req) => {
         current = pt({ identity: { ...(req.body as object), createdAt: identity.createdAt } });
@@ -77,7 +77,7 @@ describe('Channel identity', () => {
         return { body: current };
       },
     });
-    renderApp('/channels');
+    renderApp(`/channels/${NICHE_ID}/settings`);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit identity' }));
     const signOff = screen.getByLabelText('Sign-off');
     await userEvent.clear(signOff);
@@ -94,8 +94,8 @@ describe('Channel identity', () => {
   });
 
   it('a moderator reads the identity without the buttons that change it', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /channels': { body: [pt({ identity })] } });
-    renderApp('/channels');
+    mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, ...channelScreen(), 'GET /channels': { body: [pt({ identity })] } });
+    renderApp(`/channels/${NICHE_ID}/settings`);
     const card = await screen.findByRole('region', { name: 'Identity of Energia Instantânea' });
     expect(within(card).getByText('Um minuto para virar o dia')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Download avatar' })).toBeInTheDocument();
