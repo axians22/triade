@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
-import { AutomationModule } from './automation/automation.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ChannelsModule } from './channels/channels.module.js';
@@ -17,8 +16,9 @@ import { ThemesModule } from './themes/themes.module.js';
 import { StepsModule } from './steps/steps.module.js';
 import { UsersModule } from './users/users.module.js';
 import { VideosModule } from './videos/videos.module.js';
+import { IdeasModule } from './ideas/ideas.module.js';
 
 @Module({
-  imports: [AppConfigModule.forRoot(), ScheduleModule.forRoot(), PrismaModule, GoogleModule, SettingsModule, AiModule, UsersModule, NichesModule, ThemesModule, ChannelsModule, VideosModule, OverviewModule, StepsModule, NicheDiscoveryModule, AutomationModule, AuthModule, SetupModule, HealthModule],
+  imports: [AppConfigModule.forRoot(), ScheduleModule.forRoot(), PrismaModule, GoogleModule, SettingsModule, AiModule, UsersModule, NichesModule, ThemesModule, ChannelsModule, VideosModule, OverviewModule, StepsModule, NicheDiscoveryModule, IdeasModule, AuthModule, SetupModule, HealthModule],
 })
 export class AppModule {}

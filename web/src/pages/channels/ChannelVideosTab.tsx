@@ -3,13 +3,26 @@ import { Link } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, formatDateTime, Notice, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
-import type { Automation, Channel, MakeResult, Video, VideoPage } from '../../lib/types.ts';
-import { BLOCKED, channelText, IdeaRow } from '../videos/AutomationCard.tsx';
+import type { Channel, MakeResult, NextVideo, Video, VideoPage } from '../../lib/types.ts';
 import { failureText, IN_PROGRESS, isMoving, REFRESH_MS, VideoBadge } from '../videos/video-display.tsx';
 import { useChannel } from './ChannelScreen.tsx';
 import { NotStarted } from './NotStarted.tsx';
 
 const PAGE_SIZE = 10;
+
+/** Why “Generate new video” cannot make one now. */
+const BLOCKED: Record<NonNullable<NextVideo['blocked']>, string> = {
+  token: 'The YouTube token expired or was refused: reconnect the channel.',
+  no_north: 'The channel has no content yet.',
+  no_outliers: 'No unused reference video left: open the channel settings and use Find reference videos, or wait for the next Discovery run.',
+  busy: 'A video is being made; the next one can start after it.',
+};
+
+/** What “Generate new video” has to work with. */
+function nextText({ blocked, outliersLeft }: NextVideo): string {
+  if (blocked) return BLOCKED[blocked];
+  return outliersLeft === 1 ? '1 reference video left to model.' : `${outliersLeft} reference videos left to model.`;
+}
 
 /** What to say after "Generate new video". */
 function madeText(r: MakeResult['result']): { tone: 'ok' | 'warn' | 'danger'; text: string } {
@@ -61,7 +74,7 @@ function VideoRow({ video, admin, onDeleted }: { video: Video; admin: boolean; o
   );
 }
 
-/** The videos tab: generate a new one, approve topics, delete, and what the automation will do. */
+/** The videos tab: generate a new one from a reference video, or by hand, and delete. */
 export function ChannelVideosTab() {
   const { youtube } = useChannel();
   if (youtube) return <Videos channel={youtube} />;
@@ -71,7 +84,7 @@ export function ChannelVideosTab() {
 function Videos({ channel }: { channel: Channel }) {
   const id = channel.id;
   const user = useUser();
-  const [automation, setAutomation] = useState<Automation | null>(null);
+  const [next, setNext] = useState<NextVideo | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A new object reads the videos again, even for the same page.
   const [query, setQuery] = useState({ page: 1 });
@@ -80,13 +93,14 @@ function Videos({ channel }: { channel: Channel }) {
   const [made, setMade] = useState<ReturnType<typeof madeText> | null>(null);
   const busy = videos?.items.some(isMoving) ?? false;
 
-  const loadAutomation = useCallback(() => {
-    api<Automation>('GET', '/automation')
-      .then(setAutomation)
+  const loadNext = useCallback(() => {
+    api<NextVideo>('GET', `/channels/${encodeURIComponent(id)}/next-video`)
+      .then(setNext)
       .catch((e: unknown) => setError(errorMessage(e)));
-  }, []);
+  }, [id]);
 
-  useEffect(loadAutomation, [loadAutomation]);
+  // Also when a video stops moving: the next one may be possible again.
+  useEffect(loadNext, [loadNext, busy]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,18 +123,18 @@ function Videos({ channel }: { channel: Channel }) {
 
   const reload = () => {
     setQuery((q) => ({ ...q }));
-    loadAutomation();
+    loadNext();
   };
 
   const make = async () => {
     setMaking(true);
     setMade(null);
     try {
-      const { result } = await api<MakeResult>('POST', `/automation/channels/${encodeURIComponent(id)}/make`);
+      const { result } = await api<MakeResult>('POST', `/channels/${encodeURIComponent(id)}/next-video`);
       setMade(madeText(result));
       if (result === 'video') {
         setQuery({ page: 1 });
-        loadAutomation();
+        loadNext();
       }
     } catch (err) {
       setMade({ tone: 'danger', text: errorMessage(err) });
@@ -129,8 +143,6 @@ function Videos({ channel }: { channel: Channel }) {
     }
   };
 
-  const plan = automation?.channels.find((c) => c.channelId === channel.id);
-  const ideas = automation?.ideas.filter((i) => i.channelId === channel.id) ?? [];
   const pages = videos ? Math.max(1, Math.ceil(videos.total / videos.pageSize)) : 1;
 
   return (
@@ -138,12 +150,7 @@ function Videos({ channel }: { channel: Channel }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Videos</h2>
-          {automation && (
-            <p className="mt-1 text-sm text-muted">
-              {automation.mode === 'direct' ? 'Automation is off: videos are made when you ask for one.' : plan ? channelText(plan) : 'This channel is disconnected, so no video is made.'}
-              {plan && automation.mode !== 'direct' && ` ${plan.outliersLeft === 1 ? '1 outlier left.' : `${plan.outliersLeft} outliers left.`}`}
-            </p>
-          )}
+          <p className="mt-1 text-sm text-muted">{channel.active ? next && nextText(next) : 'This channel is disconnected, so no video is made.'}</p>
         </div>
         {channel.active && (
           <div className="flex flex-wrap gap-2">
@@ -181,16 +188,6 @@ function Videos({ channel }: { channel: Channel }) {
         <div className="mt-3">
           <Notice tone="danger">{error}</Notice>
         </div>
-      )}
-      {ideas.length > 0 && (
-        <section aria-label="Topics waiting for approval" className="mt-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Topics waiting for approval</h3>
-          <ul className="mt-2">
-            {ideas.map((i) => (
-              <IdeaRow key={i.id} idea={i} onDecided={reload} />
-            ))}
-          </ul>
-        </section>
       )}
       {!videos && !error && <Spinner label="Loading videos…" />}
       {videos?.total === 0 && <p className="mt-3 text-sm text-muted">No videos yet. “Generate new video” makes the first one from the best outlier among the reference videos, with nothing to type.</p>}

@@ -1,5 +1,5 @@
 import { Badge } from '../../components/ui.tsx';
-import type { VideoState } from '../../lib/types.ts';
+import type { VideoSource, VideoState } from '../../lib/types.ts';
 
 const STATES: Record<VideoState, { label: string; tone: 'neutral' | 'ok' | 'warn' | 'danger' | 'info' }> = {
   QUEUED: { label: 'Queued', tone: 'neutral' },
@@ -60,3 +60,15 @@ export function failureText(reason: string | null): string {
 }
 
 export const STEP_LABELS: Record<string, string> = { SCRIPT: 'Script', RENDER: 'Render', UPLOAD: 'Upload' };
+
+/** The reference video a theme was modelled on. */
+export function SourceLine({ source }: { source: VideoSource }) {
+  return (
+    <>
+      <a href={source.url} target="_blank" rel="noreferrer" className="text-brand underline">
+        {source.title}
+      </a>{' '}
+      · {source.channelTitle} · {Math.round(source.views).toLocaleString('en')} views · {source.ratio.toFixed(1)}× its channel median
+    </>
+  );
+}

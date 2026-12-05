@@ -98,15 +98,6 @@ model GoogleClient {
   @@map("google_client")
 }
 
-/// D3: how much a person approves before a video goes out.
-enum AutomationMode {
-  auto
-  suggest
-  direct
-
-  @@map("automation_mode")
-}
-
 /// D4.
 enum VideoFormat {
   long
@@ -129,7 +120,6 @@ enum VoiceProvider {
 model Settings {
   id                           Int            @id @default(1)
   loginSessionDays             Int            @default(30) @map("login_session_days")
-  automationMode               AutomationMode @default(suggest) @map("automation_mode")
   videoFormat                  VideoFormat    @default(long_with_shorts) @map("video_format")
   longMinMinutes               Int            @default(8) @map("long_min_minutes")
   longMaxMinutes               Int            @default(25) @map("long_max_minutes")
@@ -145,12 +135,7 @@ model Settings {
   nvidiaModel                  String         @default("openai/gpt-oss-20b") @map("nvidia_model")
   cloudflareModel              String         @default("@cf/qwen/qwen3.8-27b") @map("cloudflare_model")
   aiTimeoutSeconds             Int            @default(90) @map("ai_timeout_seconds")
-  weeklyVideosMin              Int            @default(2) @map("weekly_videos_min")
-  weeklyVideosMax              Int            @default(3) @map("weekly_videos_max")
   dailyUploadCap               Int            @default(3) @map("daily_upload_cap")
-  radarRatio                   Float          @default(3) @map("radar_ratio")
-  radarMaxReferenceSubscribers Int            @default(100000) @map("radar_max_reference_subscribers")
-  radarCandidateTtlDays        Int            @default(14) @map("radar_candidate_ttl_days")
   /// Discovery (ADR 0015): seed topics searched on YouTube, each in every language of discoveryLanguages.
   discoverySeeds               String[]       @default(["history", "unsolved mysteries", "personal finance", "stoicism", "spirituality", "true crime", "space", "ancient civilizations", "psychology facts", "horror stories", "motivation", "geography facts", "science explained", "biographies", "strange facts"]) @map("discovery_seeds")
   /// en, pt, es (src/discovery/discovery.domain.ts maps each to relevanceLanguage and regionCode).
@@ -172,9 +157,6 @@ model Niche {
   /// URL-friendly id: lowercase letters, digits and hyphens.
   slug      String   @unique @db.VarChar(60)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  /// AI ideas for the name of a channel of this niche: [{ language, names: [{ name, why }], createdAt }], one entry
-  /// per language (ADR 0016). Read through parseChannelNameIdeas.
-  channelNameIdeas Json @default("[]") @map("channel_name_ideas")
   /// The broad subject the channel is grouped under (ADR 0025); null while it has none.
   themeId String? @map("theme_id") @db.Uuid
 
@@ -497,15 +479,6 @@ model ChannelPhoto {
   @@map("channel_photos")
 }
 
-/// SUGGESTED waits for staff (Suggest mode); ACCEPTED became a video; DISMISSED was refused (ADR 0017).
-enum VideoIdeaStatus {
-  SUGGESTED
-  ACCEPTED
-  DISMISSED
-
-  @@map("video_idea_status")
-}
-
 /// A video theme the AI wrote for a channel from one outlier video of its niche (ADR 0017). An outlier is used
 /// at most once per channel.
 model VideoIdea {
@@ -517,10 +490,8 @@ model VideoIdea {
   source        Json
   theme         String          @db.VarChar(200)
   howItShouldBe String          @map("how_it_should_be") @db.VarChar(1000)
-  status        VideoIdeaStatus @default(SUGGESTED)
   videoId       String?         @unique @map("video_id") @db.Uuid
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  decidedAt     DateTime?       @map("decided_at") @db.Timestamptz(3)
 
   channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   video   Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)

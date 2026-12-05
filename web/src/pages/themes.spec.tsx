@@ -8,7 +8,6 @@ const mine = (over: Record<string, unknown> = {}) => channel({ title: 'Energia I
 const NICHE = { name: 'Rapid Motivation Shorts', themeId: 't1', themeName: 'Motivation' };
 const quiet = {
   'GET /overview': { body: { counts: { niches: 0, channels: 0, videosInProgress: 0 }, latest: [] } },
-  'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
   'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } },
 };
 const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
@@ -152,7 +151,6 @@ describe('Registration in steps', () => {
       routes(ADMIN, {
         'GET /channels': { body: [] },
         'POST /themes': { status: 201, body: { id: 't9', name: 'Sport' } },
-        'POST /themes/:id/channel-names': { body: { names: [{ name: 'Cruzeiro Diário', why: 'Says the pace.' }] } },
         'POST /niches': { status: 201, body: current },
         'GET /niches/:id': () => ({ body: current }),
         'POST /niches/:id/content-draft': () => (aiDown ? { status: 503, body: { error: 'ai_unavailable', message: 'No AI provider answered.' } } : { body: NORTH_INPUT }),
@@ -170,21 +168,14 @@ describe('Registration in steps', () => {
     await userEvent.type(screen.getByLabelText('Name of the new theme'), 'Sport');
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
 
-    await userEvent.selectOptions(await screen.findByLabelText('Language for name ideas'), 'pt-BR');
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
-    await userEvent.selectOptions(await screen.findByLabelText('Suggested names'), 'Cruzeiro Diário');
-    const name = screen.getByLabelText('Name of the channel');
-    expect(name).toHaveValue('Cruzeiro Diário');
-    await userEvent.clear(name);
-    await userEvent.type(name, 'Cruzeiro');
+    await userEvent.type(await screen.findByLabelText('Name of the channel'), 'Cruzeiro');
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     expect(calls.find((c) => c.method === 'POST' && c.path === '/niches')?.body).toEqual({ name: 'Cruzeiro', themeId: 't9' });
 
     const generate = await screen.findByRole('button', { name: 'Generate content' });
     await userEvent.click(generate);
     expect(screen.getByText('Describe the channel first.')).toBeInTheDocument();
-    // The language chosen for the name ideas comes already typed.
-    expect(screen.getByLabelText('Language of the audience')).toHaveValue('pt-BR');
+    await userEvent.type(screen.getByLabelText('Language of the audience'), 'pt-BR');
     await userEvent.type(screen.getByLabelText('Prompt'), 'Short mornings');
     await userEvent.type(screen.getByLabelText('Narrator'), 'Mine');
     await userEvent.click(generate);

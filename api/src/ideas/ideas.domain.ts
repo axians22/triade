@@ -1,53 +1,34 @@
 import { z } from 'zod';
-import type { AutomationMode, NicheNorth } from '../generated/prisma/client.js';
+import type { NicheNorth } from '../generated/prisma/client.js';
 import { escapeData } from '../steps/script-prompt.js';
 
 /**
- * Pure rules of the automatic themes (ADR 0017): when a channel is due for its next video, which outlier it models
- * next and the prompt that turns that outlier into an original theme. No I/O here.
+ * Pure rules of "Generate new video" (ADR 0017): which reference (outlier) video a channel models next and the prompt
+ * that turns that outlier into an original theme. No I/O here.
  */
 
-const WEEK_MS = 7 * 86_400_000;
 /** Themes of the channel shown to the AI so it does not repeat them. */
 export const RECENT_THEMES = 15;
 
-/** The time between two automatic videos of a channel: a week split by the middle of the weekly range. */
-export function paceMs(weekly: { weeklyVideosMin: number; weeklyVideosMax: number }): number {
-  return Math.round(WEEK_MS / Math.max(1, (weekly.weeklyVideosMin + weekly.weeklyVideosMax) / 2));
-}
-
-/** Why a channel gets no theme now. */
-export type Blocked = 'off' | 'unconnected' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy';
-export type ChannelPlan = { state: 'due' } | { state: 'waiting'; nextAt: Date } | { state: 'blocked'; reason: Blocked };
+/** Why a channel cannot get a video now. */
+export type Blocked = 'token' | 'no_north' | 'no_outliers' | 'busy';
 
 export interface ChannelFacts {
-  mode: AutomationMode;
-  /** The channel can upload: connected and its token not expired or refused. */
+  /** The channel can upload: no account yet, or connected with a token not expired or refused. */
   uploadable: boolean;
   hasNorth: boolean;
-  /** A suggestion waits for staff. */
-  pendingIdea: boolean;
   /** A video of the channel is still being made. */
   videoInProgress: boolean;
   outliersLeft: number;
-  /** When the last theme that was not dismissed was written. */
-  lastIdeaAt: Date | null;
-  paceMs: number;
 }
 
-/** What the scheduler does for one channel now. */
-export function planChannel(f: ChannelFacts, now: Date): ChannelPlan {
-  if (f.mode === 'direct') return { state: 'blocked', reason: 'off' };
-  if (!f.uploadable) return { state: 'blocked', reason: 'token' };
-  if (!f.hasNorth) return { state: 'blocked', reason: 'no_north' };
-  if (f.pendingIdea) return { state: 'blocked', reason: 'pending' };
-  if (f.outliersLeft === 0) return { state: 'blocked', reason: 'no_outliers' };
-  if (f.videoInProgress) return { state: 'blocked', reason: 'busy' };
-  if (f.lastIdeaAt) {
-    const nextAt = new Date(f.lastIdeaAt.getTime() + f.paceMs);
-    if (nextAt > now) return { state: 'waiting', nextAt };
-  }
-  return { state: 'due' };
+/** The most basic reason a channel gets no video, or null when it can get one. */
+export function blockedReason(f: ChannelFacts): Blocked | null {
+  if (!f.uploadable) return 'token';
+  if (!f.hasNorth) return 'no_north';
+  if (f.outliersLeft === 0) return 'no_outliers';
+  if (f.videoInProgress) return 'busy';
+  return null;
 }
 
 const outlierSchema = z.object({

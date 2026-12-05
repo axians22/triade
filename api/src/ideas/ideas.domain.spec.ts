@@ -1,37 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { NicheNorth } from '../generated/prisma/client.js';
-import { type ChannelFacts, ideaInput, ideaInstructions, ideaSchema, outliersLeft, paceMs, planChannel } from './ideas.domain.js';
+import { blockedReason, type ChannelFacts, ideaInput, ideaInstructions, ideaSchema, outliersLeft } from './ideas.domain.js';
 
-const DAY = 86_400_000;
-const now = new Date('2026-12-01T12:00:00Z');
-const facts = (over: Partial<ChannelFacts> = {}): ChannelFacts => ({ mode: 'auto', uploadable: true, hasNorth: true, pendingIdea: false, videoInProgress: false, outliersLeft: 3, lastIdeaAt: null, paceMs: 2 * DAY, ...over });
+const facts = (over: Partial<ChannelFacts> = {}): ChannelFacts => ({ uploadable: true, hasNorth: true, videoInProgress: false, outliersLeft: 3, ...over });
 const outlier = (videoId: string, ratio: number, title = `Title ${videoId}`) => ({ videoId, title, url: `https://www.youtube.com/watch?v=${videoId}`, views: 1000, ratio, channelId: 'c', channelTitle: 'Chan', channelUrl: 'u', publishedAt: '2026-11-01T00:00:00Z', durationSeconds: 45, thumbnail: null });
 
-describe('paceMs', () => {
-  it('splits the week by the middle of the weekly range', () => {
-    expect(paceMs({ weeklyVideosMin: 2, weeklyVideosMax: 3 })).toBe(Math.round((7 * DAY) / 2.5));
-    expect(paceMs({ weeklyVideosMin: 7, weeklyVideosMax: 7 })).toBe(DAY);
-  });
-});
-
-describe('planChannel', () => {
-  it('is due for a channel that never had a theme', () => {
-    expect(planChannel(facts(), now)).toEqual({ state: 'due' });
-  });
-
-  it('waits until the pace has passed since the last theme', () => {
-    expect(planChannel(facts({ lastIdeaAt: new Date(now.getTime() - DAY) }), now)).toEqual({ state: 'waiting', nextAt: new Date(now.getTime() + DAY) });
-    expect(planChannel(facts({ lastIdeaAt: new Date(now.getTime() - 2 * DAY) }), now)).toEqual({ state: 'due' });
+describe('blockedReason', () => {
+  it('lets a channel with nothing in the way get a video', () => {
+    expect(blockedReason(facts())).toBeNull();
   });
 
   it('says why a channel gets nothing, the most basic reason first', () => {
-    const all = { uploadable: false, hasNorth: false, pendingIdea: true, outliersLeft: 0, videoInProgress: true };
-    expect(planChannel(facts({ ...all, mode: 'direct' }), now)).toEqual({ state: 'blocked', reason: 'off' });
-    expect(planChannel(facts(all), now)).toEqual({ state: 'blocked', reason: 'token' });
-    expect(planChannel(facts({ ...all, uploadable: true }), now)).toEqual({ state: 'blocked', reason: 'no_north' });
-    expect(planChannel(facts({ pendingIdea: true, mode: 'suggest' }), now)).toEqual({ state: 'blocked', reason: 'pending' });
-    expect(planChannel(facts({ outliersLeft: 0, videoInProgress: true }), now)).toEqual({ state: 'blocked', reason: 'no_outliers' });
-    expect(planChannel(facts({ videoInProgress: true }), now)).toEqual({ state: 'blocked', reason: 'busy' });
+    const all = { uploadable: false, hasNorth: false, outliersLeft: 0, videoInProgress: true };
+    expect(blockedReason(facts(all))).toBe('token');
+    expect(blockedReason(facts({ ...all, uploadable: true }))).toBe('no_north');
+    expect(blockedReason(facts({ outliersLeft: 0, videoInProgress: true }))).toBe('no_outliers');
+    expect(blockedReason(facts({ videoInProgress: true }))).toBe('busy');
   });
 });
 

@@ -38,11 +38,11 @@ describe('settings (real database)', () => {
   });
 
   it('admin updates a subset and the change persists', async () => {
-    const res = await put('/api/admin/settings', { automationMode: 'direct', aiProviderOrder: ['groq', 'gemini'], dailyUploadCap: 5, radarRatio: 4.5 }, admin);
+    const res = await put('/api/admin/settings', { aiProviderOrder: ['groq', 'gemini'], dailyUploadCap: 5, discoveryOutlierRatio: 4.5 }, admin);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ automationMode: 'direct', aiProviderOrder: ['groq', 'gemini'], dailyUploadCap: 5, radarRatio: 4.5, longMinMinutes: 8 });
+    expect(res.body).toMatchObject({ aiProviderOrder: ['groq', 'gemini'], dailyUploadCap: 5, discoveryOutlierRatio: 4.5, longMinMinutes: 8 });
     app.get(SettingsService).invalidate();
-    expect((await http().get('/api/admin/settings').set('Cookie', admin)).body.automationMode).toBe('direct');
+    expect((await http().get('/api/admin/settings').set('Cookie', admin)).body.discoveryOutlierRatio).toBe(4.5);
   });
 
   it('the seed never overwrites an admin edit', async () => {
@@ -78,10 +78,10 @@ describe('settings (real database)', () => {
   });
 
   it('a moderator cannot change anything else through the staff route', async () => {
-    for (const body of [{ automationMode: 'auto' }, { aiProviderOrder: ['groq'] }, { dailyUploadCap: 9 }, { videoFormat: 'short', radarRatio: 5 }]) {
+    for (const body of [{ discoveryWeekly: false }, { aiProviderOrder: ['groq'] }, { dailyUploadCap: 9 }, { videoFormat: 'short', discoveryOutlierRatio: 5 }]) {
       expect((await put('/api/settings/video', body, mod)).status).toBe(400);
     }
-    expect(await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })).toMatchObject({ automationMode: 'suggest', dailyUploadCap: 3, videoFormat: 'long_with_shorts' });
+    expect(await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })).toMatchObject({ discoveryWeekly: true, dailyUploadCap: 3, videoFormat: 'long_with_shorts' });
   });
 
   it('a plain user reaches neither route', async () => {

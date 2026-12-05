@@ -5,7 +5,6 @@ import { settingsUpdateSchema } from './settings.schema.js';
 describe('DEFAULT_SETTINGS (docs/08-aplicacao.md section 7)', () => {
   it('matches the documented defaults', () => {
     expect(DEFAULT_SETTINGS).toMatchObject({
-      automationMode: 'suggest',
       videoFormat: 'long_with_shorts',
       longMinMinutes: 8,
       longMaxMinutes: 25,
@@ -14,11 +13,6 @@ describe('DEFAULT_SETTINGS (docs/08-aplicacao.md section 7)', () => {
       voiceName: 'en-US-AriaNeural',
       aiProviderOrder: ['gemini', 'groq', 'cerebras', 'openrouter'],
       zaiModel: 'glm-4.7-flash',
-      weeklyVideosMin: 2,
-      weeklyVideosMax: 3,
-      radarRatio: 3,
-      radarMaxReferenceSubscribers: 100_000,
-      radarCandidateTtlDays: 14,
       discoveryLanguages: ['en', 'pt', 'es'],
       discoveryOutlierRatio: 3,
       discoveryWindowDays: 30,

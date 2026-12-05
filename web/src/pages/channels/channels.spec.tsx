@@ -34,7 +34,7 @@ describe('YouTube account of a channel', () => {
   });
 
   it.each(['expired', 'error'])('warns in red on the Settings tab when the connection is %s, from any tab', async (tokenState) => {
-    mockApi(routes({ 'GET /channels': { body: [channel({ tokenState })] }, 'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } }, 'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } } }));
+    mockApi(routes({ 'GET /channels': { body: [channel({ tokenState })] }, 'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } } }));
     renderApp(`/channels/${NICHE_ID}`);
     const tabs = within(await screen.findByRole('navigation', { name: 'Channel' }));
     expect(tabs.getByRole('link', { name: /Settings.*YouTube failed/ })).toHaveClass('text-danger');

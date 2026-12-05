@@ -6,13 +6,12 @@ import { channelScreen, NICHE_ID, unconnected, video, VIDEO_ID } from '../test/f
 import { renderApp } from '../test/render.tsx';
 import { channelState, connectionFailed } from './channels/channel-state.ts';
 
-const NAMES = { channelNameIdeas: [{ language: 'en-IN', names: [], chosen: null, createdAt: '2026-11-29T12:00:00.000Z' }] };
 const empty = { items: [], total: 0, page: 1, pageSize: 10 };
 const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
   'GET /auth/me': { body: { user } },
   ...channelScreen(),
   'GET /channels': { body: [unconnected()] },
-  'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
+  'GET /channels/:id/next-video': { body: { blocked: null, outliersLeft: 2 } },
   'GET /videos': { body: empty },
   'GET /overview': { body: { counts: { niches: 0, channels: 0, videosLive: 0, videosInProgress: 0 }, toPublish: { total: 0, items: [] }, latest: [] } },
   ...over,
@@ -21,25 +20,26 @@ const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<s
 afterEach(() => vi.useRealTimers());
 
 describe('A channel not started yet', () => {
-  it('starts without YouTube from the videos tab, in a language already chosen', async () => {
+  it('starts without YouTube from the videos tab, in the chosen language', async () => {
     let rows: unknown[] = [];
     const calls = mockApi(
       routes(ADMIN, {
-        ...channelScreen(NAMES),
+        ...channelScreen(),
         'GET /channels': () => ({ body: rows }),
         'POST /channels': () => {
-          rows = [unconnected({ language: 'en-IN' })];
+          rows = [unconnected({ language: 'pt-BR' })];
           return { status: 201, body: rows[0] };
         },
       }),
     );
     renderApp(`/channels/${NICHE_ID}`);
-    // A stored tag outside the list stays selectable.
-    expect(await screen.findByLabelText('Language of the channel')).toHaveValue('en-IN');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start making videos' }));
+    expect(screen.getByText('Choose a language.')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Language of the channel'), 'pt-BR');
     expect(screen.getByRole('link', { name: 'Connect YouTube' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
     await userEvent.click(screen.getByRole('button', { name: 'Start making videos' }));
     expect(await screen.findByRole('button', { name: 'Generate new video' })).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ nicheId: NICHE_ID, language: 'en-IN' });
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ nicheId: NICHE_ID, language: 'pt-BR' });
   });
 
   it('asks for a language, and reads the channel again when it was started meanwhile', async () => {
@@ -141,17 +141,16 @@ describe('A channel without a YouTube account', () => {
 describe('Videos waiting for YouTube', () => {
   const waiting = video({ state: 'RENDERED', waitingForYoutube: true });
 
-  it('shows them on the videos tab without polling, with a way to connect and why automation waits', async () => {
+  it('shows them on the videos tab without polling, with a way to connect', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const calls = mockApi(
       routes(ADMIN, {
         'GET /videos': { body: { items: [waiting], total: 1, page: 1, pageSize: 10 } },
-        'GET /automation': { body: { mode: 'auto', ideas: [], channels: [{ channelId: unconnected().id, channelTitle: 'Inventions', nicheName: 'Inventions', state: 'blocked', reason: 'unconnected', nextAt: null, outliersLeft: 2 }] } },
       }),
     );
     renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByText('Waiting for YouTube')).toBeInTheDocument();
-    expect(screen.getByText(/Automatic videos start once YouTube is connected/)).toBeInTheDocument();
+    expect(await screen.findByText('2 reference videos left to model.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Connect it in Settings' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
     const reads = () => calls.filter((c) => c.path.startsWith('/videos')).length;
     const before = reads();

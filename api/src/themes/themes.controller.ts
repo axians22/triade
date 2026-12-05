@@ -2,13 +2,12 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
-import { channelNameSchema, languageSchema } from '../channels/channels.domain.js';
+import { channelNameSchema } from '../channels/channels.domain.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { ThemesService } from './themes.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
 const nameBody = z.strictObject({ name: channelNameSchema.max(60) });
-const suggestBody = z.strictObject({ language: languageSchema });
 const treeQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(10_000).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(50) });
 
 /** Themes and the tree of their channels (ADR 0025): staff read, admins write. */
@@ -45,13 +44,5 @@ export class ThemesController {
   @HttpCode(204)
   async remove(@Param('id', idParam) id: string): Promise<void> {
     await this.themes.remove(id);
-  }
-
-  /** Names the AI suggests for a new channel of this theme. */
-  @AdminOnly()
-  @Post(':id/channel-names')
-  @HttpCode(200)
-  suggest(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(suggestBody)) body: z.output<typeof suggestBody>) {
-    return this.themes.suggestChannelNames(id, body.language);
   }
 }

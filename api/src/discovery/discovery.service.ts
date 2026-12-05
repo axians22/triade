@@ -150,7 +150,7 @@ export class DiscoveryService implements OnModuleInit {
 
   /**
    * Searches reference (outlier) videos for one niche: a run of a single term and language whose candidate is saved
-   * already attached to the niche, so a niche made by hand gets automatic videos too. 404 when the niche is unknown.
+   * already attached to the niche, so a niche made by hand can generate videos too. 404 when the niche is unknown.
    */
   async startForNiche(nicheId: string, seed: string, language: DiscoveryLanguage): Promise<RunView> {
     if ((await this.prisma.niche.count({ where: { id: nicheId } })) === 0) throw AppException.notFound('Niche not found');
@@ -163,7 +163,7 @@ export class DiscoveryService implements OnModuleInit {
 
   /**
    * The spelling Discovery already uses for a term (Settings first, then any candidate of that language), so that a
-   * niche's search and the weekly runs fill the same pool: the automation matches terms letter for letter.
+   * niche's search and the weekly runs fill the same pool: “Generate new video” matches terms letter for letter.
    */
   private async knownSpelling(seed: string, language: DiscoveryLanguage): Promise<string> {
     const wanted = seed.toLowerCase();

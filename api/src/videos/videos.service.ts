@@ -7,7 +7,7 @@ import { AppConfig } from '../config/app-config.service.js';
 import { InvalidVideoFileError, openStoredVideo } from '../factory/video-file.js';
 import { JobQueue } from '../queue/job-queue.service.js';
 import { youtubeWatchUrl } from '../youtube/watch-url.js';
-import { parseSource } from '../automation/ideas.domain.js';
+import { parseSource } from '../ideas/ideas.domain.js';
 import { canCancel, canRetry, isInProgress } from './video-state.js';
 
 export interface VideoJobView {
@@ -42,7 +42,7 @@ export interface VideoView {
   hasFile: boolean;
   youtubeVideoId: string | null;
   uploadedAt: string | null;
-  /** The outlier video the theme was modelled on, for a video the automation wrote (ADR 0017). */
+  /** The outlier video the theme was modelled on, for a video made from a reference video (ADR 0017). */
   source: { title: string; url: string; views: number; ratio: number; channelTitle: string } | null;
   createdById: string | null;
   createdAt: string;
@@ -84,8 +84,8 @@ export class VideosService {
     return this.get(id);
   }
 
-  /** The same inside a caller's transaction; `actorId` is null for a video the automation asked for (ADR 0017). */
-  async createIn(tx: Prisma.TransactionClient, actorId: string | null, input: NewVideo): Promise<string> {
+  /** The same inside a caller's transaction. */
+  async createIn(tx: Prisma.TransactionClient, actorId: string, input: NewVideo): Promise<string> {
     const channel = await tx.youtubeChannel.findUnique({ where: { id: input.channelId } });
     if (!channel) throw AppException.notFound('Channel not found');
     if (!channel.active) throw new AppException(ErrorCode.CHANNEL_INACTIVE, 'This channel is disconnected', HttpStatus.CONFLICT);
@@ -95,7 +95,7 @@ export class VideosService {
       data: { channelId: channel.id, nicheNorthVersionId: north.id, theme: input.theme, howItShouldBe: input.howItShouldBe, createdById: actorId },
     });
     await this.queue.enqueue(tx, v.id, 'SCRIPT');
-    this.logger.log(`Video ${v.id} queued by ${actorId ?? 'the automation'}`);
+    this.logger.log(`Video ${v.id} queued by ${actorId}`);
     return v.id;
   }
 

@@ -4,7 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import { setupServer } from 'msw/node';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IdeasService } from '../../src/automation/ideas.service.js';
+import { IdeasService } from '../../src/ideas/ideas.service.js';
 import { ChannelsService } from '../../src/channels/channels.service.js';
 import type { Prisma } from '../../src/generated/prisma/client.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
@@ -176,15 +176,12 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     await send('patch', `/api/channels/${id}`, { language: 'en' }).expect(409);
   });
 
-  it('automation: not scheduled, but a video can be asked now even with one waiting', async () => {
+  it('a video can be asked from a reference even with one waiting for YouTube', async () => {
     const { id } = await start();
     const ideas = app.get(IdeasService);
-    await app.get(SettingsService).update({ automationMode: 'auto' });
-    expect(await ideas.tick()).toEqual([]);
-    expect((await ideas.view()).channels).toEqual([expect.objectContaining({ channelId: id, state: 'blocked', reason: 'unconnected' })]);
     await rendered(id);
     // No outliers here: the answer is about them, not about the connection or the waiting video.
-    expect(await ideas.makeNow(id)).toEqual({ result: 'no_outliers' });
+    expect(await ideas.next(id)).toEqual({ blocked: 'no_outliers', outliersLeft: 0 });
   });
 
   it('the channel can be deleted while its row holds no video', async () => {

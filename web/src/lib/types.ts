@@ -39,14 +39,12 @@ export interface GoogleClientStatus {
 
 export const VIDEO_FORMATS = ['long', 'short', 'long_with_shorts'] as const;
 export const VOICE_PROVIDERS = ['kokoro', 'edge'] as const;
-export const AUTOMATION_MODES = ['auto', 'suggest', 'direct'] as const;
 export const AI_PROVIDERS = ['gemini', 'groq', 'cerebras', 'openrouter', 'zai', 'nvidia', 'cloudflare'] as const;
 /** Allowed in the provider order, never first (credits or a daily quota rather than a free tier). */
 export const FALLBACK_ONLY_PROVIDERS: readonly AiProvider[] = ['nvidia', 'cloudflare'];
 
 export type VideoFormat = (typeof VIDEO_FORMATS)[number];
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number];
-export type AutomationMode = (typeof AUTOMATION_MODES)[number];
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
 /** GET/PUT /api/settings/video (staff). */
@@ -61,7 +59,6 @@ export interface VideoSettings {
 /** GET/PUT /api/admin/settings (admins). */
 export interface Settings extends VideoSettings {
   loginSessionDays: number;
-  automationMode: AutomationMode;
   aiProviderOrder: AiProvider[];
   geminiModel: string;
   groqModel: string;
@@ -71,12 +68,7 @@ export interface Settings extends VideoSettings {
   nvidiaModel: string;
   cloudflareModel: string;
   aiTimeoutSeconds: number;
-  weeklyVideosMin: number;
-  weeklyVideosMax: number;
   dailyUploadCap: number;
-  radarRatio: number;
-  radarMaxReferenceSubscribers: number;
-  radarCandidateTtlDays: number;
   discoverySeeds: string[];
   discoveryLanguages: DiscoveryLanguage[];
   discoveryOutlierRatio: number;
@@ -227,15 +219,7 @@ export interface NicheSummary {
   languages: string[];
 }
 
-export interface ChannelNameIdeas {
-  language: string;
-  names: { name: string; why: string }[];
-  createdAt: string;
-  /** The idea picked to name the channel of this language. */
-  chosen: string | null;
-}
-
-/** The reference (outlier) videos the automatic videos of a niche are modelled on. */
+/** The reference (outlier) videos "Generate new video" models the videos of a niche on. */
 export interface ReferenceVideoPage {
   items: { videoId: string; title: string; url: string; thumbnail: string | null; views: number; ratio: number; durationSeconds: number; channelTitle: string }[];
   total: number;
@@ -266,8 +250,6 @@ export interface Niche {
   themeId: string | null;
   themeName: string | null;
   north: North | null;
-  /** AI ideas for a channel name, one entry per language, newest first. */
-  channelNameIdeas: ChannelNameIdeas[];
   references: NicheReferences;
 }
 
@@ -356,34 +338,6 @@ export interface VideoSource {
   channelTitle: string;
 }
 
-export interface VideoIdea {
-  id: string;
-  channelId: string;
-  channelTitle: string;
-  theme: string;
-  howItShouldBe: string;
-  status: 'SUGGESTED' | 'ACCEPTED' | 'DISMISSED';
-  videoId: string | null;
-  source: (VideoSource & { videoId: string }) | null;
-  createdAt: string;
-}
-
-export interface AutomationChannel {
-  channelId: string;
-  channelTitle: string;
-  nicheName: string;
-  state: 'due' | 'waiting' | 'blocked';
-  reason: 'off' | 'unconnected' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy' | null;
-  nextAt: string | null;
-  outliersLeft: number;
-}
-
-export interface Automation {
-  mode: AutomationMode;
-  channels: AutomationChannel[];
-  ideas: VideoIdea[];
-}
-
 export interface Video {
   id: string;
   channelId: string;
@@ -408,17 +362,12 @@ export interface Video {
   hasFile: boolean;
   youtubeVideoId: string | null;
   uploadedAt: string | null;
-  /** The outlier video the theme was modelled on, when the automation wrote it. */
+  /** The outlier video the theme was modelled on, when it was made from one. */
   source: VideoSource | null;
   createdById: string | null;
   createdAt: string;
   updatedAt: string;
   jobs?: VideoJob[];
-}
-
-/** What "Generate new video" did for a channel (POST /automation/channels/:id/make). */
-export interface MakeResult {
-  result: 'video' | 'failed' | NonNullable<AutomationChannel['reason']>;
 }
 
 /** The home page (GET /overview). */
@@ -432,4 +381,15 @@ export interface VideoPage {
   total: number;
   page: number;
   pageSize: number;
+}
+
+/** GET /channels/:id/next-video: whether "Generate new video" can make one now. */
+export interface NextVideo {
+  blocked: 'token' | 'no_north' | 'no_outliers' | 'busy' | null;
+  outliersLeft: number;
+}
+
+/** What "Generate new video" did (POST /channels/:id/next-video). */
+export interface MakeResult {
+  result: 'video' | 'failed' | NonNullable<NextVideo['blocked']>;
 }

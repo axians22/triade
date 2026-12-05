@@ -3,14 +3,12 @@ import { Link } from 'react-router';
 import { Button, buttonClass, Card, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { VideoPage } from '../../lib/types.ts';
-import { AutomationCard } from './AutomationCard.tsx';
 import { failureText, isMoving, REFRESH_MS, StateBadge } from './video-display.tsx';
 
 const PAGE_SIZE = 20;
 
 /** Every video, newest first. Refreshes by itself while any video on the page is still being made. */
 export function VideosPage() {
-  // A new object reads the list again, even for the same page (the Automation card created a video).
   const [query, setQuery] = useState({ page: 1 });
   const page = query.page;
   const setPage = (next: (p: number) => number) => setQuery((q) => ({ page: next(q.page) }));
@@ -49,7 +47,6 @@ export function VideosPage() {
           </Link>
         }
       />
-      <AutomationCard onVideoCreated={() => setQuery((q) => ({ ...q }))} />
       <Card>
         {error && <Notice tone="danger">{error}</Notice>}
         {!data && !error && <Spinner label="Loading videos…" />}

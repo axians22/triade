@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
-import { type IdeaSource, outliersLeft } from '../automation/ideas.domain.js';
+import { type IdeaSource, outliersLeft } from '../ideas/ideas.domain.js';
 import { youtubeWatchUrl } from '../youtube/watch-url.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas, withChosenName } from './channel-names.js';
 import { contentDraftInput, contentDraftInstructions, contentDraftSchema, contentDraftToNorth, nextNorthVersion, type NorthInput, northSchema, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
 
 export interface NorthView extends Omit<NorthInput, 'variations'> {
@@ -19,7 +18,7 @@ export interface NorthView extends Omit<NorthInput, 'variations'> {
   createdAt: string;
 }
 
-/** The reference (outlier) videos the automation models the niche's videos on. */
+/** The reference (outlier) videos "Generate new video" models the niche's videos on. */
 export interface NicheReferences {
   /** The searches they come from: the distinct term and language of the Discovery candidates attached to the niche, sorted. */
   sources: ReferenceSource[];
@@ -36,8 +35,6 @@ export interface NicheView {
   themeName: string | null;
   /** The current (latest) north, or null while none was written. */
   north: NorthView | null;
-  /** AI ideas for a channel name, one entry per language, newest first. */
-  channelNameIdeas: ChannelNameIdeas[];
   references: NicheReferences;
 }
 
@@ -135,7 +132,7 @@ export class NichesService {
   }
 
   /**
-   * The niche's reference videos, found the way the automation finds them (IdeasService.outliers): the samples of
+   * The niche's reference videos, found the way IdeasService.outliers finds them: the samples of
    * every candidate with the seed and language of a candidate attached to the niche, without duplicates. Small lists:
    * a niche has a handful of sources, and each candidate keeps at most 10 samples, so they are paged in memory.
    */
@@ -219,50 +216,6 @@ export class NichesService {
     return toNorthView(row);
   }
 
-  /**
-   * Asks the free AI for channel names in one language, from the niche's name and current north, and keeps them on the
-   * niche in place of that language's previous ideas. An AI failure leaves what was stored.
-   */
-  async suggestChannelNames(actorId: string, id: string, language: string): Promise<NicheView> {
-    const niche = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth, channels: { where: { youtubeChannelId: { not: null } }, select: { title: true } } } });
-    if (!niche) throw nicheNotFound();
-    const res = await this.ai.generateJson(channelNamesSchema, {
-      instructions: channelNamesInstructions(),
-      input: channelNamesInput(niche, language, niche.norths[0] ?? null, niche.channels.map((c) => c.title)),
-      name: 'channel_names',
-      maxOutputTokens: 1500,
-    });
-    const names = pickChannelNames(res.output.names);
-    if (!names) throw new AppException(ErrorCode.AI_BAD_OUTPUT, 'The AI answered something unusable.', HttpStatus.BAD_GATEWAY);
-    const entry: ChannelNameIdeas = { language, names, createdAt: new Date().toISOString(), chosen: null };
-    await this.prisma.$transaction(async (tx) => {
-      // Locks the niche row so two requests at once do not drop each other's language.
-      const locked = await tx.$queryRaw<{ channel_name_ideas: unknown }[]>`SELECT channel_name_ideas FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
-      if (locked.length === 0) throw nicheNotFound();
-      const ideas = withChannelNameIdeas(parseChannelNameIdeas(locked[0]!.channel_name_ideas), entry);
-      await tx.niche.update({ where: { id }, data: { channelNameIdeas: ideas as unknown as Prisma.InputJsonValue } });
-    });
-    this.logger.log(`Channel names (${language}) of niche ${id} suggested via ${res.provider} for ${actorId}`);
-    return this.get(id);
-  }
-
-  /** Keeps which idea names the channel of a language; only a name of that language's list, or null to clear it. */
-  async chooseChannelName(id: string, language: string, name: string | null): Promise<NicheView> {
-    await this.prisma.$transaction(async (tx) => {
-      // Same lock as suggestChannelNames: the list cannot be replaced between the check and the write.
-      const locked = await tx.$queryRaw<{ channel_name_ideas: unknown }[]>`SELECT channel_name_ideas FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
-      if (locked.length === 0) throw nicheNotFound();
-      const stored = parseChannelNameIdeas(locked[0]!.channel_name_ideas);
-      const entry = stored.find((e) => e.language === language);
-      if (!entry) throw AppException.notFound('There are no name ideas for this language');
-      if (name !== null && !entry.names.some((n) => n.name === name)) {
-        throw new AppException(ErrorCode.VALIDATION_FAILED, 'That name is not in the list of this language any more. Reload the page.', HttpStatus.BAD_REQUEST);
-      }
-      await tx.niche.update({ where: { id }, data: { channelNameIdeas: withChosenName(stored, language, name) as unknown as Prisma.InputJsonValue } });
-    });
-    return this.get(id);
-  }
-
   /** Deletes a niche and its north versions; 409 while a channel or a video still uses it. */
   async remove(id: string): Promise<void> {
     await this.ensureExists(id);
@@ -344,5 +297,5 @@ function thumbnailsById(samples: readonly unknown[]): Map<string, string> {
 }
 
 function toNicheView(n: Niche & { theme: { id: string; name: string } | null }, north: NicheNorth | null, references: NicheReferences): NicheView {
-  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), themeId: n.theme?.id ?? null, themeName: n.theme?.name ?? null, north: north ? toNorthView(north) : null, channelNameIdeas: parseChannelNameIdeas(n.channelNameIdeas), references };
+  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), themeId: n.theme?.id ?? null, themeName: n.theme?.name ?? null, north: north ? toNorthView(north) : null, references };
 }

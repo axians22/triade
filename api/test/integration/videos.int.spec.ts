@@ -164,7 +164,7 @@ describe('videos API (real database)', () => {
     expect((await del(video.id)).body.error).toBe('invalid_state');
     expect((await del(video.id, mod)).status).toBe(403);
     await prisma.video.update({ where: { id: video.id }, data: { state: 'UPLOADED' } });
-    const idea = await prisma.videoIdea.create({ data: { channelId: seeded.channelId, sourceVideoId: 'abc', source: {}, theme: 't', howItShouldBe: '', status: 'ACCEPTED', videoId: video.id } });
+    const idea = await prisma.videoIdea.create({ data: { channelId: seeded.channelId, sourceVideoId: 'abc', source: {}, theme: 't', howItShouldBe: '', videoId: video.id } });
     expect((await del(video.id)).status).toBe(204);
     expect(await prisma.video.count()).toBe(0);
     expect(await prisma.videoJob.count()).toBe(0);

@@ -149,19 +149,15 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect((await api().get(`/api/niches/${nicheId}/reference-videos`)).status).toBe(401);
   });
 
-  it('gives the channels of the niche outliers, so the automation no longer answers no_outliers', async () => {
+  it('gives the channels of the niche outliers, so “Generate new video” no longer answers no_outliers', async () => {
     // seedChannel makes its niche straight in the database: a niche no Discovery candidate points to.
     const seeded = await seedChannel(app, { language: 'pt-BR' });
-    await prisma.settings.update({ where: { id: 1 }, data: { automationMode: 'auto' } });
-    app.get(SettingsService).invalidate();
-    const plan = async () => ((await get('/automation', mod)).body.channels as { channelId: string }[]).find((c) => c.channelId === seeded.channelId);
-    expect(await plan()).toMatchObject({ state: 'blocked', reason: 'no_outliers', outliersLeft: 0 });
+    const next = async () => (await get(`/channels/${seeded.channelId}/next-video`, mod)).body;
+    expect(await next()).toEqual({ blocked: 'no_outliers', outliersLeft: 0 });
 
     expect(await search(seeded.nicheId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
     expect(await references(seeded.nicheId)).toEqual({ sources: [{ seed: 'history', language: 'pt' }], videos: 2 });
-    const after = await plan();
-    expect(after).toMatchObject({ outliersLeft: 2 });
-    expect((after as unknown as { reason: string | null }).reason).not.toBe('no_outliers');
+    expect(await next()).toEqual({ blocked: null, outliersLeft: 2 });
   });
 
   it('a search that finds no outlier saves nothing and leaves the references as they were', async () => {

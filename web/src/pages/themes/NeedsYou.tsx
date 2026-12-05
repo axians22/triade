@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge, buttonClass, Card, Notice } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
-import type { Automation, Channel } from '../../lib/types.ts';
+import type { Channel } from '../../lib/types.ts';
 
 function Todo({ tone, tag, to, action, children }: { tone: 'warn' | 'danger'; tag: string; to: string; action: string; children: ReactNode }) {
   return (
@@ -19,15 +19,15 @@ function Todo({ tone, tag, to, action, children }: { tone: 'warn' | 'danger'; ta
 /** The channels whose YouTube connection needs a click: expired, refused, or about to expire. */
 const needsReconnect = (c: Channel) => c.connected && c.active && c.tokenState !== 'connected';
 
-/** What depends on the person: topics to approve, accounts to reconnect. Nothing, no card. */
+/** What depends on the person: accounts to reconnect. Nothing, no card. */
 export function NeedsYou() {
-  const [data, setData] = useState<{ automation: Automation; channels: Channel[] } | null>(null);
+  const [channels, setChannels] = useState<Channel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api<Automation>('GET', '/automation'), api<Channel[]>('GET', '/channels')])
-      .then(([automation, channels]) => !cancelled && setData({ automation, channels }))
+    api<Channel[]>('GET', '/channels')
+      .then((list) => !cancelled && setChannels(list))
       .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
     return () => {
       cancelled = true;
@@ -35,22 +35,13 @@ export function NeedsYou() {
   }, []);
 
   if (error) return <Notice tone="danger">{error}</Notice>;
-  if (!data) return null;
-  const { automation, channels } = data;
-  const reconnect = channels.filter(needsReconnect);
-  if (automation.ideas.length === 0 && reconnect.length === 0) return null;
-  /** The channel (niche) of a YouTube connection; its own id redirects when the list does not have it. */
-  const channelOf = (youtubeId: string) => `/channels/${channels.find((c) => c.id === youtubeId)?.nicheId ?? youtubeId}`;
+  const reconnect = channels?.filter(needsReconnect) ?? [];
+  if (reconnect.length === 0) return null;
 
   return (
     <Card className="border-warn">
       <h2 className="text-lg font-semibold">Needs you</h2>
       <ul className="mt-1">
-        {automation.ideas.map((i) => (
-          <Todo key={i.id} tone="warn" tag="Choose topic" to={channelOf(i.channelId)} action="Open channel">
-            {i.channelTitle} · “{i.theme}” is waiting for your approval
-          </Todo>
-        ))}
         {reconnect.map((c) => (
           <Todo key={c.id} tone="danger" tag="Reconnect" to={`/channels/${c.nicheId}/settings`} action="Open channel">
             {c.name} · {c.tokenState === 'expiring' ? 'the YouTube connection expires soon' : 'the YouTube connection stopped working'}

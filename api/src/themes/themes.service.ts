@@ -1,9 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { AiService } from '../ai/ai.service.js';
 import { accountState, type ChannelTokenState } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { type ChannelNameIdea, channelNamesInput, channelNamesInstructions, channelNamesSchema, pickChannelNames } from '../niches/channel-names.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Themes are made by hand; the bound keeps the list of names, which the panel's selects need whole, small. */
@@ -45,10 +43,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 export class ThemesService {
   private readonly logger = new Logger(ThemesService.name);
 
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly ai: AiService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async list(): Promise<ThemeView[]> {
     const rows = await this.prisma.theme.findMany({ select: { id: true, name: true }, orderBy: { createdAt: 'asc' }, take: THEMES_MAX });
@@ -108,21 +103,6 @@ export class ThemesService {
   async remove(id: string): Promise<void> {
     const n = await this.prisma.theme.deleteMany({ where: { id } });
     if (n.count === 0) throw themeNotFound();
-  }
-
-  /** Names the AI suggests for a new channel of the theme, in one language. Nothing is stored. */
-  async suggestChannelNames(id: string, language: string): Promise<{ names: ChannelNameIdea[] }> {
-    const theme = await this.prisma.theme.findUnique({ where: { id }, include: { niches: { select: { name: true } } } });
-    if (!theme) throw themeNotFound();
-    const res = await this.ai.generateJson(channelNamesSchema, {
-      instructions: channelNamesInstructions(),
-      input: channelNamesInput(theme, language, null, theme.niches.map((n) => n.name)),
-      name: 'channel_names',
-      maxOutputTokens: 1500,
-    });
-    const names = pickChannelNames(res.output.names);
-    if (!names) throw new AppException(ErrorCode.AI_BAD_OUTPUT, 'The AI answered something unusable.', HttpStatus.BAD_GATEWAY);
-    return { names };
   }
 }
 

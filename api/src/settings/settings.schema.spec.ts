@@ -11,7 +11,6 @@ describe('settingsUpdateSchema', () => {
 
   it('enforces bounds and enums on every field and rejects unknown keys', () => {
     expect(bad({ bogus: 1 })).toBe(true);
-    expect(bad({ automationMode: 'manual' })).toBe(true);
     expect(bad({ videoFormat: 'vertical' })).toBe(true);
     expect(bad({ voiceProvider: 'polly' })).toBe(true);
     expect(bad({ voiceName: '' })).toBe(true);
@@ -19,11 +18,7 @@ describe('settingsUpdateSchema', () => {
     expect(bad({ longMinMinutes: 0 })).toBe(true);
     expect(bad({ longMaxMinutes: 181 })).toBe(true);
     expect(bad({ longMinMinutes: 8.5 })).toBe(true);
-    expect(bad({ weeklyVideosMax: 50 })).toBe(true);
     expect(bad({ dailyUploadCap: 0 })).toBe(true);
-    expect(bad({ radarRatio: 0.5 })).toBe(true);
-    expect(bad({ radarMaxReferenceSubscribers: -1 })).toBe(true);
-    expect(bad({ radarCandidateTtlDays: 400 })).toBe(true);
     expect(bad({ loginSessionDays: 0 })).toBe(true);
     expect(bad({ aiTimeoutSeconds: 5 })).toBe(true);
     expect(bad({ geminiModel: 'bad model id!' })).toBe(true);
@@ -75,6 +70,5 @@ describe('checkRanges', () => {
   it('needs min <= max once merged with the stored values', () => {
     expect(checkRanges(DEFAULT_SETTINGS)).toEqual([]);
     expect(checkRanges({ ...DEFAULT_SETTINGS, longMinMinutes: 30 })).toEqual([{ path: 'longMinMinutes', message: 'must not be more than longMaxMinutes' }]);
-    expect(checkRanges({ ...DEFAULT_SETTINGS, weeklyVideosMin: 4 })).toEqual([{ path: 'weeklyVideosMin', message: 'must not be more than weeklyVideosMax' }]);
   });
 });

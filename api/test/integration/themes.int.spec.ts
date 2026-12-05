@@ -83,14 +83,11 @@ describe('themes and their channels (real database)', () => {
     await get('/api/themes/tree?pageSize=101').expect(400);
   });
 
-  it('suggests names for a new channel of a theme without storing anything, and drafts content for review', async () => {
+  it('drafts content for review only for an admin, and says when there is no AI key', async () => {
     const sport = await theme('Sport');
     const club = await niche('Cruzeiro', sport.id);
-    await send('post', `/api/themes/${sport.id}/channel-names`, { language: 'pt-BR' }, mod).expect(403);
-    await send('post', '/api/themes/00000000-0000-4000-8000-000000000000/channel-names', { language: 'pt-BR' }).expect(404);
     await send('post', `/api/niches/${club.id}/content-draft`, { language: 'pt-BR', prompt: 'p' }, mod).expect(403);
-    // No AI key: both say so and change nothing.
-    await send('post', `/api/themes/${sport.id}/channel-names`, { language: 'pt-BR' }).expect(503);
+    // No AI key: it says so and changes nothing.
     await send('post', `/api/niches/${club.id}/content-draft`, { language: 'pt-BR', prompt: 'p' }).expect(503);
     expect(await prisma.nicheNorth.count()).toBe(0);
   });

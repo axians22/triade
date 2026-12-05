@@ -101,7 +101,7 @@ export function referenceSources(rows: readonly ReferenceSource[]): ReferenceSou
 }
 
 /**
- * The spelling to search and store a typed term with. The automation matches a niche's seeds with exact equality, so
+ * The spelling to search and store a typed term with. “Generate new video” matches a niche's seeds with exact equality, so
  * a term the niche already has in this language (ignoring case) keeps its stored spelling: searching "History" again
  * refills the pool of "history" instead of opening a second one.
  */

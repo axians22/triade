@@ -6,7 +6,7 @@ export interface NumberField {
   label: string;
   min: number;
   max: number;
-  /** Decimals allowed (radarRatio); integers otherwise. */
+  /** Decimals allowed; integers otherwise. */
   decimal?: boolean;
   hint?: string;
 }
@@ -16,21 +16,14 @@ export const VIDEO_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'longMaxMinutes', label: 'Long video: maximum minutes', min: 1, max: 180 },
 ];
 
-export const CADENCE_NUMBER_FIELDS: readonly NumberField[] = [
-  { key: 'weeklyVideosMin', label: 'Videos per week per channel: minimum', min: 0, max: 21 },
-  { key: 'weeklyVideosMax', label: 'Videos per week per channel: maximum', min: 1, max: 21 },
+/** Admin only, on the Video tab. */
+export const LIMIT_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'dailyUploadCap', label: 'Uploads per day per channel', min: 1, max: 50, hint: 'Applies to each channel. The YouTube quota of one Google Cloud project is shared by all channels and fits only a few uploads a day in total.' },
   { key: 'loginSessionDays', label: 'Sign-in lasts (days)', min: 1, max: 90 },
 ];
 
 export const AI_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'aiTimeoutSeconds', label: 'AI timeout (seconds)', min: 15, max: 300, hint: 'Time for one AI call before the next provider is tried.' },
-];
-
-export const RADAR_NUMBER_FIELDS: readonly NumberField[] = [
-  { key: 'radarRatio', label: 'Outlier ratio (views ÷ subscribers)', min: 1, max: 100, decimal: true },
-  { key: 'radarMaxReferenceSubscribers', label: 'Reference channel: max subscribers', min: 1000, max: 100_000_000 },
-  { key: 'radarCandidateTtlDays', label: 'Candidate valid for (days)', min: 1, max: 365 },
 ];
 
 export const DISCOVERY_NUMBER_FIELDS: readonly NumberField[] = [
@@ -71,7 +64,7 @@ export const PROVIDER_LABELS: Readonly<Record<string, string>> = {
 };
 
 const VIDEO_KEYS = ['videoFormat', 'longMinMinutes', 'longMaxMinutes', 'voiceProvider', 'voiceName'] as const;
-const ADMIN_NUMBER_FIELDS = [...VIDEO_NUMBER_FIELDS, ...CADENCE_NUMBER_FIELDS, ...AI_NUMBER_FIELDS, ...RADAR_NUMBER_FIELDS, ...DISCOVERY_NUMBER_FIELDS];
+const ADMIN_NUMBER_FIELDS = [...VIDEO_NUMBER_FIELDS, ...LIMIT_NUMBER_FIELDS, ...AI_NUMBER_FIELDS, ...DISCOVERY_NUMBER_FIELDS];
 const MODEL_ID = /^@?[A-Za-z0-9._:-]+(\/[A-Za-z0-9._:-]+)*$/;
 const VOICE_ID = /^[A-Za-z0-9._:-]+$/;
 
@@ -111,9 +104,6 @@ export function validateDraft(d: Draft, admin: boolean): Record<string, string> 
     errors.longMinMinutes = 'Must not be more than the maximum.';
   }
   if (admin) {
-    if (!errors.weeklyVideosMin && !errors.weeklyVideosMax && Number(d.weeklyVideosMin) > Number(d.weeklyVideosMax)) {
-      errors.weeklyVideosMin = 'Must not be more than the maximum.';
-    }
     for (const p of AI_PROVIDERS) {
       const key = MODEL_FIELDS[p];
       const v = String(d[key] ?? '').trim();
@@ -145,7 +135,7 @@ export function seedList(v: string | string[] | undefined): string[] {
 /** The PUT body: every editable setting with numbers parsed (admin), or only the video settings. */
 export function toPayload(d: Draft, admin: boolean): Partial<Settings> | VideoSettings {
   const keys = admin
-    ? [...VIDEO_KEYS, 'automationMode', ...ADMIN_NUMBER_FIELDS.map((f) => f.key), ...Object.values(MODEL_FIELDS), 'aiProviderOrder', 'discoverySeeds', 'discoveryLanguages', 'discoveryWeekly']
+    ? [...VIDEO_KEYS, ...ADMIN_NUMBER_FIELDS.map((f) => f.key), ...Object.values(MODEL_FIELDS), 'aiProviderOrder', 'discoverySeeds', 'discoveryLanguages', 'discoveryWeekly']
     : VIDEO_KEYS;
   const numeric = new Set<string>(ADMIN_NUMBER_FIELDS.map((f) => f.key));
   const out: Record<string, unknown> = {};

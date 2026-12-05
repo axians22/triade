@@ -1,4 +1,4 @@
-import { fireEvent, act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
 import { channel, niche, NICHE_ID, north } from '../../test/fixtures.ts';
@@ -25,8 +25,6 @@ describe('north form', () => {
   });
 });
 
-const nameEntry = (chosen: string | null) => ({ language: 'pt-BR', createdAt: '2026-12-01T12:00:00.000Z', chosen, names: [{ name: 'Minuto de Reflexão', why: 'Names the promise.' }, { name: 'Luz Serena', why: 'Names the mood.' }] });
-const chosenNiche = (chosen: string | null) => niche({ north: north(1), channelNameIdeas: [nameEntry(chosen)] });
 const SETTINGS_TAB = `/channels/${NICHE_ID}/settings`;
 const shared = { 'GET /channels': { body: [] }, 'GET /themes': { body: [] } };
 
@@ -125,53 +123,6 @@ describe('Settings of a channel', () => {
     expect(within(document.body).getByRole('heading', { name: 'Inventions' })).toBeInTheDocument();
   });
 
-  it('asks for channel names in a language and lists them with their handle', async () => {
-    const ideas = [{ language: 'pt-BR', createdAt: '2026-12-01T12:00:00.000Z', names: [{ name: 'Minuto de Reflexão', why: 'Names the promise.' }, { name: 'Luz Serena', why: 'Names the mood.' }] }];
-    const calls = mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [] } },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'POST /niches/:id/channel-names': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: ideas } },
-    });
-    renderApp(SETTINGS_TAB);
-    expect(await screen.findByText(/No ideas yet. Choose a language/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
-    expect(screen.getByText('Required.')).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Language of the channel'), 'portuguese');
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
-    expect(screen.getByText(/A language tag such as/)).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    await userEvent.clear(screen.getByLabelText('Language of the channel'));
-    await userEvent.type(screen.getByLabelText('Language of the channel'), 'pt-BR');
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
-    const list = within(await screen.findByRole('region', { name: 'Names in pt-BR' }));
-    expect(list.getByRole('option', { name: 'Minuto de Reflexão' })).toBeInTheDocument();
-    expect(list.getByRole('option', { name: 'Luz Serena' })).toBeInTheDocument();
-    expect(list.queryByText('Names the mood.')).not.toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: `/niches/${NICHE_ID}/channel-names`, body: { language: 'pt-BR' } });
-  });
-
-  it('renames the channel with the name chosen in the select', async () => {
-    const calls = mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches/:id': { body: chosenNiche(null) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'PUT /niches/:id/channel-names/choice': { body: chosenNiche('Minuto de Reflexão') },
-      'PATCH /niches/:id': { body: { ...chosenNiche('Minuto de Reflexão'), name: 'Minuto de Reflexão' } },
-    });
-    renderApp(SETTINGS_TAB);
-    const select = await screen.findByLabelText('Channel name (pt-BR)');
-    await userEvent.selectOptions(select, 'Minuto de Reflexão');
-    expect(await screen.findByRole('heading', { name: 'Minuto de Reflexão', level: 1 })).toBeInTheDocument();
-    expect(screen.getByLabelText('Name of the channel')).toHaveValue('Minuto de Reflexão');
-    expect(select).toHaveValue('Minuto de Reflexão');
-    expect(within(screen.getByRole('region', { name: 'Names in pt-BR' })).getByText('Names the promise.')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: `/niches/${NICHE_ID}/channel-names/choice`, body: { language: 'pt-BR', name: 'Minuto de Reflexão' } });
-    expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({ path: `/niches/${NICHE_ID}`, body: { name: 'Minuto de Reflexão' } });
-  });
-
   it('moves the channel to a theme and takes it out of one', async () => {
     let current = niche({ north: north(1) });
     const calls = mockApi({
@@ -196,53 +147,6 @@ describe('Settings of a channel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(trail.queryByRole('link', { name: 'Sport' })).not.toBeInTheDocument());
     expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ name: 'Inventions', themeId: 't1' }, { name: 'Inventions', themeId: null }]);
-  });
-
-  it('stays usable while saving and sends quick changes in order', async () => {
-    const calls = mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches/:id': { body: chosenNiche(null) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'PUT /niches/:id/channel-names/choice': { body: chosenNiche('Luz Serena') },
-      'PATCH /niches/:id': { body: chosenNiche('Luz Serena') },
-    });
-    renderApp(SETTINGS_TAB);
-    const select = await screen.findByLabelText('Channel name (pt-BR)');
-    fireEvent.change(select, { target: { value: 'Minuto de Reflexão' } });
-    expect(select).toBeEnabled();
-    fireEvent.change(select, { target: { value: 'Luz Serena' } });
-    await waitFor(() => expect(select).toHaveAttribute('aria-busy', 'false'));
-    expect(calls.filter((c) => c.method === 'PUT').map((c) => (c.body as { name: string }).name)).toEqual(['Minuto de Reflexão', 'Luz Serena']);
-    expect(select).toHaveValue('Luz Serena');
-  });
-
-  it('keeps the stored choice when saving fails', async () => {
-    mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [{ language: 'en', createdAt: '2026-12-01T12:00:00.000Z', chosen: null, names: [{ name: 'Quiet Minute', why: 'Short and calm.' }] }] } },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'PUT /niches/:id/channel-names/choice': { status: 400, body: { error: 'validation_failed' } },
-    });
-    renderApp(SETTINGS_TAB);
-    const select = await screen.findByLabelText('Channel name (en)');
-    await userEvent.selectOptions(select, 'Quiet Minute');
-    expect(await screen.findByText(/no longer in this list/)).toBeInTheDocument();
-    expect(select).toHaveValue('');
-  });
-
-  it('shows the ideas to a moderator without the form', async () => {
-    mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: MODERATOR } },
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1), channelNameIdeas: [{ language: 'en', createdAt: '2026-12-01T12:00:00.000Z', names: [{ name: 'Quiet Minute', why: 'Short and calm.' }] }] } },
-      'GET /niches/:id/norths': { body: [north(1)] },
-    });
-    renderApp(SETTINGS_TAB);
-    expect(await screen.findByText('Quiet Minute')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Suggest names' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Channel name (en)')).not.toBeInTheDocument();
   });
 });
 

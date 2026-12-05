@@ -1,10 +1,10 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, Notice, SelectField, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { handleOf } from '../../lib/handle.ts';
 import type { Niche, NicheReferences, North, Theme } from '../../lib/types.ts';
-import { ChannelNamesCard, handleOf } from '../niches/ChannelNames.tsx';
 import { ContentCards } from '../niches/NorthContent.tsx';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
 import { CONNECT_FAILURES, ChannelRow, ConnectForm } from './ChannelConnection.tsx';
@@ -25,12 +25,6 @@ function NameAndTheme({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNi
       .then(setThemes)
       .catch((e: unknown) => setError(errorMessage(e)));
   }, []);
-  // A name picked among the ideas renames the channel while this form is open.
-  const [seen, setSeen] = useState(niche.name);
-  if (seen !== niche.name) {
-    setSeen(niche.name);
-    setName(niche.name);
-  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,7 +74,7 @@ function NameAndTheme({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNi
   );
 }
 
-/** The settings tab: name and theme, the YouTube account and identity, references, name ideas and content. */
+/** The settings tab: name and theme, the YouTube account and identity, references and content. */
 export function ChannelSettingsTab() {
   const { niche, setNiche, youtube, others, reload } = useChannel();
   const user = useUser();
@@ -107,16 +101,6 @@ export function ChannelSettingsTab() {
 
   // Stable: the card polls a search with it, and a new function on every render would restart the wait.
   const referencesChanged = useCallback((references: NicheReferences) => setNiche((old) => ({ ...old, references })), [setNiche]);
-
-  const rename = async (name: string) => {
-    if (name === niche.name) return;
-    try {
-      const n = await api<Niche>('PATCH', `/niches/${niche.id}`, { name });
-      setNiche(() => n);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
-  };
 
   const connected = Boolean(youtube?.connected && youtube.active);
 
@@ -170,13 +154,6 @@ export function ChannelSettingsTab() {
             <ConnectForm nicheId={niche.id} fixed={youtube && !youtube.connected ? youtube.language : undefined} />
           </div>
         )}
-        <p className="mt-3 text-xs text-muted">
-          Automatic videos follow one setting for every channel:{' '}
-          <Link to="/settings?tab=automation" className="text-brand underline">
-            Settings › Automation
-          </Link>
-          .
-        </p>
       </Card>
       <ContentCards
         niche={niche}
@@ -189,7 +166,6 @@ export function ChannelSettingsTab() {
         }}
       />
       <ReferenceVideosCard niche={niche} canEdit={user.isAdmin} onChanged={referencesChanged} />
-      <ChannelNamesCard niche={niche} canEdit={user.isAdmin} onChanged={(n) => setNiche((old) => ({ ...old, channelNameIdeas: n.channelNameIdeas }))} onChosen={rename} />
       {user.isAdmin && (
         <div>
           <Button variant="danger" onClick={() => void remove()}>

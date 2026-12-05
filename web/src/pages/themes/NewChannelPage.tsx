@@ -1,15 +1,13 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { LanguageSelect } from '../../components/LanguageSelect.tsx';
 import { AdminOnlyNotice } from '../../components/Layout.tsx';
 import { Button, buttonClass, Card, Crumbs, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { LANGUAGE_MISSING } from '../../lib/languages.ts';
+import { handleOf } from '../../lib/handle.ts';
 import type { Channel, Niche, NicheReferences, Theme } from '../../lib/types.ts';
 import { ConnectForm } from '../channels/ChannelConnection.tsx';
 import { youtubeOf } from '../channels/ChannelScreen.tsx';
-import { handleOf } from '../niches/ChannelNames.tsx';
 import { NorthForm } from '../niches/NorthContent.tsx';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
 import { themeError } from './ThemesPage.tsx';
@@ -111,45 +109,28 @@ function ThemeStep({ themeId, channel, go }: { themeId: string; channel: Niche |
   );
 }
 
-function ChannelStep({ themeId, channel, language, setLanguage, go }: { themeId: string; channel: Niche | null; language: string; setLanguage: (v: string) => void; go: Go }) {
+function ChannelStep({ themeId, channel, go }: { themeId: string; channel: Niche | null; go: Go }) {
   const [name, setName] = useState(channel?.name ?? '');
-  const [ideas, setIdeas] = useState<{ name: string; why: string }[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'save' | 'ideas' | null>(null);
+  const [busy, setBusy] = useState(false);
   const theme = channel?.themeId ?? themeId;
-
-  const suggest = async () => {
-    setError(null);
-    if (!language) return setErrors({ language: LANGUAGE_MISSING });
-    setErrors({});
-    setBusy('ideas');
-    try {
-      setIdeas((await api<{ names: { name: string; why: string }[] }>('POST', `/themes/${theme}/channel-names`, { language })).names);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!name.trim()) return setErrors({ name: 'Required.' });
     setErrors({});
-    setBusy('save');
+    setBusy(true);
     try {
       const saved = channel ? await api<Niche>('PATCH', `/niches/${channel.id}`, { name: name.trim() }) : await api<Niche>('POST', '/niches', { name: name.trim(), themeId: theme || null });
       go('content', { channel: saved.id });
     } catch (err) {
       setErrors(fieldErrors(err));
       setError(err instanceof ApiError && err.code === 'slug_taken' ? 'Another channel already has this name.' : errorMessage(err));
-      setBusy(null);
+      setBusy(false);
     }
   };
-
-  const picked = ideas.find((i) => i.name === name);
 
   return (
     <Card>
@@ -157,36 +138,9 @@ function ChannelStep({ themeId, channel, language, setLanguage, go }: { themeId:
       <p className="mb-3 text-sm text-muted">The name that will talk about this theme. Cruzeiro, for example, under Sport.</p>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <TextField label="Name of the channel" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
-        {theme && (
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-start">
-            <LanguageSelect label="Language for name ideas" name="language" value={language} onChange={setLanguage} error={errors.language} />
-            <div className="sm:pt-6">
-              <Button busy={busy === 'ideas'} disabled={busy !== null} onClick={() => void suggest()}>
-                Suggest names
-              </Button>
-            </div>
-          </div>
-        )}
-        {ideas.length > 0 && (
-          <div>
-            <SelectField label="Suggested names" name="idea" value={picked?.name ?? ''} onChange={(e) => e.target.value && setName(e.target.value)}>
-              <option value="">Choose a name…</option>
-              {ideas.map((i) => (
-                <option key={i.name} value={i.name}>
-                  {i.name}
-                </option>
-              ))}
-            </SelectField>
-            {picked && (
-              <p className="mt-1 text-sm text-muted">
-                <span className="font-mono text-xs">@{handleOf(picked.name)}</span> · {picked.why}
-              </p>
-            )}
-          </div>
-        )}
         {error && <Notice tone="danger">{error}</Notice>}
         <div>
-          <Button type="submit" variant="primary" busy={busy === 'save'} disabled={busy !== null}>
+          <Button type="submit" variant="primary" busy={busy}>
             Save and continue
           </Button>
         </div>
@@ -195,7 +149,7 @@ function ChannelStep({ themeId, channel, language, setLanguage, go }: { themeId:
   );
 }
 
-function ContentStep({ channel, language, onSaved, go }: { channel: Niche; language: string; onSaved: () => void; go: Go }) {
+function ContentStep({ channel, language, onSaved, go }: { channel: Niche; language?: string; onSaved: () => void; go: Go }) {
   return (
     <Card>
       <h2 className="text-lg font-semibold">Content</h2>
@@ -242,8 +196,6 @@ export function NewChannelPage() {
   const [data, setData] = useState<{ id: string; niche: Niche; youtube: Channel | null; read: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
-  // The language chosen for name ideas comes already filled on the later steps; null while nothing was chosen here.
-  const [audience, setAudience] = useState<string | null>(null);
 
   useEffect(() => {
     if (!channelId) return;
@@ -275,9 +227,6 @@ export function NewChannelPage() {
   const channel = loaded?.niche ?? null;
   const youtube = loaded?.youtube ?? null;
   const connected = Boolean(youtube?.connected && youtube.active);
-  const stored = channel?.channelNameIdeas[0]?.language ?? '';
-  // What the channel already has was made in its own language.
-  const language = audience ?? youtube?.language ?? stored;
 
   return (
     <div className="flex flex-col gap-6">
@@ -310,8 +259,8 @@ export function NewChannelPage() {
       {error && <Notice tone="danger">{error}</Notice>}
       {waiting && !error && <Spinner label="Loading channel…" />}
       {!waiting && step === 'theme' && <ThemeStep themeId={themeId} channel={channel} go={go} />}
-      {!waiting && step === 'channel' && <ChannelStep themeId={themeId} channel={channel} language={language} setLanguage={setAudience} go={go} />}
-      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language ?? (audience || stored)} onSaved={reload} go={go} />}
+      {!waiting && step === 'channel' && <ChannelStep themeId={themeId} channel={channel} go={go} />}
+      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language} onSaved={reload} go={go} />}
       {channel && step === 'references' && (
         <>
           <ReferenceVideosCard niche={channel} canEdit onChanged={referencesChanged} />

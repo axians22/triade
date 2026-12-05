@@ -140,8 +140,8 @@ export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Nich
     <Card>
       <h2 className="text-lg font-semibold">Reference videos</h2>
       <p className="mt-1 text-sm text-muted">
-        Videos of other channels that got far more views than their channel usually gets. Each automatic video of this channel is a new, original topic modelled on one of them; without reference videos it
-        gets no automatic videos.
+        Videos of other channels that got far more views than their channel usually gets. “Generate new video” writes a new, original topic modelled on one of them; without reference videos it
+        has nothing to model.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 font-medium">{references.videos === 0 ? 'No reference videos yet.' : `This channel has ${videosText(references.videos)}.`}</p>

@@ -51,12 +51,12 @@ describe('Settings page', () => {
     mockApi({
       'GET /auth/me': { body: { user: ADMIN } },
       'GET /admin/settings': { body: SETTINGS },
-      'PUT /admin/settings': { status: 400, body: { error: 'validation_failed', details: [{ path: 'weeklyVideosMin', message: 'must not be more than weeklyVideosMax' }] } },
+      'PUT /admin/settings': { status: 400, body: { error: 'validation_failed', details: [{ path: 'longMinMinutes', message: 'must not be more than longMaxMinutes' }] } },
       'GET /admin/keys': { body: KEYS },
     });
     renderApp('/settings');
     await userEvent.click(await screen.findByRole('button', { name: 'Save settings' }));
-    expect(await screen.findByText('must not be more than weeklyVideosMax')).toBeInTheDocument();
+    expect(await screen.findByText('must not be more than longMaxMinutes')).toBeInTheDocument();
     expect(screen.getByText(/Some values are not valid/)).toBeInTheDocument();
   });
 
@@ -64,13 +64,13 @@ describe('Settings page', () => {
     mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
     renderApp('/settings?tab=discovery');
     expect(await screen.findByRole('tab', { name: 'Discovery' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'Automation', 'AI', 'Discovery', 'Radar', 'API keys', 'Google', 'Users']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'AI', 'Discovery', 'API keys', 'Google', 'Users']);
     expect(screen.queryByRole('heading', { name: 'Video' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Video' }));
     const min = screen.getByLabelText('Long video: minimum minutes');
     await userEvent.clear(min);
     await userEvent.type(min, '40');
-    await userEvent.click(screen.getByRole('tab', { name: 'Radar' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'AI' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText('Must not be more than the maximum.')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Video/ })).toHaveAttribute('aria-selected', 'true');
@@ -101,7 +101,7 @@ describe('Settings page', () => {
     renderApp('/settings');
     const voice = await screen.findByLabelText('Voice');
     expect(screen.queryByText('API keys')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Automation mode')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Uploads per day per channel')).not.toBeInTheDocument();
     expect(screen.queryByText('Provider order')).not.toBeInTheDocument();
     expect(voice).toHaveValue('en-US-AriaNeural');
     expect(screen.getByLabelText('Voice language')).toHaveValue('en-US');

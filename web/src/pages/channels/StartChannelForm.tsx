@@ -5,8 +5,8 @@ import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { LANGUAGE_MISSING } from '../../lib/languages.ts';
 
 /** Starts a channel without a YouTube account (ADR 0027), so videos are made before connecting. Admins only. */
-export function StartChannelForm({ nicheId, language: known = '', label, onStarted }: { nicheId: string; language?: string; label: string; onStarted: () => void }) {
-  const [language, setLanguage] = useState(known);
+export function StartChannelForm({ nicheId, label, onStarted }: { nicheId: string; label: string; onStarted: () => void }) {
+  const [language, setLanguage] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

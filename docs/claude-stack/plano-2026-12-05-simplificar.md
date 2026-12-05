@@ -5,7 +5,9 @@ Pedido do dono: excluir o que não for preciso, conforme a proposta mostrada em 
 **Situação: em andamento.** O dono decidiu depois da proposta: ficam a **Descoberta**, os **vídeos de referência**
 (F2.19) e a **identidade do canal** (F2.20). Passo 0 feito (backup em
 `~/.local/share/triade-backups/triade-antes-de-simplificar-2026-12-05.dump`, restauração conferida). Passos 1 e 2
-feitos juntos (F2.21), com a tela de Guia.
+feitos juntos (F2.21), com a tela de Guia. Passo 3 feito (F2.22): saíram o agendamento e as sugestões de vídeo, as
+ideias de nome e os ajustes de automação, ritmo semanal e radar. Fica o **Generate new video**, sob demanda, a partir
+dos vídeos de referência (a tabela `video_ideas` registra as referências já usadas).
 
 ## O que fica
 

@@ -14,7 +14,7 @@ export function NotStarted({ title, text, label }: { title: string; text: string
       {user.isAdmin ? (
         <div className="mt-1 flex flex-col gap-4">
           <p className="text-sm text-muted">{text}</p>
-          <StartChannelForm nicheId={niche.id} language={niche.channelNameIdeas[0]?.language} label={label} onStarted={reload} />
+          <StartChannelForm nicheId={niche.id} label={label} onStarted={reload} />
           <div>
             <Link to={`/channels/${niche.id}/settings`} className={buttonClass('secondary')}>
               Connect YouTube

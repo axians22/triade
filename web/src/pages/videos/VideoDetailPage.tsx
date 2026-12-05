@@ -4,8 +4,7 @@ import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Video } from '../../lib/types.ts';
-import { SourceLine } from './AutomationCard.tsx';
-import { failureText, IN_PROGRESS, isMoving, REFRESH_MS, StateBadge, STEP_LABELS } from './video-display.tsx';
+import { failureText, SourceLine, IN_PROGRESS, isMoving, REFRESH_MS, StateBadge, STEP_LABELS } from './video-display.tsx';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

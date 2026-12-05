@@ -7,7 +7,6 @@ describe('settings form', () => {
     expect(validateDraft(d, true)).toEqual({});
     const body = toPayload(d, true) as Record<string, unknown>;
     expect(body.longMinMinutes).toBe(8);
-    expect(body.radarRatio).toBe(3);
     expect(body.aiProviderOrder).toEqual(['gemini', 'groq', 'cerebras', 'openrouter']);
     expect(body).not.toHaveProperty('updatedAt');
     expect(body).toMatchObject({ discoverySeeds: ['history', 'space'], discoveryLanguages: ['en', 'pt', 'es'], discoveryOutlierRatio: 3, discoveryQuotaUnits: 3000, discoveryWeekly: true });
@@ -30,12 +29,11 @@ describe('settings form', () => {
   });
 
   it('flags bounds, whole numbers, ranges, ids and the provider order', () => {
-    const d = { ...toDraft(SETTINGS), longMinMinutes: '30', dailyUploadCap: '0', aiTimeoutSeconds: '20.5', weeklyVideosMin: '', voiceName: 'bad voice', groqModel: 'has space', aiProviderOrder: ['nvidia', 'gemini'] };
+    const d = { ...toDraft(SETTINGS), longMinMinutes: '30', dailyUploadCap: '0', aiTimeoutSeconds: '20.5', voiceName: 'bad voice', groqModel: 'has space', aiProviderOrder: ['nvidia', 'gemini'] };
     const e = validateDraft(d, true);
     expect(e.longMinMinutes).toMatch(/more than the maximum/);
     expect(e.dailyUploadCap).toMatch(/between 1 and 50/);
     expect(e.aiTimeoutSeconds).toMatch(/whole number/);
-    expect(e.weeklyVideosMin).toBe('Required.');
     expect(e.voiceName).toMatch(/voice id/);
     expect(e.groqModel).toMatch(/model id/);
     expect(e.aiProviderOrder).toMatch(/only be a fallback/);

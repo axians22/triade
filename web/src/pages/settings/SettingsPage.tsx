@@ -4,21 +4,20 @@ import { useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { AI_PROVIDERS, AUTOMATION_MODES, DISCOVERY_LANGUAGES, type Settings, VIDEO_FORMATS, type VideoSettings, VOICE_PROVIDERS } from '../../lib/types.ts';
+import { AI_PROVIDERS, DISCOVERY_LANGUAGES, type Settings, VIDEO_FORMATS, type VideoSettings, VOICE_PROVIDERS } from '../../lib/types.ts';
 import { ApiKeysSection } from './ApiKeysSection.tsx';
 import { GoogleClientSection } from './GoogleClientSection.tsx';
 import { ProviderOrderEditor } from './ProviderOrderEditor.tsx';
 import { VoiceFields, voiceForProvider } from './VoiceFields.tsx';
 import {
   AI_NUMBER_FIELDS,
-  CADENCE_NUMBER_FIELDS,
   DISCOVERY_LANGUAGE_LABELS,
   DISCOVERY_NUMBER_FIELDS,
   type Draft,
+  LIMIT_NUMBER_FIELDS,
   MODEL_FIELDS,
   type NumberField,
   PROVIDER_LABELS,
-  RADAR_NUMBER_FIELDS,
   toDraft,
   toPayload,
   validateDraft,
@@ -27,14 +26,11 @@ import {
 
 const FORMAT_LABELS: Record<string, string> = { long: 'Long', short: 'Short', long_with_shorts: 'Long with supporting Shorts' };
 const VOICE_LABELS: Record<string, string> = { kokoro: 'Kokoro (needs a Kokoro server)', edge: 'Edge TTS' };
-const MODE_LABELS: Record<string, string> = { auto: 'Automatic', suggest: 'Suggest (staff approves)', direct: 'Direct (staff types the topic)' };
 
 export const SETTINGS_TABS = [
   { id: 'video', label: 'Video' },
-  { id: 'automation', label: 'Automation' },
   { id: 'ai', label: 'AI' },
   { id: 'discovery', label: 'Discovery' },
-  { id: 'radar', label: 'Radar' },
   { id: 'keys', label: 'API keys' },
   { id: 'google', label: 'Google' },
   { id: 'users', label: 'Users' },
@@ -44,13 +40,11 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 /** The tab that holds a form field, so a validation error can point at it. */
 export function tabOfField(key: string): SettingsTab {
   if (key.startsWith('discovery')) return 'discovery';
-  if (RADAR_NUMBER_FIELDS.some((f) => f.key === key)) return 'radar';
-  if (key === 'automationMode' || CADENCE_NUMBER_FIELDS.some((f) => f.key === key)) return 'automation';
   if (key === 'aiProviderOrder' || AI_NUMBER_FIELDS.some((f) => f.key === key) || Object.values(MODEL_FIELDS).includes(key as keyof Settings)) return 'ai';
   return 'video';
 }
 
-const FORM_TABS: ReadonlySet<SettingsTab> = new Set(['video', 'automation', 'ai', 'discovery', 'radar']);
+const FORM_TABS: ReadonlySet<SettingsTab> = new Set(['video', 'ai', 'discovery']);
 
 /**
  * Settings. Admins edit everything plus the API keys; moderators see and change only format, durations and voice
@@ -189,29 +183,13 @@ export function SettingsPage() {
             </SelectField>
             <div className="hidden sm:block" />
             <VoiceFields key={String(draft.voiceProvider)} provider={String(draft.voiceProvider)} value={String(draft.voiceName ?? '')} onChange={(v) => set('voiceName', v)} error={errors.voiceName} />
+            {admin && LIMIT_NUMBER_FIELDS.map(num)}
           </div>
         </Card>
         </Panel>
 
         {admin && (
           <>
-            <Panel id="automation" active={tab}>
-            <Card>
-              <h2 className="text-lg font-semibold">Automation and cadence</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <SelectField label="Automation mode" name="automationMode" value={String(draft.automationMode)} onChange={(e) => set('automationMode', e.target.value)} error={errors.automationMode}>
-                  {AUTOMATION_MODES.map((m) => (
-                    <option key={m} value={m}>
-                      {MODE_LABELS[m]}
-                    </option>
-                  ))}
-                </SelectField>
-                <div className="hidden sm:block" />
-                {CADENCE_NUMBER_FIELDS.map(num)}
-              </div>
-            </Card>
-            </Panel>
-
             <Panel id="ai" active={tab}>
             <Card>
               <h2 className="text-lg font-semibold">AI for scripts</h2>
@@ -237,14 +215,6 @@ export function SettingsPage() {
                   })}
                 </div>
               </div>
-            </Card>
-            </Panel>
-
-            <Panel id="radar" active={tab}>
-            <Card>
-              <h2 className="text-lg font-semibold">Radar</h2>
-              <p className="mt-1 text-sm text-muted">Used by the daily Radar of reference channels, in a later phase.</p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">{RADAR_NUMBER_FIELDS.map(num)}</div>
             </Card>
             </Panel>
 

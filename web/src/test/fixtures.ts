@@ -2,7 +2,6 @@ import type { Settings } from '../lib/types.ts';
 
 export const SETTINGS: Settings = {
   loginSessionDays: 30,
-  automationMode: 'suggest',
   videoFormat: 'long_with_shorts',
   longMinMinutes: 8,
   longMaxMinutes: 25,
@@ -17,12 +16,7 @@ export const SETTINGS: Settings = {
   nvidiaModel: 'openai/gpt-oss-20b',
   cloudflareModel: '@cf/qwen/qwen3.8-27b',
   aiTimeoutSeconds: 90,
-  weeklyVideosMin: 2,
-  weeklyVideosMax: 3,
   dailyUploadCap: 3,
-  radarRatio: 3,
-  radarMaxReferenceSubscribers: 100000,
-  radarCandidateTtlDays: 14,
   discoverySeeds: ['history', 'space'],
   discoveryLanguages: ['en', 'pt', 'es'],
   discoveryOutlierRatio: 3,
@@ -84,7 +78,7 @@ export function unconnected(over: Record<string, unknown> = {}) {
 
 /** One channel as GET /niches/:id gives it. */
 export function niche(over: Record<string, unknown> = {}) {
-  return { id: NICHE_ID, name: 'Inventions', slug: 'inventions', themeId: null, themeName: null, createdAt: '2026-11-29T12:00:00.000Z', north: null, channelNameIdeas: [], references: { sources: [], videos: 0 }, ...over };
+  return { id: NICHE_ID, name: 'Inventions', slug: 'inventions', themeId: null, themeName: null, createdAt: '2026-11-29T12:00:00.000Z', north: null, references: { sources: [], videos: 0 }, ...over };
 }
 
 /** What the screen of a channel reads besides GET /channels. */

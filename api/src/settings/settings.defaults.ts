@@ -7,8 +7,6 @@ import { DEFAULT_DISCOVERY_SEEDS } from '../discovery/discovery-languages.js';
  */
 export const DEFAULT_SETTINGS = {
   loginSessionDays: 30,
-  /** D3: Sugestão. */
-  automationMode: 'suggest',
   /** D4: Longo + Shorts de apoio. */
   videoFormat: 'long_with_shorts',
   longMinMinutes: 8,
@@ -31,15 +29,8 @@ export const DEFAULT_SETTINGS = {
   cloudflareModel: '@cf/qwen/qwen3.8-27b',
   /** One AI call's time before the next provider is tried. */
   aiTimeoutSeconds: 90,
-  /** Ritmo: 2 to 3 videos a week per channel. */
-  weeklyVideosMin: 2,
-  weeklyVideosMax: 3,
   /** Uploads per day for each channel (a channel's own cap overrides it); the project quota is shared (docs/08-aplicacao.md 4.3). */
   dailyUploadCap: 3,
-  /** Radar: ratio cut 3x, reference channel up to 100k subscribers, candidate valid 14 days. */
-  radarRatio: 3,
-  radarMaxReferenceSubscribers: 100_000,
-  radarCandidateTtlDays: 14,
   /** Discovery (ADR 0015): seeds x languages, outlier at 3x the channel median, videos of the last 30 days. */
   discoverySeeds: [...DEFAULT_DISCOVERY_SEEDS],
   discoveryLanguages: ['en', 'pt', 'es'],

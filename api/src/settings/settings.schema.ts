@@ -4,7 +4,6 @@ import type { ValidationIssue } from '../common/validation/zod-validation.pipe.j
 import { DISCOVERY_LANGUAGE_IDS, MAX_DISCOVERY_UNITS } from '../discovery/discovery-languages.js';
 import type { Settings } from '../generated/prisma/client.js';
 
-export const AUTOMATION_MODES = ['auto', 'suggest', 'direct'] as const;
 export const VIDEO_FORMATS = ['long', 'short', 'long_with_shorts'] as const;
 export const VOICE_PROVIDERS = ['kokoro', 'edge'] as const;
 
@@ -45,7 +44,6 @@ const videoFields = {
 export const settingsUpdateSchema = z
   .strictObject({
     loginSessionDays: int(1, 90),
-    automationMode: z.enum(AUTOMATION_MODES),
     ...videoFields,
     aiProviderOrder: providerOrder,
     geminiModel: modelId,
@@ -56,12 +54,7 @@ export const settingsUpdateSchema = z
     nvidiaModel: modelId,
     cloudflareModel: modelId,
     aiTimeoutSeconds: int(15, 300),
-    weeklyVideosMin: int(0, 21),
-    weeklyVideosMax: int(1, 21),
     dailyUploadCap: int(1, 50),
-    radarRatio: z.number().min(1).max(100),
-    radarMaxReferenceSubscribers: int(1000, 100_000_000),
-    radarCandidateTtlDays: int(1, 365),
     discoverySeeds,
     discoveryLanguages,
     discoveryOutlierRatio: z.number().min(1.5).max(100),
@@ -78,13 +71,12 @@ export const videoSettingsUpdateSchema = z.strictObject(videoFields).partial();
 export type SettingsUpdate = z.output<typeof settingsUpdateSchema>;
 export type VideoSettingsUpdate = z.output<typeof videoSettingsUpdateSchema>;
 
-type Ranged = Pick<Settings, 'longMinMinutes' | 'longMaxMinutes' | 'weeklyVideosMin' | 'weeklyVideosMax'>;
+type Ranged = Pick<Settings, 'longMinMinutes' | 'longMaxMinutes'>;
 
-/** Cross-field rules on the settings after a patch is merged: each minimum at most its maximum. */
+/** Cross-field rules on the settings after a patch is merged: the minimum at most the maximum. */
 export function checkRanges(s: Ranged): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   if (s.longMinMinutes > s.longMaxMinutes) issues.push({ path: 'longMinMinutes', message: 'must not be more than longMaxMinutes' });
-  if (s.weeklyVideosMin > s.weeklyVideosMax) issues.push({ path: 'weeklyVideosMin', message: 'must not be more than weeklyVideosMax' });
   return issues;
 }
 
