@@ -192,8 +192,11 @@ In its **Settings** tab, each connected channel has an **Identity**: its own nar
 voice, a tagline, the "About" text, the sentence that closes every video and three colours. **Create identity** asks
 the free AI for it from the channel name and its content; **Edit identity** changes it by hand. From then on the
 sign-off is the last sentence of every script and the tagline the last line of every description. The avatar and the
-banner are drawn from the name and the colours and downloaded as PNG (800×800 and 2560×1440) to upload in YouTube
-Studio > Customisation. See [ADR 0018](docs/claude-stack/adr/0018-identidade-do-canal.md).
+banner are drawn from the name and the colours and downloaded (800×800 and 2560×1440) to upload in YouTube
+Studio > Customisation. A new identity also takes a **stock photo** for their background, searched on Pexels (or on
+Pixabay when there is no Pexels key) with a term the AI gives; **Change photo** searches others and **Remove photo**
+goes back to the colours. With a photo the files are JPEG, else PNG.
+[ADR 0028](docs/claude-stack/adr/0028-foto-na-identidade.md). See [ADR 0018](docs/claude-stack/adr/0018-identidade-do-canal.md).
 
 ## Public channel pages
 

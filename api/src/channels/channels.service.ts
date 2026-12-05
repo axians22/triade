@@ -8,8 +8,9 @@ import { AppConfig } from '../config/app-config.service.js';
 import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type ChannelProduct, parseProduct, type ProductInput, productMissing, type ProductRequirement } from './channel-product.js';
-import { type ChannelIdentity, identityInput, identityInstructions, identitySchema, type IdentityInput, parseIdentity } from './channel-identity.js';
+import { type ChannelIdentity, identityAnswerSchema, identityInput, identityInstructions, type IdentityInput, parseIdentity } from './channel-identity.js';
 import { accountState, type ChannelTokenState, channelExpiresAt, YOUTUBE_SCOPES } from './channels.domain.js';
+import { IdentityPhotoService } from './identity-photo.service.js';
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
 import { identifiedSeller, type Offer, parseOffers } from './channel-offers.js';
@@ -28,10 +29,15 @@ export interface EbookSummary {
 const EBOOK = { select: { startedAt: true, status: true, error: true, done: true, total: true, pages: true, approvedAt: true } } as const;
 type EbookRow = { startedAt: Date; status: string; error: string | null; done: number; total: number; pages: number | null; approvedAt: Date | null } | null;
 
+const PHOTO = { select: { provider: true, author: true, pageUrl: true, query: true, updatedAt: true } } as const;
+type PhotoRow = { provider: string; author: string; pageUrl: string; query: string; updatedAt: Date } | null;
+
 const NICHE = { select: { name: true, theme: { select: { id: true, name: true } } } } as const;
 type ChannelNiche = { name: string; theme: { id: string; name: string } | null };
 
 export interface ChannelView {
+  /** The stock photo behind the avatar and the banner (GET /channels/:id/identity/photo); null when there is none. */
+  identityPhoto: { provider: string; author: string; pageUrl: string; query: string; version: string } | null;
   id: string;
   /** Null while no YouTube account was ever connected (ADR 0027), like the three below it. */
   youtubeChannelId: string | null;
@@ -108,20 +114,21 @@ export class ChannelsService {
     private readonly config: AppConfig,
     private readonly google: GoogleOAuth,
     private readonly ai: AiService,
+    private readonly photos: IdentityPhotoService,
   ) {}
 
   async list(now = new Date()): Promise<ChannelView[]> {
     const rows = await this.prisma.youtubeChannel.findMany({
-      include: { niche: NICHE, ebook: EBOOK },
+      include: { niche: NICHE, ebook: EBOOK, photo: PHOTO },
       orderBy: [{ active: 'desc' }, { niche: { name: 'asc' } }, { language: 'asc' }],
     });
-    return rows.map((r) => toChannelView(r, r.niche, now, r.ebook));
+    return rows.map((r) => toChannelView(r, r.niche, now, r.ebook, r.photo));
   }
 
   async get(id: string, now = new Date()): Promise<ChannelView> {
-    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: NICHE, ebook: EBOOK } });
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: NICHE, ebook: EBOOK, photo: PHOTO } });
     if (!row) throw channelNotFound();
-    return toChannelView(row, row.niche, now, row.ebook);
+    return toChannelView(row, row.niche, now, row.ebook, row.photo);
   }
 
   /**
@@ -222,7 +229,10 @@ export class ChannelsService {
           if (row.youtubeChannelId !== null || row._count.videos > 0 || row.ebook) {
             throw new AppException(ErrorCode.INVALID_STATE, 'The language can only change before connecting YouTube, while the channel has no video and no e-book', HttpStatus.CONFLICT);
           }
-          if (primaryLanguage(patch.language) !== primaryLanguage(row.language)) Object.assign(data, { voiceName: null, identity: Prisma.DbNull });
+          if (primaryLanguage(patch.language) !== primaryLanguage(row.language)) {
+            Object.assign(data, { voiceName: null, identity: Prisma.DbNull });
+            await tx.channelPhoto.deleteMany({ where: { channelId: id } });
+          }
         }
         // A page published before there is an account keeps its name when the YouTube title arrives.
         if (patch.publicSlug && row.youtubeChannelId === null && row.pageName === null && patch.pageName === undefined) data.pageName = row.title;
@@ -245,9 +255,12 @@ export class ChannelsService {
     const channel = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } } } });
     if (!channel) throw channelNotFound();
     const north = await this.prisma.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
-    const res = await this.ai.generateJson(identitySchema, { instructions: identityInstructions(channel.language), input: identityInput({ title: channel.niche.name }, north), name: 'channel_identity', maxOutputTokens: 1500 });
+    const res = await this.ai.generateJson(identityAnswerSchema, { instructions: identityInstructions(channel.language), input: identityInput({ title: channel.niche.name }, north), name: 'channel_identity', maxOutputTokens: 1500 });
     this.logger.log(`Identity of channel ${id} written via ${res.provider} for ${actorId}`);
-    return this.saveIdentity(id, res.output);
+    const { photoQuery, ...identity } = res.output;
+    await this.saveIdentity(id, identity);
+    await this.photos.pickFirst(id, photoQuery);
+    return this.get(id);
   }
 
   /** Stores the identity an admin edited. */
@@ -371,8 +384,9 @@ export class ChannelsService {
         const id = existing?.id ?? randomUUID();
         const language = started?.language ?? state.language;
         const data = { ...fresh, language, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
-        // The voice and the identity are written in a language: another one starts without them.
+        // The voice and the identity are written in a language: another one starts without them, and without the photo.
         const otherLanguage = existing && primaryLanguage(existing.language) !== primaryLanguage(language);
+        if (otherLanguage) await tx.channelPhoto.deleteMany({ where: { channelId: id } });
         if (existing) await tx.youtubeChannel.update({ where: { id }, data: { ...data, ...(otherLanguage ? { voiceName: null, identity: Prisma.DbNull } : {}) } });
         else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId } });
         return id;
@@ -442,7 +456,7 @@ export function describe(err: unknown): string {
   return 'unknown error';
 }
 
-export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date, ebook: EbookRow = null): ChannelView {
+export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date, ebook: EbookRow = null, photo: PhotoRow = null): ChannelView {
   const product = parseProduct(r.product);
   return {
     id: r.id,
@@ -462,6 +476,7 @@ export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date,
     lastError: r.lastError,
     dailyUploadCap: r.dailyUploadCap,
     identity: parseIdentity(r.identity),
+    identityPhoto: photo ? { provider: photo.provider, author: photo.author, pageUrl: photo.pageUrl, query: photo.query, version: photo.updatedAt.toISOString() } : null,
     voiceName: r.voiceName,
     publicSlug: r.publicSlug,
     offers: parseOffers(r.offers),

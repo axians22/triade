@@ -37,6 +37,39 @@ describe('identity art', () => {
 });
 
 describe('Channel identity', () => {
+  it('puts the photo in the art; an admin searches pages of photos, picks one and credits the author', async () => {
+    let current = pt({ identity });
+    const photo = { id: '11', thumbnail: 'https://pixabay.com/get/web-11.jpg', author: 'author11', pageUrl: 'https://pixabay.com/photos/ruins-11/' };
+    const calls = mockApi({
+      'GET /auth/me': { body: { user: ADMIN } },
+      ...channelScreen(),
+      'GET /channels': () => ({ body: [current] }),
+      'GET /channels/:id/identity/photos': ({ query }) => ({ body: { provider: 'pixabay', items: [photo], total: 20, page: Number(query.get('page')), pageSize: 9 } }),
+      'GET /channels/:id/identity/photo': { body: 'bytes' },
+      'PUT /channels/:id/identity/photo': () => {
+        current = pt({ identity, identityPhoto: { provider: 'pixabay', author: 'author11', pageUrl: photo.pageUrl, query: 'ruins', version: 'v1' } });
+        return { body: current };
+      },
+    });
+    renderApp(`/channels/${NICHE_ID}/settings`);
+    const card = within(await screen.findByRole('region', { name: 'Identity of Energia Instantânea' }));
+    await userEvent.click(card.getByRole('button', { name: 'Add a photo' }));
+    await userEvent.type(card.getByLabelText('Search photos'), 'ruins');
+    await userEvent.click(card.getByRole('button', { name: 'Search' }));
+    expect(await card.findByText('Page 1 of 3')).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: 'Next' }));
+    expect(await card.findByText('Page 2 of 3')).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: 'Use the photo by author11' }));
+    expect(await card.findByRole('link', { name: 'Photo by author11 on Pixabay' })).toHaveAttribute('href', photo.pageUrl);
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ provider: 'pixabay', photoId: '11', query: 'ruins' });
+    expect(card.getByRole('button', { name: 'Remove photo' })).toBeInTheDocument();
+  });
+
+  it('draws only a JPEG or PNG data URL behind the text', () => {
+    expect(bannerSvg('X', identity, 'data:image/jpeg;base64,/9j/AA==')).toContain('<image href="data:image/jpeg;base64,/9j/AA=="');
+    expect(avatarSvg('X', identity, 'https://evil.example/x.jpg')).not.toContain('<image');
+  });
+
   it('an admin creates the identity and sees the avatar, the banner and the texts', async () => {
     let current = pt();
     const calls = mockApi({

@@ -74,7 +74,7 @@ export function channel(over: Record<string, unknown> = {}) {
     lastError: null,
     dailyUploadCap: null,
     identity: null,
-    voiceName: null,
+    identityPhoto: null, voiceName: null,
     publicSlug: null,
     product: null,
     productMissing: [],

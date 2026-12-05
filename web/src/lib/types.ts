@@ -243,6 +243,14 @@ export interface ReferenceVideoPage {
   pageSize: number;
 }
 
+export interface PhotoPage {
+  provider: 'pexels' | 'pixabay';
+  items: { id: string; thumbnail: string; author: string; pageUrl: string }[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface NicheReferences {
   /** The searches they come from: a term and a Discovery language, sorted. */
   sources: { seed: string; language: string }[];
@@ -383,6 +391,8 @@ export interface Channel {
   lastError: string | null;
   dailyUploadCap: number | null;
   identity: ChannelIdentity | null;
+  /** The stock photo behind the avatar and the banner; null when there is none. */
+  identityPhoto: { provider: string; author: string; pageUrl: string; query: string; version: string } | null;
   /** The Edge TTS voice of this channel; null uses the one in Settings. */
   voiceName: string | null;
   /** The address of the channel's public page (/blog/<slug>); null when it is not public. */

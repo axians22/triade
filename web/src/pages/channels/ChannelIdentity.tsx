@@ -3,7 +3,8 @@ import { Button, Notice, SelectField, TextArea, TextField } from '../../componen
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { EDGE_VOICES, type EdgeVoice } from '../../lib/edge-voices.ts';
 import type { Channel, ChannelIdentity as Identity } from '../../lib/types.ts';
-import { AVATAR_SIZE, avatarSvg, BANNER, bannerSvg, downloadPng, svgDataUrl } from './identity-art.ts';
+import { PhotoPicker, useIdentityPhoto } from './IdentityPhoto.tsx';
+import { AVATAR_SIZE, avatarSvg, BANNER, bannerSvg, downloadImage, svgDataUrl } from './identity-art.ts';
 
 /** The Edge TTS voices in the channel's language: its exact locale, or else every locale of the same language. */
 export function voicesFor(language: string): EdgeVoice[] {
@@ -92,6 +93,8 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
   const [error, setError] = useState<string | null>(null);
   const identity = channel.identity;
   const voices = voicesFor(channel.language);
+  const photo = useIdentityPhoto(channel);
+  const extension = photo.url ? 'jpg' : 'png';
 
   const act = async (kind: NonNullable<typeof busy>, work: () => Promise<unknown>, reload = true) => {
     setBusy(kind);
@@ -107,7 +110,7 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
   };
 
   const create = () => {
-    if (identity && !window.confirm(`Write a new identity for “${channel.name}”? The current tagline, about, sign-off and colours are replaced.`)) return;
+    if (identity && !window.confirm(`Write a new identity for “${channel.name}”? The current tagline, about, sign-off and colours are replaced, and the photo when a new one is found.`)) return;
     void act('create', () => api('POST', `/channels/${channel.id}/identity`));
   };
 
@@ -147,9 +150,18 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
       {identity && !editing && (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <img src={svgDataUrl(avatarSvg(channel.name, identity))} alt={`Avatar of ${channel.name}`} width={96} height={96} className="size-24 rounded-full" />
-            <img src={svgDataUrl(bannerSvg(channel.name, identity))} alt={`Banner of ${channel.name}`} width={256} height={96} className="h-24 w-64 rounded-md object-cover" />
+            <img src={svgDataUrl(avatarSvg(channel.name, identity, photo.url))} alt={`Avatar of ${channel.name}`} width={96} height={96} className="size-24 rounded-full" />
+            <img src={svgDataUrl(bannerSvg(channel.name, identity, photo.url))} alt={`Banner of ${channel.name}`} width={256} height={96} className="h-24 w-64 rounded-md object-cover" />
           </div>
+          {channel.identityPhoto && (
+            <p className="text-xs text-muted">
+              <a href={channel.identityPhoto.pageUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                Photo by {channel.identityPhoto.author} on {channel.identityPhoto.provider === 'pexels' ? 'Pexels' : 'Pixabay'}
+              </a>
+            </p>
+          )}
+          {photo.error && <Notice tone="danger">{photo.error}</Notice>}
+          {admin && <PhotoPicker channel={channel} onChanged={onChanged} />}
           <dl className="flex flex-col gap-2 text-sm">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Tagline</dt>
@@ -167,10 +179,10 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
             </div>
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void act('avatar', () => downloadPng(avatarSvg(channel.name, identity), AVATAR_SIZE, AVATAR_SIZE, `${fileBase(channel.name)}-avatar.png`), false)} busy={busy === 'avatar'} disabled={busy !== null}>
+            <Button onClick={() => void act('avatar', () => downloadImage(avatarSvg(channel.name, identity, photo.url), AVATAR_SIZE, AVATAR_SIZE, `${fileBase(channel.name)}-avatar.${extension}`), false)} busy={busy === 'avatar'} disabled={busy !== null || photo.loading}>
               Download avatar
             </Button>
-            <Button onClick={() => void act('banner', () => downloadPng(bannerSvg(channel.name, identity), BANNER.width, BANNER.height, `${fileBase(channel.name)}-banner.png`), false)} busy={busy === 'banner'} disabled={busy !== null}>
+            <Button onClick={() => void act('banner', () => downloadImage(bannerSvg(channel.name, identity, photo.url), BANNER.width, BANNER.height, `${fileBase(channel.name)}-banner.${extension}`), false)} busy={busy === 'banner'} disabled={busy !== null || photo.loading}>
               Download banner
             </Button>
             {admin && (

@@ -22,6 +22,8 @@ export const identitySchema = z.object({
   colors: z.object({ background: hex, primary: hex, accent: hex }),
 });
 export type IdentityInput = z.output<typeof identitySchema>;
+/** What the AI answers: the identity and the term the stock photo behind the avatar and the banner is searched with. */
+export const identityAnswerSchema = identitySchema.extend({ photoQuery: z.string().trim().max(60).catch('') });
 export type ChannelIdentity = IdentityInput & { createdAt: string };
 
 const storedSchema = identitySchema.extend({ createdAt: z.string() });
@@ -45,8 +47,9 @@ export function identityInstructions(language: string): string {
     'about: the channel description for YouTube, 2 to 4 short sentences, at most 600 characters: what the viewer gets, how often to expect it and an invitation to subscribe. No links, no hashtags, no emojis.',
     'signOff: the one sentence that closes every video, at most 100 characters, said by the narrator. It must be memorable, sound natural after any video of the channel and carry the promise. No "like and subscribe", no engagement bait, no false urgency.',
     'colors: three hex colours (#rrggbb) for the avatar and the banner that fit the mood of the north: background (dark or strong), primary (the name; it must read clearly on the background) and accent (a detail; different from both).',
+    'photoQuery: 1 to 3 ENGLISH words to search a stock photo for the background of the avatar and the banner: a place, an object or a landscape that shows the subject of the channel. No people, no brands, no text.',
     'Never claim the channel is a real person, a doctor, an expert with credentials or a supernatural entity. Never use the name of a real channel, person, brand, religion or institution. No health, cure or financial promises.',
-    'Answer with one JSON object and nothing else: {"tagline": string, "about": string, "signOff": string, "colors": {"background": string, "primary": string, "accent": string}}.',
+    'Answer with one JSON object and nothing else: {"tagline": string, "about": string, "signOff": string, "colors": {"background": string, "primary": string, "accent": string}, "photoQuery": string}.',
   ].join('\n');
 }
 

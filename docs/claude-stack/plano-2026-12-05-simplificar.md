@@ -4,7 +4,8 @@ Pedido do dono: excluir o que não for preciso, conforme a proposta mostrada em 
 
 **Situação: não iniciado.** A sessão `triade-2d` já fez o commit (`0f48d17`). Depois disso o dono pediu para
 assistir aos vídeos de referência (F2.19), então **o destino das referências precisa ser revisto antes do passo 1**:
-a tabela abaixo ainda as lista como excluídas.
+a tabela abaixo ainda as lista como excluídas. A identidade também fica: ganhou foto no
+avatar e no banner (F2.20, ADR 0028).
 
 ## O que fica
 
@@ -62,7 +63,7 @@ Cada um termina com testes, typecheck e lint verdes em `api` e `web`, e um commi
 | 3 | Tirar descoberta, automação, referências, identidade e ideias de nome | roteiro sai sem assinatura nem slogan |
 | 4 | Trocar tema/nicho/conteúdo por canal com um texto (migração com dados) | os 3 canais e 3 vídeos existentes continuam abrindo e tocando |
 | 5 | Tirar usuários, login e instalação; ajustar OAuth | escrita com Origin errada segue recusada; `state` sem o cookie é recusado |
-| 6 | Limpar Ajustes, menu, README, `.env.example`, compose; ADR 0028 e `progresso.md` | instalação do zero segue o README |
+| 6 | Limpar Ajustes, menu, README, `.env.example`, compose; um ADR novo e `progresso.md` | instalação do zero segue o README |
 | 7 | `/testar`, `/seguranca`, `/revisar`, `/entregar` | commit local; push só a pedido |
 
 ## Testes

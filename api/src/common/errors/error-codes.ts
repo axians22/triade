@@ -49,6 +49,10 @@ export enum ErrorCode {
   INVALID_STATE = 'invalid_state',
   /** 409: a Discovery run is already queued or running. */
   DISCOVERY_RUNNING = 'discovery_running',
+  /** 409: neither a Pexels nor a Pixabay key. */
+  STOCK_KEY_MISSING = 'stock_key_missing',
+  /** 502: the photo site did not give a usable answer. */
+  STOCK_UNAVAILABLE = 'stock_unavailable',
   INTERNAL = 'internal',
 }
 

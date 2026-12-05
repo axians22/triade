@@ -287,6 +287,7 @@ model YoutubeChannel {
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   niche       Niche   @relation(fields: [nicheId], references: [id], onDelete: Restrict)
+  photo       ChannelPhoto?
   ideas       VideoIdea[]
   ebook       ChannelEbook?
   connectedBy User?   @relation(fields: [connectedById], references: [id], onDelete: SetNull)
@@ -514,6 +515,26 @@ model ChannelEbook {
   channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
 
   @@map("channel_ebooks")
+}
+
+/// The stock photo behind the avatar and the banner of a channel identity (ADR 0028), kept here: Pixabay forbids
+/// permanent hotlinks. A table of its own, so that listing channels never reads the bytes.
+model ChannelPhoto {
+  channelId String   @id @map("channel_id") @db.Uuid
+  /// pexels or pixabay.
+  provider  String   @db.VarChar(16)
+  sourceId  String   @map("source_id") @db.VarChar(32)
+  /// The search that found it.
+  query     String   @default("") @db.VarChar(60)
+  author    String   @db.VarChar(200)
+  pageUrl   String   @map("page_url") @db.VarChar(500)
+  mime      String   @db.VarChar(16)
+  bytes     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@map("channel_photos")
 }
 
 /// SUGGESTED waits for staff (Suggest mode); ACCEPTED became a video; DISMISSED was refused (ADR 0017).

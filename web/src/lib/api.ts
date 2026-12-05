@@ -79,6 +79,8 @@ const MESSAGES: Record<string, string> = {
   forbidden: "You don't have access to this.",
   origin_not_allowed: 'This page is not allowed to talk to the API (check APP_ORIGINS).',
   not_found: 'Not found. It may have been removed.',
+  stock_key_missing: 'No photo key. Add a Pexels or Pixabay key in Settings › API keys.',
+  stock_unavailable: 'The photo site did not answer properly. Try again, or test the key in Settings › API keys.',
   conflict: 'This changed meanwhile. Reload the page and try again.',
   rate_limited: 'Too many attempts. Wait a minute and try again.',
   database_unavailable: 'The database is not answering. Try again in a moment.',

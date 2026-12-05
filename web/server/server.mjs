@@ -32,8 +32,8 @@ export const CSP = [
   // youtube-nocookie.com: the video player on the public channel pages (/blog).
   'frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com',
   "connect-src 'self' https://accounts.google.com/gsi/",
-  // i.ytimg.com: the thumbnails of the outlier videos on the Discovery page.
-  "img-src 'self' data: https://*.googleusercontent.com https://i.ytimg.com",
+  // i.ytimg.com: the thumbnails of the outlier videos; Pexels and Pixabay: the photos offered for a channel identity.
+  "img-src 'self' data: https://*.googleusercontent.com https://i.ytimg.com https://images.pexels.com https://pixabay.com https://cdn.pixabay.com",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

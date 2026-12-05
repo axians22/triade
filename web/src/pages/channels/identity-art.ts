@@ -36,14 +36,23 @@ function fit(text: string, width: number, max: number, ratio: number): number {
   return Math.round(Math.min(max, width / Math.max(1, [...text].length * ratio)));
 }
 
+/** Only a JPEG or PNG data URL goes into the SVG (an SVG drawn as an image loads nothing from outside). */
+const PHOTO = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+/** The background: the photo under a veil of the background colour, so the text still reads; else the colour alone. */
+function backdrop(width: number, height: number, colour: string, veil: number, photo?: string): string {
+  const solid = `<rect width="${width}" height="${height}" fill="${colour}"`;
+  if (!photo || !PHOTO.test(photo)) return `${solid}/>`;
+  return `<image href="${photo}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>${solid} fill-opacity="${veil}"/>`;
+}
+
 /** Square, with everything inside the circle YouTube cuts. */
-export function avatarSvg(title: string, identity: Pick<ChannelIdentity, 'colors'>): string {
+export function avatarSvg(title: string, identity: Pick<ChannelIdentity, 'colors'>, photo?: string): string {
   const { background, primary, accent } = safe(identity.colors);
   const s = AVATAR_SIZE;
   const text = initials(title);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`,
-    `<rect width="${s}" height="${s}" fill="${background}"/>`,
+    backdrop(s, s, background, 0.45, photo),
     `<circle cx="${s / 2}" cy="${s / 2}" r="${s * 0.4}" fill="none" stroke="${accent}" stroke-width="${s * 0.03}"/>`,
     `<text x="${s / 2}" y="${s / 2}" fill="${primary}" font-family="${FONT}" font-weight="800" font-size="${text.length > 1 ? s * 0.36 : s * 0.46}" text-anchor="middle" dominant-baseline="central">${xml(text)}</text>`,
     '</svg>',
@@ -51,7 +60,7 @@ export function avatarSvg(title: string, identity: Pick<ChannelIdentity, 'colors
 }
 
 /** 2560x1440, with the name and the tagline inside the middle strip every device shows. */
-export function bannerSvg(title: string, identity: Pick<ChannelIdentity, 'colors' | 'tagline'>): string {
+export function bannerSvg(title: string, identity: Pick<ChannelIdentity, 'colors' | 'tagline'>, photo?: string): string {
   const { background, primary, accent } = safe(identity.colors);
   const { width: w, height: h, safeWidth } = BANNER;
   const room = safeWidth - 120;
@@ -59,7 +68,7 @@ export function bannerSvg(title: string, identity: Pick<ChannelIdentity, 'colors
   const tagSize = fit(identity.tagline, room, 60, 0.52);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`,
-    `<rect width="${w}" height="${h}" fill="${background}"/>`,
+    backdrop(w, h, background, 0.58, photo),
     `<rect x="0" y="${h - 36}" width="${w}" height="36" fill="${accent}"/>`,
     `<text x="${w / 2}" y="${h / 2 - 30}" fill="${primary}" font-family="${FONT}" font-weight="800" font-size="${nameSize}" text-anchor="middle" dominant-baseline="central">${xml(title)}</text>`,
     `<rect x="${w / 2 - 90}" y="${h / 2 + 55}" width="180" height="10" rx="5" fill="${accent}"/>`,
@@ -72,8 +81,11 @@ export function svgDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** Draws the SVG on a canvas and saves it as a PNG file (what YouTube Studio takes). */
-export async function downloadPng(svg: string, width: number, height: number, fileName: string): Promise<void> {
+/**
+ * Draws the SVG on a canvas and saves it as an image file for YouTube Studio: PNG, or JPEG for a name ending in .jpg
+ * (art with a photo, which as a PNG can pass the 6 MB YouTube takes for a banner).
+ */
+export async function downloadImage(svg: string, width: number, height: number, fileName: string): Promise<void> {
   const img = new Image();
   img.src = svgDataUrl(svg);
   await img.decode();
@@ -83,7 +95,7 @@ export async function downloadPng(svg: string, width: number, height: number, fi
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('This browser cannot draw the image.');
   ctx.drawImage(img, 0, 0, width, height);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, fileName.endsWith('.jpg') ? 'image/jpeg' : 'image/png', 0.92));
   if (!blob) throw new Error('This browser cannot save the image.');
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
