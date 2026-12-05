@@ -172,16 +172,14 @@ describe('videos API (real database)', () => {
     expect((await del(video.id)).status).toBe(404);
   });
 
-  it('overview: the counts, the videos waiting to be published and the latest ones, for staff', async () => {
+  it('overview: the counts and the latest videos, for staff', async () => {
     for (const theme of ['one', 'two', 'three']) await create({ theme });
     const rows = await prisma.video.findMany({ orderBy: { createdAt: 'asc' } });
-    await prisma.video.update({ where: { id: rows[0]!.id }, data: { state: 'UPLOADED', youtubeVideoId: 'a', youtubePrivacy: 'public' } });
+    await prisma.video.update({ where: { id: rows[0]!.id }, data: { state: 'UPLOADED', youtubeVideoId: 'a' } });
     await prisma.video.update({ where: { id: rows[1]!.id }, data: { state: 'UPLOADED', youtubeVideoId: 'b' } });
     const res = await api().get('/api/overview').set('Cookie', mod);
     expect(res.status).toBe(200);
-    expect(res.body.counts).toEqual({ niches: 1, channels: 1, videosLive: 1, videosInProgress: 1 });
-    expect(res.body.toPublish.total).toBe(1);
-    expect(res.body.toPublish.items.map((v: { theme: string }) => v.theme)).toEqual(['two']);
+    expect(res.body.counts).toEqual({ niches: 1, channels: 1, videosInProgress: 1 });
     expect(res.body.latest.map((v: { theme: string }) => v.theme)).toEqual(['three', 'two', 'one']);
     expect(JSON.stringify(res.body)).not.toContain('videoPath');
     expect((await api().get('/api/overview').set('Cookie', user)).status).toBe(403);

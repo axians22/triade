@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AiService } from '../ai/ai.service.js';
-import { youtubeWatchUrl } from '../blog/blog.domain.js';
+import { youtubeWatchUrl } from '../youtube/watch-url.js';
 import { accountState } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { AppConfig } from '../config/app-config.service.js';

@@ -52,10 +52,5 @@ export function accountState(channel: { youtubeChannelId: string | null; expires
   return computeTokenState({ expiresAt: channel.expiresAt, tokenState: channel.tokenState }, now);
 }
 
-/** A name an admin gives (to a theme or to a channel's page): one line of plain text. */
+/** A name an admin gives (to a theme): one line of plain text. */
 export const channelNameSchema = z.string().trim().min(1).max(100).regex(/^[^<>\p{Cc}\p{Zl}\p{Zp}]+$/u, 'must be one line of plain text');
-
-/** The name of the channel's public page, also on what it sells. */
-export function pageName(c: { pageName: string | null; title: string }): string {
-  return c.pageName ?? c.title;
-}

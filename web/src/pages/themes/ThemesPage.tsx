@@ -159,7 +159,7 @@ export function ThemesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Themes"
-        description="Each theme has its channels; each channel has its videos and one page where it sells."
+        description="Each theme has its channels; each channel has its videos and settings."
         actions={
           <>
             <Link to="/discovery" className={buttonClass('secondary')}>

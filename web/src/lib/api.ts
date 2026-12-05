@@ -91,7 +91,7 @@ const MESSAGES: Record<string, string> = {
   setup_closed: 'An admin already exists, so the setup code is no longer accepted.',
   last_admin: 'There must always be at least one admin. Promote someone else first.',
   slug_taken: 'Another channel already uses this name or address.',
-  niche_in_use: 'This channel still has a YouTube connection, a public page or videos, so it cannot be deleted.',
+  niche_in_use: 'This channel still has a YouTube connection or videos, so it cannot be deleted.',
   channel_exists: 'This channel already has a connected YouTube account.',
   channel_inactive: 'This channel is disconnected. Reconnect it first.',
   north_missing: 'The channel has no content yet. An admin must write it first (channel settings).',

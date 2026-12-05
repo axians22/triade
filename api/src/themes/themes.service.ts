@@ -21,7 +21,7 @@ export interface TreeChannel {
   /** False while no content (north) was written. */
   hasContent: boolean;
   /** Where it publishes (the active one, else the latest), with or without a YouTube account; null while not started. */
-  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: ChannelTokenState | null; publicSlug: string | null } | null;
+  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: ChannelTokenState | null } | null;
 }
 
 /** One line of the tree: a channel under its theme, or a theme with no channel yet. */
@@ -73,13 +73,13 @@ export class ThemesService {
         id: true,
         name: true,
         _count: { select: { norths: true } },
-        channels: { select: { id: true, language: true, active: true, youtubeChannelId: true, expiresAt: true, tokenState: true, publicSlug: true }, orderBy: [{ active: 'desc' }, { connectedAt: 'desc' }], take: 1 },
+        channels: { select: { id: true, language: true, active: true, youtubeChannelId: true, expiresAt: true, tokenState: true }, orderBy: [{ active: 'desc' }, { connectedAt: 'desc' }], take: 1 },
       },
     });
     const channels = new Map<string, TreeChannel>(
       rows.map((n) => {
         const y = n.channels[0];
-        return [n.id, { id: n.id, name: n.name, hasContent: n._count.norths > 0, youtube: y ? { id: y.id, language: y.language, active: y.active, connected: y.youtubeChannelId !== null, tokenState: accountState(y, now), publicSlug: y.publicSlug } : null }];
+        return [n.id, { id: n.id, name: n.name, hasContent: n._count.norths > 0, youtube: y ? { id: y.id, language: y.language, active: y.active, connected: y.youtubeChannelId !== null, tokenState: accountState(y, now) } : null }];
       }),
     );
     return { items: shown.map((l) => ({ theme: l.theme, channel: (l.nicheId && channels.get(l.nicheId)) || null })), total: lines.length, page, pageSize };

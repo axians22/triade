@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { InvalidVideoFileError, openStoredVideo } from '../factory/video-file.js';
 import { JobQueue } from '../queue/job-queue.service.js';
-import { youtubeWatchUrl } from '../blog/blog.domain.js';
+import { youtubeWatchUrl } from '../youtube/watch-url.js';
 import { parseSource } from '../automation/ideas.domain.js';
 import { canCancel, canRetry, isInProgress } from './video-state.js';
 
@@ -41,8 +41,6 @@ export interface VideoView {
   /** True once RENDER stored the MP4 (GET /videos/:id/file). */
   hasFile: boolean;
   youtubeVideoId: string | null;
-  /** public, unlisted, private or removed, as last read from YouTube; null until the first check. */
-  youtubePrivacy: string | null;
   uploadedAt: string | null;
   /** The outlier video the theme was modelled on, for a video the automation wrote (ADR 0017). */
   source: { title: string; url: string; views: number; ratio: number; channelTitle: string } | null;
@@ -222,7 +220,6 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
     tags: r.tags,
     hasFile: r.videoPath !== null,
     youtubeVideoId: r.youtubeVideoId,
-    youtubePrivacy: r.youtubePrivacy,
     uploadedAt: r.uploadedAt?.toISOString() ?? null,
     source: sourceOf(r.idea),
     createdById: r.createdById,

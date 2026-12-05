@@ -2,13 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { AuthGate } from './auth/AuthGate.tsx';
 import { AuthProvider } from './auth/AuthContext.tsx';
 import { Layout } from './components/Layout.tsx';
-import { BlogRoutes } from './pages/blog/BlogPages.tsx';
-import { ChannelPageTab } from './pages/channels/ChannelSitePage.tsx';
 import { ChannelScreen } from './pages/channels/ChannelScreen.tsx';
 import { ChannelSettingsTab } from './pages/channels/ChannelSettingsTab.tsx';
 import { ChannelVideosTab } from './pages/channels/ChannelVideosTab.tsx';
 import { DiscoveryPage } from './pages/discovery/DiscoveryPage.tsx';
-import { GuidePage } from './pages/guide/GuidePage.tsx';
 import { NewChannelPage } from './pages/themes/NewChannelPage.tsx';
 import { ThemesPage } from './pages/themes/ThemesPage.tsx';
 import { NewVideoPage } from './pages/videos/NewVideoPage.tsx';
@@ -40,7 +37,6 @@ function PanelRoutes() {
             <Route path="channels" element={<Moved to={() => '/themes'} />} />
             <Route path="channels/:id" element={<ChannelScreen />}>
               <Route index element={<ChannelVideosTab />} />
-              <Route path="page" element={<ChannelPageTab />} />
               <Route path="settings" element={<ChannelSettingsTab />} />
             </Route>
             <Route path="discovery" element={<DiscoveryPage />} />
@@ -49,7 +45,6 @@ function PanelRoutes() {
             <Route path="videos/:id" element={<VideoDetailPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="users" element={<Navigate to="/settings?tab=users" replace />} />
-            <Route path="guide" element={<GuidePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
@@ -58,14 +53,8 @@ function PanelRoutes() {
   );
 }
 
-/** The public channel pages (/blog, no sign-in, ADR 0019) and, behind the sign-in, the panel. */
 export function AppRoutes() {
-  return (
-    <Routes>
-      <Route path="blog/*" element={<BlogRoutes />} />
-      <Route path="*" element={<PanelRoutes />} />
-    </Routes>
-  );
+  return <PanelRoutes />;
 }
 
 export function App() {

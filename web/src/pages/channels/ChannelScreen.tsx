@@ -11,7 +11,7 @@ export interface ChannelContext {
   setNiche: (update: (old: Niche) => Niche) => void;
   /** Where it publishes (the active row, else the latest), with or without a YouTube account; null while not started. */
   youtube: Channel | null;
-  /** Other accounts still connected or with a page online: only channels from before ADR 0025 have them. */
+  /** Other accounts still connected: only channels from before ADR 0025 have them. */
   others: Channel[];
   reload: () => void;
 }
@@ -26,19 +26,18 @@ export function youtubeOf(all: Channel[], nicheId: string): Channel | null {
 
 const leftOver = (all: Channel[], nicheId: string) => {
   const shown = youtubeOf(all, nicheId);
-  return all.filter((c) => c.nicheId === nicheId && c.id !== shown?.id && (c.active || c.publicSlug));
+  return all.filter((c) => c.nicheId === nicheId && c.id !== shown?.id && c.active);
 };
 
 const TABS = [
   { path: '', label: 'Videos' },
-  { path: '/page', label: 'Sales page' },
   { path: '/settings', label: 'Settings' },
 ] as const;
 
 /** `read` counts the readings: reload() asks for another one. */
 type State = ({ id: string; niche: Niche; youtube: Channel | null; others: Channel[] } | { id: string; moved: string } | { id: string; error: string }) & { read?: number };
 
-/** One channel, in three tabs: its videos, the page where it sells, and its settings (ADR 0025). */
+/** One channel, in two tabs: its videos and its settings. */
 export function ChannelScreen() {
   const { id = '' } = useParams();
   const { pathname } = useLocation();
@@ -96,9 +95,7 @@ export function ChannelScreen() {
   const crumbs = [
     { to: '/themes', label: 'Themes' },
     ...(niche.themeName ? [{ to: '/themes', label: niche.themeName, tag: 'theme' }] : []),
-    ...(tab === '/page' && youtube
-      ? [{ to: base, label: niche.name, tag: 'channel' }, { label: youtube.pageName ?? youtube.title, tag: 'page' }]
-      : [{ label: niche.name, tag: 'channel' }]),
+    { label: niche.name, tag: 'channel' },
   ];
 
   return (

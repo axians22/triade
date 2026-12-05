@@ -4,7 +4,7 @@ import { Button, Notice } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { LANGUAGE_MISSING } from '../../lib/languages.ts';
 
-/** Starts a channel without a YouTube account (ADR 0027), so its page and videos are made before connecting. Admins only. */
+/** Starts a channel without a YouTube account (ADR 0027), so videos are made before connecting. Admins only. */
 export function StartChannelForm({ nicheId, language: known = '', label, onStarted }: { nicheId: string; language?: string; label: string; onStarted: () => void }) {
   const [language, setLanguage] = useState(known);
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -31,7 +31,7 @@ export function StartChannelForm({ nicheId, language: known = '', label, onStart
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_auto] sm:items-start">
-      <LanguageSelect label="Language of the channel" name="start-language" value={language} onChange={setLanguage} error={fieldError} hint="The language of its page and videos." />
+      <LanguageSelect label="Language of the channel" name="start-language" value={language} onChange={setLanguage} error={fieldError} hint="The language of its videos." />
       <div className="sm:pt-6">
         <Button type="submit" variant="primary" busy={busy}>
           {label}

@@ -22,22 +22,19 @@ function routes(over: Record<string, MockHandler> = {}): Record<string, MockHand
 }
 
 describe('Needs you, atop Themes', () => {
-  it('lists the videos to publish, the topics to approve and the connections to renew', async () => {
+  it('lists the topics to approve and the connections to renew', async () => {
     mockApi(
       routes({
         'GET /channels': { body: [channel(), channel({ id: 'c2', name: 'Cosmos', nicheId: 'n2', tokenState: 'expired' })] },
         'GET /automation': { body: { mode: 'suggest', channels: [plan()], ideas: [idea] } },
-        'GET /overview': { body: { counts: { niches: 2, channels: 3, videosLive: 4, videosInProgress: 1 }, toPublish: { total: 7, items: [video({ state: 'UPLOADED', title: 'The stapler story', youtubeVideoId: 'yt1' })] }, latest: [] } },
         'GET /themes/tree': { body: { items: [], total: 0, page: 1, pageSize: 50 } },
       }),
     );
     renderApp('/');
     const todo = within((await screen.findByRole('heading', { name: 'Needs you' })).closest('section')!);
-    expect(todo.getByRole('link', { name: 'Open video' })).toHaveAttribute('href', `/videos/${VIDEO_ID}`);
     expect(todo.getByText(/“The zipper” is waiting for your approval/)).toBeInTheDocument();
     expect(todo.getByText(/Cosmos · the YouTube connection stopped working/)).toBeInTheDocument();
     expect(todo.getAllByRole('link', { name: 'Open channel' }).map((a) => a.getAttribute('href'))).toEqual([`/channels/${NICHE_ID}`, '/channels/n2/settings']);
-    expect(todo.getByText(/And 6 more videos waiting/)).toBeInTheDocument();
   });
 });
 
@@ -60,7 +57,7 @@ describe('Channel page', () => {
     expect(crumbs.getByText('Inventions EN')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('link', { name: 'The stapler story' })).toHaveAttribute('href', `/videos/${VIDEO_ID}`);
     expect(screen.getByText(/modelled on “Outlier A”/)).toBeInTheDocument();
-    expect(screen.getByText('Private: watch and publish')).toBeInTheDocument();
+    expect(screen.getByText('Uploaded (private)')).toBeInTheDocument();
     expect(screen.getByText(/9 outliers left\./)).toBeInTheDocument();
     expect(calls.find((c) => c.path.startsWith('/videos?'))?.path).toBe(`/videos?channelId=${CHANNEL_ID}&page=1&pageSize=10`);
 

@@ -248,9 +248,6 @@ model YoutubeChannel {
   /// Null until an account is connected (ADR 0027); connectedAt and expiresAt are null with it.
   youtubeChannelId  String?           @unique @map("youtube_channel_id") @db.VarChar(64)
   title             String            @db.VarChar(200)
-  /// The name of the channel's public page; null uses the YouTube title.
-  offers   Json    @default("[]")
-  pageName    String? @map("page_name") @db.VarChar(100)
   nicheId           String            @map("niche_id") @db.Uuid
   /// BCP-47 tag (en, pt, pt-BR): the scripts are written in this language.
   language          String            @db.VarChar(16)
@@ -276,10 +273,6 @@ model YoutubeChannel {
   identity          Json?
   /// The Edge TTS voice of this channel's videos; null uses Settings.voiceName.
   voiceName         String?           @map("voice_name") @db.VarChar(100)
-  /// The address of the channel's public page (/blog/<slug>, ADR 0019); null keeps the channel out of the blog.
-  publicSlug        String?           @unique @map("public_slug") @db.VarChar(60)
-  /// What the public page of the channel sells (ADR 0021); null when it sells nothing. Read through parseProduct.
-  product           Json?
   /// False after a disconnect: the tokens are wiped and the row stays for the videos that used it.
   active            Boolean           @default(true)
   connectedById     String?           @map("connected_by_id") @db.Uuid
@@ -289,7 +282,6 @@ model YoutubeChannel {
   niche       Niche   @relation(fields: [nicheId], references: [id], onDelete: Restrict)
   photo       ChannelPhoto?
   ideas       VideoIdea[]
-  ebook       ChannelEbook?
   connectedBy User?   @relation(fields: [connectedById], references: [id], onDelete: SetNull)
   videos      Video[]
 
@@ -358,10 +350,6 @@ model Video {
   /// Stored as soon as YouTube finishes the upload (before the job completes), so the upload never runs twice.
   youtubeVideoId      String?    @map("youtube_video_id") @db.VarChar(64)
   uploadedAt          DateTime?  @map("uploaded_at") @db.Timestamptz(3)
-  /// The video's visibility on YouTube as last read (public, unlisted, private or removed); the blog shows only
-  /// public ones (ADR 0019). Null until the first check.
-  youtubePrivacy      String?    @map("youtube_privacy") @db.VarChar(16)
-  youtubeCheckedAt    DateTime?  @map("youtube_checked_at") @db.Timestamptz(3)
   /// 9:16 or 16:9, as it was rendered.
   aspect              String?    @db.VarChar(8)
   /// Null once the author's account is deleted.
@@ -487,34 +475,6 @@ model ChannelStatsCache {
   fetchedAt   DateTime @map("fetched_at") @db.Timestamptz(3)
 
   @@map("channel_stats_cache")
-}
-
-/// The e-book the AI wrote for the product of a channel (ADR 0023). The text is kept here; the PDF files are built
-/// from it on every download. `status` is WRITING, READY or FAILED; at most one row is WRITING (a partial unique
-/// index in the migration).
-model ChannelEbook {
-  channelId  String    @id @map("channel_id") @db.Uuid
-  status     String    @db.VarChar(16)
-  /// Why the writing stopped (an error code such as ai_rate_limited); what was written until then is kept.
-  error      String?   @db.VarChar(60)
-  /// What the admin asked for: { topic, chapters, notes }. Read through parseBrief.
-  brief      Json
-  /// { outline, chapters[], gifts[] }, filled as the AI answers. Read through parseManuscript.
-  manuscript Json
-  /// AI answers received, out of `total` (the outline, each chapter and each gift).
-  done       Int       @default(0)
-  total      Int
-  /// Pages of the finished book, counted from the built PDF.
-  pages      Int?
-  /// When an admin said "I read it": until then the product stays off the public page.
-  approvedAt DateTime? @map("approved_at") @db.Timestamptz(3)
-  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
-  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
-
-  @@map("channel_ebooks")
 }
 
 /// The stock photo behind the avatar and the banner of a channel identity (ADR 0028), kept here: Pixabay forbids

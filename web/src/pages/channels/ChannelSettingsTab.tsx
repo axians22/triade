@@ -1,4 +1,4 @@
-import { type FormEvent, Fragment, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, Notice, SelectField, TextField } from '../../components/ui.tsx';
@@ -8,7 +8,6 @@ import { ChannelNamesCard, handleOf } from '../niches/ChannelNames.tsx';
 import { ContentCards } from '../niches/NorthContent.tsx';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
 import { CONNECT_FAILURES, ChannelRow, ConnectForm } from './ChannelConnection.tsx';
-import { ChannelPublicPage } from './ChannelPublicPage.tsx';
 import { type ChannelContext, useChannel } from './ChannelScreen.tsx';
 
 /** The channel's name and the theme it is under. */
@@ -123,7 +122,7 @@ export function ChannelSettingsTab() {
 
   const remove = async () => {
     // Without a YouTube account the API deletes what was already made for the channel too (ADR 0027).
-    const made = youtube && !youtube.connected ? [youtube.ebook && 'the e-book', youtube.product && 'the product', youtube.offers.length > 0 && 'the page cards', youtube.identity && 'the identity'].filter(Boolean) : [];
+    const made = youtube && !youtube.connected ? [youtube.identity && 'the identity'].filter(Boolean) : [];
     const also = made.length > 0 ? ` This also deletes ${made.join(', ')}.` : '';
     if (!window.confirm(`Delete the channel “${niche.name}” and its content?${also}`)) return;
     setError(null);
@@ -154,17 +153,10 @@ export function ChannelSettingsTab() {
         )}
         {others.length > 0 && (
           <div className="mt-4">
-            <Notice tone="warn">A channel takes one YouTube account. Disconnect these others and take their pages offline.</Notice>
+            <Notice tone="warn">A channel takes one YouTube account. Disconnect these others.</Notice>
             <ul>
               {others.map((o) => (
-                <Fragment key={o.id}>
-                  <ChannelRow channel={o} admin={user.isAdmin} onChanged={reload} />
-                  {o.publicSlug && (
-                    <li className="pb-3">
-                      <ChannelPublicPage channel={o} admin={user.isAdmin} onChanged={reload} />
-                    </li>
-                  )}
-                </Fragment>
+                <ChannelRow key={o.id} channel={o} admin={user.isAdmin} onChanged={reload} />
               ))}
             </ul>
           </div>

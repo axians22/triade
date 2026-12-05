@@ -103,7 +103,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
     const back = await loc({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
     expect(back).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
-    expect((await api().get('/api/channels').set('Cookie', mod)).body[0]).toMatchObject({ name: 'Calm', title: 'Calma', themeId: null, themeName: null, offers: [] });
+    expect((await api().get('/api/channels').set('Cookie', mod)).body[0]).toMatchObject({ name: 'Calm', title: 'Calma', themeId: null, themeName: null });
     expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
   });
 
@@ -127,15 +127,15 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect(await prisma.youtubeChannel.count()).toBe(1);
   });
 
-  it('connecting again after a disconnect keeps the same row, page and videos, even in another language', async () => {
+  it('connecting again after a disconnect keeps the same row and videos, even in another language', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
     await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
     const [row] = await prisma.youtubeChannel.findMany();
-    await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { publicSlug: 'my-page', voiceName: 'en-US-AriaNeural' } });
+    await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { voiceName: 'en-US-AriaNeural' } });
     await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { active: false } });
     grant('code-2', { id: 'UC_b', title: 'B' });
     expect((await callback({ code: 'code-2', state: await startConnect({ nicheId, language: 'es' }) })).headers.location).toMatch(/result=connected$/);
-    expect(await prisma.youtubeChannel.findMany()).toEqual([expect.objectContaining({ id: row!.id, youtubeChannelId: 'UC_b', language: 'es', publicSlug: 'my-page', voiceName: null, active: true })]);
+    expect(await prisma.youtubeChannel.findMany()).toEqual([expect.objectContaining({ id: row!.id, youtubeChannelId: 'UC_b', language: 'es', voiceName: null, active: true })]);
   });
 
   it('a disconnected account cannot be reconnected while the channel has another one', async () => {

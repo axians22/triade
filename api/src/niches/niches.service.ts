@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
 import { type IdeaSource, outliersLeft } from '../automation/ideas.domain.js';
-import { youtubeWatchUrl } from '../blog/blog.domain.js';
+import { youtubeWatchUrl } from '../youtube/watch-url.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -269,8 +269,8 @@ export class NichesService {
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
-        // A row that never had an account, with no video and no public page, goes with the channel (ADR 0027).
-        await tx.youtubeChannel.deleteMany({ where: { nicheId: id, youtubeChannelId: null, publicSlug: null, videos: { none: {} } } });
+        // A row that never had an account, with no video, goes with the channel (ADR 0027).
+        await tx.youtubeChannel.deleteMany({ where: { nicheId: id, youtubeChannelId: null, videos: { none: {} } } });
         await tx.niche.delete({ where: { id } });
       });
     } catch (err) {

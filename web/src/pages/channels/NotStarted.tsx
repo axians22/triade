@@ -4,7 +4,7 @@ import { buttonClass, Card } from '../../components/ui.tsx';
 import { useChannel } from './ChannelScreen.tsx';
 import { StartChannelForm } from './StartChannelForm.tsx';
 
-/** The videos or sales page tab of a channel not started yet: start it without YouTube (ADR 0027), or connect. */
+/** The videos tab of a channel not started yet: start it without YouTube (ADR 0027), or connect. */
 export function NotStarted({ title, text, label }: { title: string; text: string; label: string }) {
   const { niche, reload } = useChannel();
   const user = useUser();

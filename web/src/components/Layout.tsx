@@ -16,7 +16,6 @@ export const NAV: readonly NavItem[] = [{ to: '/themes', label: 'Themes', match:
 
 /** Set up once, then rarely opened: icons on the right of the menu. Users is a tab of Settings. */
 export const SIDE_NAV: readonly (NavItem & { icon: string })[] = [
-  { to: '/guide', label: 'Guide', icon: '?', match: /^\/guide/ },
   { to: '/settings', label: 'Settings', icon: '⚙', match: /^\/(settings|users)/ },
 ];
 

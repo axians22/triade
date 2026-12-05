@@ -7,27 +7,11 @@ import { AiService } from '../ai/ai.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type ChannelProduct, parseProduct, type ProductInput, productMissing, type ProductRequirement } from './channel-product.js';
 import { type ChannelIdentity, identityAnswerSchema, identityInput, identityInstructions, type IdentityInput, parseIdentity } from './channel-identity.js';
 import { accountState, type ChannelTokenState, channelExpiresAt, YOUTUBE_SCOPES } from './channels.domain.js';
 import { IdentityPhotoService } from './identity-photo.service.js';
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
-import { identifiedSeller, type Offer, parseOffers } from './channel-offers.js';
-
-export interface EbookSummary {
-  /** Names the book: a new one has a new start. */
-  startedAt: string;
-  status: string;
-  error: string | null;
-  done: number;
-  total: number;
-  pages: number | null;
-  approved: boolean;
-}
-
-const EBOOK = { select: { startedAt: true, status: true, error: true, done: true, total: true, pages: true, approvedAt: true } } as const;
-type EbookRow = { startedAt: Date; status: string; error: string | null; done: number; total: number; pages: number | null; approvedAt: Date | null } | null;
 
 const PHOTO = { select: { provider: true, author: true, pageUrl: true, query: true, updatedAt: true } } as const;
 type PhotoRow = { provider: string; author: string; pageUrl: string; query: string; updatedAt: Date } | null;
@@ -46,8 +30,6 @@ export interface ChannelView {
   title: string;
   /** What the panel calls the channel: the niche's name. */
   name: string;
-  /** The name of the public page; null uses `title`. */
-  pageName: string | null;
   nicheId: string;
   nicheName: string;
   themeId: string | null;
@@ -62,18 +44,6 @@ export interface ChannelView {
   identity: ChannelIdentity | null;
   /** The Edge TTS voice of this channel; null uses the one in Settings. */
   voiceName: string | null;
-  /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
-  publicSlug: string | null;
-  /** The cards of the page besides the product. */
-  offers: Offer[];
-  /** True once the seller of the product is identified: paid cards need it to show. */
-  sellerIdentified: boolean;
-  /** What the public page sells (ADR 0021); null when nothing. */
-  product: ChannelProduct | null;
-  /** What still keeps the product off the public page; empty when it is there (or when there is no product). */
-  productMissing: ProductRequirement[];
-  /** The e-book the AI wrote for the product (ADR 0023), in short; null when the channel has none. */
-  ebook: EbookSummary | null;
   active: boolean;
 }
 
@@ -119,16 +89,16 @@ export class ChannelsService {
 
   async list(now = new Date()): Promise<ChannelView[]> {
     const rows = await this.prisma.youtubeChannel.findMany({
-      include: { niche: NICHE, ebook: EBOOK, photo: PHOTO },
+      include: { niche: NICHE, photo: PHOTO },
       orderBy: [{ active: 'desc' }, { niche: { name: 'asc' } }, { language: 'asc' }],
     });
-    return rows.map((r) => toChannelView(r, r.niche, now, r.ebook, r.photo));
+    return rows.map((r) => toChannelView(r, r.niche, now, r.photo));
   }
 
   async get(id: string, now = new Date()): Promise<ChannelView> {
-    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: NICHE, ebook: EBOOK, photo: PHOTO } });
+    const row = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: NICHE, photo: PHOTO } });
     if (!row) throw channelNotFound();
-    return toChannelView(row, row.niche, now, row.ebook, row.photo);
+    return toChannelView(row, row.niche, now, row.photo);
   }
 
   /**
@@ -217,25 +187,23 @@ export class ChannelsService {
     }
   }
 
-  /** The language changes only while there is no account and nothing was written in it (no video, no e-book). */
-  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null; pageName?: string | null; language?: string }): Promise<ChannelView> {
+  /** The language changes only while there is no account and nothing was written in it (no video). */
+  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; language?: string }): Promise<ChannelView> {
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM youtube_channels WHERE id = ${id}::uuid FOR UPDATE`;
-        const row = await tx.youtubeChannel.findUnique({ where: { id }, include: { ebook: { select: { channelId: true } }, _count: { select: { videos: true } } } });
+        const row = await tx.youtubeChannel.findUnique({ where: { id }, include: { _count: { select: { videos: true } } } });
         if (!row) throw channelNotFound();
         const data: Prisma.YoutubeChannelUpdateInput = { ...patch };
         if (patch.language !== undefined && patch.language !== row.language) {
-          if (row.youtubeChannelId !== null || row._count.videos > 0 || row.ebook) {
-            throw new AppException(ErrorCode.INVALID_STATE, 'The language can only change before connecting YouTube, while the channel has no video and no e-book', HttpStatus.CONFLICT);
+          if (row.youtubeChannelId !== null || row._count.videos > 0) {
+            throw new AppException(ErrorCode.INVALID_STATE, 'The language can only change before connecting YouTube, while the channel has no video', HttpStatus.CONFLICT);
           }
           if (primaryLanguage(patch.language) !== primaryLanguage(row.language)) {
             Object.assign(data, { voiceName: null, identity: Prisma.DbNull });
             await tx.channelPhoto.deleteMany({ where: { channelId: id } });
           }
         }
-        // A page published before there is an account keeps its name when the YouTube title arrives.
-        if (patch.publicSlug && row.youtubeChannelId === null && row.pageName === null && patch.pageName === undefined) data.pageName = row.title;
         await tx.youtubeChannel.update({ where: { id }, data });
       });
     } catch (err) {
@@ -267,28 +235,6 @@ export class ChannelsService {
   async saveIdentity(id: string, identity: IdentityInput): Promise<ChannelView> {
     const stored: ChannelIdentity = { ...identity, createdAt: new Date().toISOString() };
     const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { identity: stored as unknown as Prisma.InputJsonValue } });
-    if (n.count === 0) throw channelNotFound();
-    return this.get(id);
-  }
-
-  /** Stores the product an admin described; it reaches the public page once nothing is missing. */
-  async saveProduct(id: string, product: ProductInput): Promise<ChannelView> {
-    const stored: ChannelProduct = { ...product, updatedAt: new Date().toISOString() };
-    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { product: stored as unknown as Prisma.InputJsonValue } });
-    if (n.count === 0) throw channelNotFound();
-    return this.get(id);
-  }
-
-  /** Replaces the cards of the page. */
-  async saveOffers(id: string, offers: Offer[]): Promise<ChannelView> {
-    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { offers: offers as unknown as Prisma.InputJsonValue } });
-    if (n.count === 0) throw channelNotFound();
-    return this.get(id);
-  }
-
-  /** The channel sells nothing again: its public page goes back to the videos. */
-  async removeProduct(id: string): Promise<ChannelView> {
-    const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { product: Prisma.DbNull } });
     if (n.count === 0) throw channelNotFound();
     return this.get(id);
   }
@@ -456,15 +402,13 @@ export function describe(err: unknown): string {
   return 'unknown error';
 }
 
-export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date, ebook: EbookRow = null, photo: PhotoRow = null): ChannelView {
-  const product = parseProduct(r.product);
+export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date, photo: PhotoRow = null): ChannelView {
   return {
     id: r.id,
     youtubeChannelId: r.youtubeChannelId,
     connected: r.youtubeChannelId !== null,
     title: r.title,
     name: niche.name,
-    pageName: r.pageName,
     nicheId: r.nicheId,
     nicheName: niche.name,
     themeId: niche.theme?.id ?? null,
@@ -478,12 +422,6 @@ export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date,
     identity: parseIdentity(r.identity),
     identityPhoto: photo ? { provider: photo.provider, author: photo.author, pageUrl: photo.pageUrl, query: photo.query, version: photo.updatedAt.toISOString() } : null,
     voiceName: r.voiceName,
-    publicSlug: r.publicSlug,
-    offers: parseOffers(r.offers),
-    sellerIdentified: identifiedSeller(r.product) !== null,
-    product,
-    productMissing: product ? productMissing(product, ebook !== null && ebook.approvedAt === null) : [],
-    ebook: ebook ? { startedAt: ebook.startedAt.toISOString(), status: ebook.status, error: ebook.error, done: ebook.done, total: ebook.total, pages: ebook.pages, approved: ebook.approvedAt !== null } : null,
     active: r.active,
   };
 }

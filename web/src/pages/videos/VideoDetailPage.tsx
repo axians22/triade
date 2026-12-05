@@ -41,14 +41,6 @@ function Player({ id, title }: { id: string; title: string }) {
   );
 }
 
-/** What YouTube says about the video now (read every 30 minutes); a public one shows on the channel's public page. */
-const PRIVACY_TITLE: Record<string, string> = {
-  public: 'Public on YouTube',
-  unlisted: 'Unlisted on YouTube (not on the public page)',
-  private: 'Private on YouTube: make it public in YouTube Studio to show it on the public page',
-  removed: 'Removed from YouTube',
-};
-
 /** One video: what was asked, what the AI wrote, the video itself, where it is, and Retry / Cancel. */
 export function VideoDetailPage() {
   const { id = '' } = useParams();
@@ -167,7 +159,7 @@ export function VideoDetailPage() {
         )}
         {video.youtubeVideoId && (
           <div className="mt-4">
-            <Notice tone="ok" title={PRIVACY_TITLE[video.youtubePrivacy ?? ''] ?? 'Uploaded to YouTube as private'}>
+            <Notice tone="ok" title="Uploaded to YouTube as private: watch it and publish it in YouTube Studio">
               <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.youtubeVideoId)}`} target="_blank" rel="noreferrer" className="font-medium underline">
                 Open on YouTube
               </a>{' '}

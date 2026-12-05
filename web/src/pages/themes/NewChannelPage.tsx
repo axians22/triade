@@ -8,10 +8,7 @@ import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { LANGUAGE_MISSING } from '../../lib/languages.ts';
 import type { Channel, Niche, NicheReferences, Theme } from '../../lib/types.ts';
 import { ConnectForm } from '../channels/ChannelConnection.tsx';
-import { ChannelPublicPage } from '../channels/ChannelPublicPage.tsx';
 import { youtubeOf } from '../channels/ChannelScreen.tsx';
-import { PageNameForm } from '../channels/ChannelSitePage.tsx';
-import { StartChannelForm } from '../channels/StartChannelForm.tsx';
 import { handleOf } from '../niches/ChannelNames.tsx';
 import { NorthForm } from '../niches/NorthContent.tsx';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
@@ -23,7 +20,6 @@ export const STEPS = [
   { id: 'content', label: 'Content' },
   { id: 'references', label: 'References' },
   { id: 'youtube', label: 'YouTube' },
-  { id: 'page', label: 'Page' },
 ] as const;
 type Step = (typeof STEPS)[number]['id'];
 
@@ -232,7 +228,7 @@ function Continue({ onClick, label = 'Continue' }: { onClick: () => void; label?
   );
 }
 
-/** The registration in steps (ADR 0025): theme, channel, content, reference videos, YouTube and page. Each step saves. */
+/** The registration in steps (ADR 0025): theme, channel, content, reference videos and YouTube. Each step saves. */
 export function NewChannelPage() {
   const user = useUser();
   const navigate = useNavigate();
@@ -339,43 +335,7 @@ export function NewChannelPage() {
               </>
             )}
           </Card>
-          <Continue onClick={() => go('page')} label={connected ? 'Continue' : 'Leave for later'} />
-        </>
-      )}
-      {channel && step === 'page' && (
-        <>
-          <Card>
-            <h2 className="text-lg font-semibold">Channel page (optional)</h2>
-            {!youtube && (
-              <div className="mt-2 flex flex-col gap-4">
-                <p className="text-sm text-muted">The page can be made now, before YouTube is connected.</p>
-                <StartChannelForm nicheId={channel.id} language={language} label="Create the page" onStarted={reload} />
-              </div>
-            )}
-            {youtube && !youtube.active && (
-              <p className="mt-2 text-sm text-muted">
-                This channel is disconnected. Reconnect it on the{' '}
-                <Link to={`/channels/${channel.id}/settings`} className="text-brand underline">
-                  settings tab
-                </Link>
-                .
-              </p>
-            )}
-            {youtube?.active && (
-              <div className="mt-3 flex flex-col gap-4">
-                <PageNameForm key={youtube.id} channel={youtube} onChanged={reload} />
-                <ChannelPublicPage channel={youtube} admin onChanged={reload} />
-                <p className="text-sm text-muted">
-                  Products and cards are added on the{' '}
-                  <Link to={`/channels/${channel.id}/page`} className="text-brand underline">
-                    sales page tab
-                  </Link>
-                  .
-                </p>
-              </div>
-            )}
-          </Card>
-          <Continue onClick={() => navigate(`/channels/${channel.id}`)} label="Finish" />
+          <Continue onClick={() => navigate(`/channels/${channel.id}`)} label={connected ? 'Finish' : 'Leave for later'} />
         </>
       )}
     </div>

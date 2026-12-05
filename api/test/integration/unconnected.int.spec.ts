@@ -125,14 +125,13 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
 
   it('connecting fills the same row in its own language and then posts what waited, private', async () => {
     const { id } = await start('pt-BR');
-    await send('patch', `/api/channels/${id}`, { publicSlug: 'calma' }).expect(200);
     const video = await rendered(id);
     expect(await connect(undefined, 'en')).toContain('result=connected');
 
     const rows = await prisma.youtubeChannel.findMany();
     expect(rows).toHaveLength(1);
-    // The page keeps its name; the language stays the one the content was made in.
-    expect(rows[0]).toMatchObject({ id, youtubeChannelId: 'UC_calm', title: 'Calma no YouTube', pageName: 'Calm', language: 'pt-BR', publicSlug: 'calma', active: true });
+    // The language stays the one the content was made in.
+    expect(rows[0]).toMatchObject({ id, youtubeChannelId: 'UC_calm', title: 'Calma no YouTube', language: 'pt-BR', active: true });
     expect(await app.get(VideoWorker).runOnce()).toBe(true);
     expect(await prisma.video.findUniqueOrThrow({ where: { id: video } })).toMatchObject({ state: 'UPLOADED', youtubeVideoId: 'yt-video-1' });
     expect(yt.sessions[0]!.metadata).toMatchObject({ status: { privacyStatus: 'private' }, snippet: { defaultLanguage: 'pt-BR' } });
@@ -177,16 +176,6 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     await send('patch', `/api/channels/${id}`, { language: 'en' }).expect(409);
   });
 
-  it('the public page works without an account, with nothing new in it', async () => {
-    const { id } = await start();
-    await http().get('/api/public/blog/calma').expect(404);
-    await send('patch', `/api/channels/${id}`, { publicSlug: 'calma' }).expect(200);
-    await send('put', `/api/channels/${id}/offers`, { offers: [{ kind: 'paid', title: 'Course', text: 't', button: 'Buy', url: 'https://pay.example.com/x', price: '10' }] });
-    const page = (await http().get('/api/public/blog/calma').expect(200)).body;
-    // Paid cards still need an identified seller.
-    expect(page).toMatchObject({ title: 'Calm', youtubeChannelId: null, items: [], product: null, offers: { items: [] } });
-  });
-
   it('automation: not scheduled, but a video can be asked now even with one waiting', async () => {
     const { id } = await start();
     const ideas = app.get(IdeasService);
@@ -198,11 +187,8 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     expect(await ideas.makeNow(id)).toEqual({ result: 'no_outliers' });
   });
 
-  it('the channel can be deleted while its row holds nothing public and no video', async () => {
+  it('the channel can be deleted while its row holds no video', async () => {
     const { id } = await start();
-    await send('patch', `/api/channels/${id}`, { publicSlug: 'calma' }).expect(200);
-    await send('delete', `/api/niches/${nicheId}`).expect(409);
-    await send('patch', `/api/channels/${id}`, { publicSlug: null }).expect(200);
     await prisma.video.create({ data: { channelId: id, nicheNorthVersionId: northId, theme: 't', howItShouldBe: '', state: 'CANCELLED', searchTerms: [], tags: [] } });
     await send('delete', `/api/niches/${nicheId}`).expect(409);
     await prisma.video.deleteMany();

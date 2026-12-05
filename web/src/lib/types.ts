@@ -282,7 +282,7 @@ export interface TreeChannel {
   id: string;
   name: string;
   hasContent: boolean;
-  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: TokenState | null; publicSlug: string | null } | null;
+  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: TokenState | null } | null;
 }
 
 /** One line of GET /themes/tree: a channel under its theme, or a theme with no channel yet. */
@@ -298,14 +298,6 @@ export interface TreePage {
   pageSize: number;
 }
 
-/** A card of a channel page besides its product; an empty price means free. */
-export interface Offer {
-  title: string;
-  description: string;
-  price: string;
-  url: string;
-}
-
 export type TokenState = 'connected' | 'expiring' | 'expired' | 'error';
 
 /** What makes a channel recognisable from one video to the next. */
@@ -317,58 +309,6 @@ export interface ChannelIdentity {
   createdAt: string;
 }
 
-/** What a channel sells on its public page (ADR 0021). Every text is plain text. */
-export interface ProductInput {
-  title: string;
-  /** The number and its unit, such as "8 ideias". */
-  kicker: string;
-  headline: string;
-  subtitle: string;
-  format: string;
-  pages: number | null;
-  price: string;
-  withdrawalDays: number;
-  paymentUrl: string | null;
-  fitYes: string[];
-  fitNo: string[];
-  chapters: { title: string; summary: string }[];
-  sample: { title: string; text: string } | null;
-  plan: { label: string; title: string; text: string }[];
-  gifts: { title: string; description: string }[];
-  faq: { question: string; answer: string }[];
-  closing: string;
-  legalNotice: string;
-  seller: { name: string; taxId: string; address: string; email: string };
-}
-export type ChannelProduct = ProductInput & { updatedAt: string };
-/** The product as the public page gets it: only when it can sell. */
-export type PublicProduct = ProductInput & { paymentUrl: string };
-export type ProductRequirement = 'paymentUrl' | 'seller.name' | 'seller.taxId' | 'seller.address' | 'seller.email' | 'ebook';
-
-/** The e-book the AI writes for the product of a channel (ADR 0023), as the channel list carries it. */
-export interface EbookSummary {
-  /** Names the book: a new one has a new start. */
-  startedAt: string;
-  status: 'WRITING' | 'READY' | 'FAILED';
-  /** Why the writing stopped (an error code). */
-  error: string | null;
-  done: number;
-  total: number;
-  pages: number | null;
-  approved: boolean;
-}
-
-/** What the sales page can say about the book, taken from the book. */
-export type ProductDraft = Pick<ProductInput, 'title' | 'kicker' | 'headline' | 'subtitle' | 'format' | 'pages' | 'fitYes' | 'fitNo' | 'chapters' | 'sample' | 'plan' | 'gifts' | 'faq' | 'closing' | 'legalNotice'>;
-
-export interface Ebook extends EbookSummary {
-  brief: { topic: string; chapters: number; notes: string } | null;
-  /** 0 is the book; the gifts follow. */
-  files: { index: number; title: string; name: string }[];
-  productDraft: ProductDraft | null;
-  finishedAt: string | null;
-}
-
 export interface Channel {
   id: string;
   /** Null while no YouTube account was ever connected (ADR 0027), like connectedAt, expiresAt and tokenState. */
@@ -378,8 +318,6 @@ export interface Channel {
   title: string;
   /** What the panel calls the channel: the niche's name. */
   name: string;
-  /** The name of the public page; null uses `title`. */
-  pageName: string | null;
   nicheId: string;
   nicheName: string;
   themeId: string | null;
@@ -395,14 +333,6 @@ export interface Channel {
   identityPhoto: { provider: string; author: string; pageUrl: string; query: string; version: string } | null;
   /** The Edge TTS voice of this channel; null uses the one in Settings. */
   voiceName: string | null;
-  /** The address of the channel's public page (/blog/<slug>); null when it is not public. */
-  publicSlug: string | null;
-  offers: Offer[];
-  sellerIdentified: boolean;
-  product: ChannelProduct | null;
-  /** What still keeps the product off the public page. */
-  productMissing: ProductRequirement[];
-  ebook: EbookSummary | null;
   active: boolean;
 }
 
@@ -477,8 +407,6 @@ export interface Video {
   /** True once the MP4 is rendered: GET /api/videos/:id/file. */
   hasFile: boolean;
   youtubeVideoId: string | null;
-  /** public, unlisted, private or removed, as last read from YouTube; null until the first check. */
-  youtubePrivacy: string | null;
   uploadedAt: string | null;
   /** The outlier video the theme was modelled on, when the automation wrote it. */
   source: VideoSource | null;
@@ -495,9 +423,7 @@ export interface MakeResult {
 
 /** The home page (GET /overview). */
 export interface Overview {
-  counts: { niches: number; channels: number; videosLive: number; videosInProgress: number };
-  /** Uploaded and not public yet. */
-  toPublish: { total: number; items: Video[] };
+  counts: { niches: number; channels: number; videosInProgress: number };
   latest: Video[];
 }
 
@@ -506,55 +432,4 @@ export interface VideoPage {
   total: number;
   page: number;
   pageSize: number;
-}
-
-/** The public channel pages (/blog). */
-export interface BlogChannelCard {
-  slug: string;
-  title: string;
-  language: string;
-  identity: Pick<ChannelIdentity, 'tagline' | 'about' | 'colors'> | null;
-  posts: number;
-}
-
-export interface BlogPostCard {
-  /** The YouTube video id. */
-  id: string;
-  title: string;
-  excerpt: string;
-  publishedAt: string;
-  aspect: '9:16' | '16:9';
-}
-
-export interface BlogChannel extends BlogChannelCard {
-  youtubeChannelId: string | null;
-  /** What the page sells; null when nothing. */
-  product: PublicProduct | null;
-  /** The other cards; the seller comes with them when one is paid. */
-  offers: { items: Offer[]; seller: ProductInput['seller'] | null; withdrawalDays: number | null };
-  /** One page of videos; `posts` is the total. */
-  items: BlogPostCard[];
-  page: number;
-  pageSize: number;
-}
-
-export interface BlogPost extends BlogPostCard {
-  description: string;
-  text: string;
-  tags: string[];
-  channel: BlogChannelCard & { youtubeChannelId: string | null };
-  more: BlogPostCard[];
-}
-
-export interface BlogIndex {
-  themes: { id: string; name: string | null; channels: BlogChannelCard[] }[];
-}
-
-export interface BlogSync {
-  channels: number;
-  checked: number;
-  public: number;
-  failed: number;
-  /** Another check was running: this one did nothing. */
-  busy?: boolean;
 }

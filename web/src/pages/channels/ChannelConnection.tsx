@@ -43,7 +43,7 @@ function expiryText(c: Channel): string | null {
 
 /**
  * Starts Google's consent for the YouTube account of a channel. `fixed` is the language of a channel started without an
- * account (ADR 0027): its page and videos are already in it.
+ * account (ADR 0027): its videos are already in it.
  */
 export function ConnectForm({ nicheId, fixed }: { nicheId: string; fixed?: string }) {
   const [typed, setLanguage] = useState('');
@@ -104,7 +104,7 @@ export function ConnectForm({ nicheId, fixed }: { nicheId: string; fixed?: strin
 
 type RowProps = { channel: Channel; admin: boolean; onChanged: () => void };
 
-/** The language of a channel without an account; the API refuses once there is a video or an e-book. */
+/** The language of a channel without an account; the API refuses once there is a video. */
 function LanguageForm({ channel, onChanged }: Omit<RowProps, 'admin'>) {
   const [language, setLanguage] = useState(channel.language);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +119,7 @@ function LanguageForm({ channel, onChanged }: Omit<RowProps, 'admin'>) {
       await api('PATCH', `/channels/${channel.id}`, { language });
       onChanged();
     } catch (err) {
-      setError(err instanceof ApiError && err.code === 'invalid_state' ? 'The language can no longer change: the channel has a video or an e-book.' : errorMessage(err));
+      setError(err instanceof ApiError && err.code === 'invalid_state' ? 'The language can no longer change: the channel has a video.' : errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -128,11 +128,11 @@ function LanguageForm({ channel, onChanged }: Omit<RowProps, 'admin'>) {
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_auto] sm:items-start">
       <LanguageSelect
-        label="Language of the page and videos"
+        label="Language of the videos"
         name={`language-${channel.id}`}
         value={language}
         onChange={setLanguage}
-        hint="It can change while there is no video and no e-book. Another language clears the voice and the identity."
+        hint="It can change while there is no video. Another language clears the voice and the identity."
       />
       <div className="sm:pt-6">
         <Button type="submit" busy={busy} disabled={language === channel.language}>
@@ -154,9 +154,9 @@ function UnconnectedRow({ channel, admin, onChanged }: RowProps) {
     <li className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0">
       <h3 className="font-medium">Not connected to YouTube yet</h3>
       <p className="text-sm text-muted">
-        {channel.language} · the page and the videos can be made now; videos are posted (private) once YouTube is connected.
+        {channel.language} · videos can be made now; videos are posted (private) once YouTube is connected.
       </p>
-      {admin && !channel.ebook && <LanguageForm key={`language:${channel.language}`} channel={channel} onChanged={onChanged} />}
+      {admin && <LanguageForm key={`language:${channel.language}`} channel={channel} onChanged={onChanged} />}
       {/* Another language clears the identity: an editor left open would have nothing to edit. */}
       <ChannelIdentity key={`identity:${channel.language}`} channel={channel} admin={admin} onChanged={onChanged} />
     </li>

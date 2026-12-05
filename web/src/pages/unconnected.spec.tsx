@@ -21,10 +21,7 @@ const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<s
 afterEach(() => vi.useRealTimers());
 
 describe('A channel not started yet', () => {
-  it.each([
-    ['', 'Start making videos', 'Generate new video'],
-    ['/page', 'Create the page', 'Publish page'],
-  ])('starts without YouTube from the tab "%s", in a language already chosen', async (tab, button, then) => {
+  it('starts without YouTube from the videos tab, in a language already chosen', async () => {
     let rows: unknown[] = [];
     const calls = mockApi(
       routes(ADMIN, {
@@ -36,12 +33,12 @@ describe('A channel not started yet', () => {
         },
       }),
     );
-    renderApp(`/channels/${NICHE_ID}${tab}`);
+    renderApp(`/channels/${NICHE_ID}`);
     // A stored tag outside the list stays selectable.
     expect(await screen.findByLabelText('Language of the channel')).toHaveValue('en-IN');
     expect(screen.getByRole('link', { name: 'Connect YouTube' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
-    await userEvent.click(screen.getByRole('button', { name: button }));
-    expect(await screen.findByRole('button', { name: then })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Start making videos' }));
+    expect(await screen.findByRole('button', { name: 'Generate new video' })).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ nicheId: NICHE_ID, language: 'en-IN' });
   });
 
@@ -65,9 +62,9 @@ describe('A channel not started yet', () => {
     expect(await screen.findByRole('button', { name: 'Generate new video' })).toBeInTheDocument();
   });
 
-  it.each(['', '/page'])('gives a moderator text only on the tab "%s"', async (tab) => {
+  it('gives a moderator text only', async () => {
     mockApi(routes(MODERATOR, { 'GET /channels': { body: [] } }));
-    renderApp(`/channels/${NICHE_ID}${tab}`);
+    renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByText(/An admin starts this channel/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Language of the channel')).not.toBeInTheDocument();
   });
@@ -110,7 +107,7 @@ describe('A channel without a YouTube account', () => {
       }),
     );
     renderApp(`/channels/${NICHE_ID}/settings`);
-    const select = await screen.findByLabelText('Language of the page and videos');
+    const select = await screen.findByLabelText('Language of the videos');
     const change = screen.getByRole('button', { name: 'Change language' });
     expect(change).toBeDisabled();
     await userEvent.selectOptions(select, 'fr');
@@ -118,17 +115,9 @@ describe('A channel without a YouTube account', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Change language' })).toBeDisabled());
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ language: 'fr' });
     full = true;
-    await userEvent.selectOptions(screen.getByLabelText('Language of the page and videos'), 'de');
+    await userEvent.selectOptions(screen.getByLabelText('Language of the videos'), 'de');
     await userEvent.click(screen.getByRole('button', { name: 'Change language' }));
     expect(await screen.findByText(/can no longer change/)).toBeInTheDocument();
-  });
-
-  it('has a page that can be online, without checking YouTube', async () => {
-    mockApi(routes(ADMIN, { 'GET /channels': { body: [unconnected({ publicSlug: 'inventions', pageName: 'Inventions' })] } }));
-    renderApp(`/channels/${NICHE_ID}/page`);
-    expect(await screen.findByText(/Videos appear on it after they are posted/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Take offline' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Check YouTube now' })).not.toBeInTheDocument();
   });
 
   it('still offers YouTube in the wizard', async () => {
@@ -137,8 +126,6 @@ describe('A channel without a YouTube account', () => {
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Leave for later' })).toBeInTheDocument();
     expect(screen.queryByText(/Connected to/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '6. Page' }));
-    expect(await screen.findByLabelText('Name of the page')).toBeInTheDocument();
   });
 
   it('says so in the tree of themes and asks for no reconnection', async () => {
@@ -209,16 +196,7 @@ describe('Videos waiting for YouTube', () => {
   });
 });
 
-describe('Public page without a YouTube account', () => {
-  it('has no subscribe link', async () => {
-    mockApi({ 'GET /public/blog/energia': { body: { slug: 'energia', title: 'Energia', language: 'pt-BR', identity: null, posts: 0, youtubeChannelId: null, product: null, offers: { items: [], seller: null, withdrawalDays: null }, items: [], page: 1, pageSize: 24 } } });
-    renderApp('/blog/energia');
-    expect(await screen.findByRole('heading', { name: 'Energia', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Inscreva-se no YouTube' })).not.toBeInTheDocument();
-  });
-});
-
-describe('After the language or the page of an unconnected channel changes', () => {
+describe('After the language of an unconnected channel changes', () => {
   it('the content form follows the new language', async () => {
     let language = 'en';
     mockApi(
@@ -232,43 +210,9 @@ describe('After the language or the page of an unconnected channel changes', () 
     );
     renderApp(`/channels/${NICHE_ID}/settings`);
     expect(await screen.findByLabelText('Language of the audience')).toHaveValue('en');
-    await userEvent.selectOptions(screen.getByLabelText('Language of the page and videos'), 'fr');
+    await userEvent.selectOptions(screen.getByLabelText('Language of the videos'), 'fr');
     await userEvent.click(screen.getByRole('button', { name: 'Change language' }));
     await waitFor(() => expect(screen.getByLabelText('Language of the audience')).toHaveValue('fr'));
   });
 
-  it('offers no language change once there is an e-book, and names what deleting would take', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const ebook = { startedAt: '2026-12-05T10:00:00.000Z', status: 'READY', error: null, done: 3, total: 3, pages: 20, approved: true };
-    const calls = mockApi(routes(ADMIN, { 'GET /channels': { body: [unconnected({ ebook, offers: [{ kind: 'free', title: 'Guide', text: 't', button: 'Get', url: 'https://example.com', price: null }] })] } }));
-    renderApp(`/channels/${NICHE_ID}/settings`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete channel' }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('This also deletes the e-book, the page cards.'));
-    expect(screen.queryByLabelText('Language of the page and videos')).not.toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
-  });
-
-  it('creates the page from the wizard and keeps the name the API fixed when publishing', async () => {
-    let rows: unknown[] = [];
-    const calls = mockApi(
-      routes(ADMIN, {
-        ...channelScreen(NAMES),
-        'GET /channels': () => ({ body: rows }),
-        'POST /channels': () => {
-          rows = [unconnected({ language: 'en-IN', title: 'Inventions' })];
-          return { status: 201, body: rows[0] };
-        },
-        'PATCH /channels/:id': () => {
-          rows = [unconnected({ language: 'en-IN', title: 'Inventions', publicSlug: 'inventions', pageName: 'Fixed name' })];
-          return { body: rows[0] };
-        },
-      }),
-    );
-    renderApp(`/themes/new?channel=${NICHE_ID}&step=page`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Create the page' }));
-    expect(await screen.findByLabelText('Name of the page')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ nicheId: NICHE_ID, language: 'en-IN' });
-    await userEvent.click(screen.getByRole('button', { name: 'Publish page' }));
-    await waitFor(() => expect(screen.getByLabelText('Name of the page')).toHaveValue('Fixed name'));
-  });
 });

@@ -62,7 +62,7 @@ describe('themes and their channels (real database)', () => {
     const volley = await niche('Volley', sport.id);
     const club = await niche('Cruzeiro', sport.id);
     const loose = await niche('Loose');
-    const youtube = await prisma.youtubeChannel.create({ data: { id: randomUUID(), youtubeChannelId: 'UC_club', title: 'Club', nicheId: club.id, language: 'pt-BR', publicSlug: 'money', connectedAt: new Date(), expiresAt: new Date(Date.now() + 6 * 86_400_000) } });
+    const youtube = await prisma.youtubeChannel.create({ data: { id: randomUUID(), youtubeChannelId: 'UC_club', title: 'Club', nicheId: club.id, language: 'pt-BR', connectedAt: new Date(), expiresAt: new Date(Date.now() + 6 * 86_400_000) } });
 
     const all = (await get('/api/themes/tree').expect(200)).body;
     expect(all).toMatchObject({ total: 4, page: 1, pageSize: 50 });
@@ -73,7 +73,7 @@ describe('themes and their channels (real database)', () => {
       [null, 'Loose'],
     ]);
     expect(all.items[0].theme).toEqual({ id: comedy.id, name: 'Comedy', channels: 0 });
-    expect(all.items[1].channel).toMatchObject({ id: club.id, hasContent: false, youtube: { id: youtube.id, language: 'pt-BR', active: true, publicSlug: 'money' } });
+    expect(all.items[1].channel).toMatchObject({ id: club.id, hasContent: false, youtube: { id: youtube.id, language: 'pt-BR', active: true } });
     expect(JSON.stringify(all)).not.toMatch(/ciphertext|refresh/i);
 
     const second = (await get('/api/themes/tree?page=2&pageSize=2').expect(200)).body;

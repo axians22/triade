@@ -3,12 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../test/api-mock.ts';
 import { channel, channelScreen, NICHE_ID, niche, NORTH_INPUT, north } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
-import { offerErrors } from './channels/ChannelOffers.tsx';
 
 const mine = (over: Record<string, unknown> = {}) => channel({ title: 'Energia Instantane_a', name: 'Rapid Motivation Shorts', ...over });
 const NICHE = { name: 'Rapid Motivation Shorts', themeId: 't1', themeName: 'Motivation' };
 const quiet = {
-  'GET /overview': { body: { counts: { niches: 0, channels: 0, videosLive: 0, videosInProgress: 0 }, toPublish: { total: 0, items: [] }, latest: [] } },
+  'GET /overview': { body: { counts: { niches: 0, channels: 0, videosInProgress: 0 }, latest: [] } },
   'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } },
   'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } },
 };
@@ -28,7 +27,7 @@ const comedy = { id: 't2', name: 'Comedy', channels: 0 };
 const treeChannel = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, hasContent: true, youtube: null, ...over });
 const tree = (items: unknown[], total = items.length, page = 1) => ({ items, total, page, pageSize: 50 });
 const ROWS = [
-  row(sport, treeChannel('n1', 'Cruzeiro', { youtube: { id: 'y1', language: 'pt-BR', active: true, connected: true, tokenState: 'connected', publicSlug: null } })),
+  row(sport, treeChannel('n1', 'Cruzeiro', { youtube: { id: 'y1', language: 'pt-BR', active: true, connected: true, tokenState: 'connected' } })),
   row(sport, treeChannel('n2', 'Volei', { hasContent: false })),
   row(comedy, null),
   row(null, treeChannel('n3', 'Trapalhoes')),
@@ -115,57 +114,24 @@ describe('Screen of a channel', () => {
 
   it('takes an address with the id of the YouTube connection to the channel, keeping the tab', async () => {
     const calls = mockApi(routes(ADMIN, { 'GET /niches/:id': (_req, p) => (p.id === NICHE_ID ? { body: niche(NICHE) } : { status: 404, body: { error: 'not_found' } }) }));
-    renderApp(`/channels/${channel().id}/page`);
-    expect(await screen.findByLabelText('Name of the page')).toBeInTheDocument();
+    renderApp(`/channels/${channel().id}/settings`);
+    expect(await screen.findByRole('button', { name: 'Delete channel' })).toBeInTheDocument();
     expect(calls.map((c) => c.path)).toContain(`/niches/${NICHE_ID}`);
   });
 
-  it('shows theme, channel and page in the trail, and the three tabs', async () => {
+  it('shows theme and channel in the trail, and the two tabs', async () => {
     mockApi(routes(ADMIN));
     renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('heading', { name: 'Rapid Motivation Shorts', level: 1 })).toBeInTheDocument();
     expect(await trail()).toEqual(['Themes', 'Motivationtheme', 'Rapid Motivation Shortschannel']);
     const tabs = within(screen.getByRole('navigation', { name: 'Channel' }));
-    expect(tabs.getAllByRole('link').map((a) => a.textContent)).toEqual(['Videos', 'Sales page', 'Settings']);
-    await userEvent.click(tabs.getByRole('link', { name: 'Sales page' }));
-    expect(await screen.findByRole('heading', { name: 'Energia Instantane_a', level: 2 })).toBeInTheDocument();
-    expect(await trail()).toEqual(['Themes', 'Motivationtheme', 'Rapid Motivation Shortschannel', 'Energia Instantane_apage']);
+    expect(tabs.getAllByRole('link').map((a) => a.textContent)).toEqual(['Videos', 'Settings']);
   });
 
-  it('asks to connect YouTube before videos and page exist', async () => {
+  it('asks to connect YouTube before videos exist', async () => {
     mockApi(routes(ADMIN, { 'GET /channels': { body: [] } }));
-    const first = renderApp(`/channels/${NICHE_ID}`);
+    renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('link', { name: 'Connect YouTube' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
-    first.unmount();
-    renderApp(`/channels/${NICHE_ID}/page`);
-    expect(await screen.findByRole('button', { name: 'Create the page' })).toBeInTheDocument();
-  });
-
-  it('renames the page; the new name stays and clearing it sends null', async () => {
-    let name: string | null = 'Old name';
-    const calls = mockApi(
-      routes(ADMIN, {
-        'GET /channels': () => ({ body: [mine({ pageName: name })] }),
-        'PATCH /channels/:id': (req) => {
-          name = (req.body as { pageName: string | null }).pageName;
-          return { body: mine({ pageName: name }) };
-        },
-      }),
-    );
-    renderApp(`/channels/${NICHE_ID}/page`);
-    const field = await screen.findByLabelText('Name of the page');
-    await userEvent.clear(field);
-    await userEvent.type(field, '<b>');
-    await userEvent.click(screen.getByRole('button', { name: 'Save name' }));
-    expect(screen.getByText('Plain text, without < >.')).toBeInTheDocument();
-    await userEvent.clear(field);
-    await userEvent.type(field, 'New name');
-    await userEvent.click(screen.getByRole('button', { name: 'Save name' }));
-    expect(await screen.findByRole('heading', { name: 'New name', level: 2 })).toBeInTheDocument();
-    expect(screen.getByText('Saved.')).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText('Name of the page'));
-    await userEvent.click(screen.getByRole('button', { name: 'Save name' }));
-    await waitFor(() => expect(calls.findLast((c) => c.method === 'PATCH')?.body).toEqual({ pageName: null }));
   });
 
   it('shows the other accounts a channel from before still has, to be disconnected', async () => {
@@ -176,49 +142,6 @@ describe('Screen of a channel', () => {
     expect(screen.getAllByRole('button', { name: 'Disconnect' })).toHaveLength(2);
   });
 
-  it('gives a moderator the page without the forms', async () => {
-    mockApi(routes(MODERATOR, { 'GET /channels': { body: [mine({ offers: [{ title: 'Planner', description: 'Doze semanas.', price: '', url: 'https://example.com/p' }] })] } }));
-    renderApp(`/channels/${NICHE_ID}/page`);
-    expect(await screen.findByText('Planner')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Name of the page')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save cards' })).not.toBeInTheDocument();
-  });
-});
-
-describe('Cards of the page', () => {
-  it('checks each card like the API does', () => {
-    expect(offerErrors([{ title: 'ab', description: ' ', price: '<1', url: 'http://x.com' }])).toEqual({
-      'offers.0.title': 'At least 3 characters.',
-      'offers.0.description': 'Required.',
-      'offers.0.url': 'An https:// address.',
-      'offers.0.price': 'Plain text, without < >.',
-    });
-    expect(offerErrors([{ title: 'Planner', description: 'Ok', price: '', url: 'https://example.com/p' }])).toEqual({});
-  });
-
-  it('adds, saves and removes cards, up to six, warning when a paid one has no seller', async () => {
-    const calls = mockApi(routes(ADMIN, { 'PUT /channels/:id/offers': { body: mine() } }));
-    renderApp(`/channels/${NICHE_ID}/page`);
-    const add = await screen.findByRole('button', { name: 'Add a card' });
-    await userEvent.click(add);
-    await userEvent.click(screen.getByRole('button', { name: 'Save cards' }));
-    expect(screen.getByText('An https:// address.')).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
-    await userEvent.type(screen.getByLabelText('Card 1: title'), 'Planner');
-    await userEvent.type(screen.getByLabelText('Card 1: description'), 'Doze semanas.');
-    await userEvent.type(screen.getByLabelText('Card 1: link'), 'https://example.com/p');
-    expect(screen.queryByText(/Paid cards stay off the page/)).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Card 1: price'), 'R$ 19');
-    expect(screen.getByText(/Paid cards stay off the page/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Save cards' }));
-    expect(await screen.findByText('Saved.')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: `/channels/${channel().id}/offers`, body: { offers: [{ title: 'Planner', description: 'Doze semanas.', price: 'R$ 19', url: 'https://example.com/p' }] } });
-    for (let i = 0; i < 5; i += 1) await userEvent.click(add);
-    expect(add).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Remove card 1' }));
-    expect(add).toBeEnabled();
-    expect(screen.getByLabelText('Card 1: title')).toHaveValue('');
-  });
 });
 
 describe('Registration in steps', () => {
@@ -281,9 +204,6 @@ describe('Registration in steps', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Leave for later' }));
-    expect(await screen.findByRole('button', { name: 'Create the page' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Language of the channel')).toHaveValue('pt-BR');
-    await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
     expect(await screen.findByRole('navigation', { name: 'Channel' })).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST' && c.path === '/themes')).toHaveLength(1);
   });
@@ -302,8 +222,6 @@ describe('Registration in steps', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     expect(await screen.findByLabelText('Name of the channel')).toHaveValue('Rapid Motivation Shorts');
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ themeId: 't2' });
-    await userEvent.click(screen.getByRole('button', { name: '6. Page' }));
-    expect(await screen.findByLabelText('Name of the page')).toBeInTheDocument();
   });
 
   it('does not open later steps without a channel, and is for admins only', async () => {
