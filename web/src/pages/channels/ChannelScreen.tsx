@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useOutletContext, useParams, useSe
 import { Badge, Crumbs, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage } from '../../lib/api.ts';
 import type { Channel, Niche } from '../../lib/types.ts';
-import { channelState } from './channel-state.ts';
+import { channelState, connectionFailed } from './channel-state.ts';
 
 export interface ChannelContext {
   /** The channel: its name, content and references. */
@@ -91,6 +91,7 @@ export function ChannelScreen() {
   const { niche, youtube, others } = state;
   const base = `/channels/${niche.id}`;
   const badge = channelState(youtube);
+  const failed = connectionFailed(youtube);
   const crumbs = [
     { to: '/themes', label: 'Themes' },
     ...(niche.themeName ? [{ to: '/themes', label: niche.themeName, tag: 'theme' }] : []),
@@ -105,16 +106,18 @@ export function ChannelScreen() {
         <Crumbs items={crumbs} />
         <PageHeader title={niche.name} description={youtube?.identity?.tagline} actions={<Badge tone={badge.tone}>{badge.label}</Badge>} />
         <nav aria-label="Channel" className="flex flex-wrap gap-1 border-b border-line">
-          {TABS.map((t) => (
-            <Link
-              key={t.label}
-              to={`${base}${t.path}`}
-              aria-current={tab === t.path ? 'page' : undefined}
-              className={`border-b-2 px-4 py-2 text-sm font-medium ${tab === t.path ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
-            >
-              {t.label}
-            </Link>
-          ))}
+          {TABS.map((t) => {
+            // The connection is mended in Settings, so its tab carries the warning.
+            const alert = failed && t.path === '/settings';
+            const current = tab === t.path;
+            const look = alert ? `text-danger ${current ? 'border-danger' : 'border-transparent'}` : current ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink';
+            return (
+              <Link key={t.label} to={`${base}${t.path}`} aria-current={current ? 'page' : undefined} className={`flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium ${look}`}>
+                {t.label}
+                {alert && <Badge tone="danger">YouTube failed</Badge>}
+              </Link>
+            );
+          })}
         </nav>
       </div>
       <Outlet context={{ niche, setNiche, youtube, others, reload } satisfies ChannelContext} />

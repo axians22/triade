@@ -30,7 +30,21 @@ describe('YouTube account of a channel', () => {
     expect(channelState({ active: false, tokenState: 'connected' }).label).toBe('Disconnected');
     expect(channelState({ active: true, tokenState: 'connected' }).label).toBe('Connected');
     expect(channelState({ active: true, tokenState: 'expiring' }).label).toBe('Reconnect');
+    for (const tokenState of ['expired', 'error'] as const) expect(channelState({ active: true, tokenState })).toEqual({ tone: 'danger', label: 'Connection failed' });
   });
+
+  it.each(['expired', 'error'])('warns in red on the Settings tab when the connection is %s, from any tab', async (tokenState) => {
+    mockApi(routes({ 'GET /channels': { body: [channel({ tokenState })] }, 'GET /automation': { body: { mode: 'direct', channels: [], ideas: [] } }, 'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } } }));
+    renderApp(`/channels/${NICHE_ID}`);
+    const tabs = within(await screen.findByRole('navigation', { name: 'Channel' }));
+    expect(tabs.getByRole('link', { name: /Settings.*YouTube failed/ })).toHaveClass('text-danger');
+  });
+
+  it.each([{ tokenState: 'expiring' }, { active: false, tokenState: 'expired' }])('leaves the tabs alone for %o', async (over) => {
+    mockApi(routes({ 'GET /channels': { body: [channel(over)] } }));
+    renderApp(SETTINGS_TAB);
+    const tabs = within(await screen.findByRole('navigation', { name: 'Channel' }));
+    expect(tabs.getByRole('link', { name: 'Settings' })).not.toHaveClass('text-danger');  });
 
   it('shows state and expiry and warns before it; a moderator only looks', async () => {
     mockApi(routes({ 'GET /channels': { body: [channel({ tokenState: 'expiring', expiresAt: new Date(Date.now() + 1.5 * 86_400_000).toISOString() })] } }, MODERATOR));
