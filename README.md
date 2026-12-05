@@ -135,7 +135,8 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    ([ADR 0027](docs/claude-stack/adr/0027-pagina-e-videos-antes-de-conectar.md)). The page can go online and videos are
    made (asked by hand; automatic ones start after connecting) and stay as **Waiting for YouTube**; connecting posts them,
    private, up to the daily cap.
-6. **The channel** (Themes, then its name), **Videos** tab: **Generate new video** makes one right away from the next
+6. **The channel** (Themes, then its name), **Videos** tab (a rendered video plays on its own page, with **Download the MP4**,
+   before and after YouTube): **Generate new video** makes one right away from the next
    outlier video of its references, with nothing to type (or "Write a topic by hand"). The list refreshes by itself until
    the video is uploaded as private, with a link to YouTube. A failed video shows the reason; staff can Retry or
    Cancel it, and an admin can Delete it (only here: the copy on YouTube stays).

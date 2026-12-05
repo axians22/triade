@@ -1,7 +1,10 @@
+import type { FileHandle } from 'node:fs/promises';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import type { NicheNorth, Prisma, Video, VideoIdea, VideoJob, YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AppConfig } from '../config/app-config.service.js';
+import { InvalidVideoFileError, openStoredVideo } from '../factory/video-file.js';
 import { JobQueue } from '../queue/job-queue.service.js';
 import { youtubeWatchUrl } from '../blog/blog.domain.js';
 import { parseSource } from '../automation/ideas.domain.js';
@@ -35,6 +38,8 @@ export interface VideoView {
   script: string | null;
   searchTerms: string[];
   tags: string[];
+  /** True once RENDER stored the MP4 (GET /videos/:id/file). */
+  hasFile: boolean;
   youtubeVideoId: string | null;
   /** public, unlisted, private or removed, as last read from YouTube; null until the first check. */
   youtubePrivacy: string | null;
@@ -72,6 +77,7 @@ export class VideosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: JobQueue,
+    private readonly config: AppConfig,
   ) {}
 
   /** Queues a video with the north version current now and its SCRIPT job. */
@@ -109,6 +115,20 @@ export class VideosService {
     const row = await this.prisma.video.findUnique({ where: { id }, include: { ...VIDEO_RELATIONS, jobs: { orderBy: { createdAt: 'asc' } } } });
     if (!row) throw videoNotFound();
     return toVideoView(row, row.jobs);
+  }
+
+  /** The rendered MP4, opened with the same checks as UPLOAD's; the caller closes the handle. */
+  async openFile(id: string): Promise<{ handle: FileHandle; bytes: number }> {
+    const video = await this.prisma.video.findUnique({ where: { id }, select: { videoPath: true } });
+    if (!video) throw videoNotFound();
+    const dir = this.config.factory?.videosDir;
+    if (!video.videoPath || !dir) throw fileNotFound();
+    try {
+      return await openStoredVideo(dir, video.videoPath);
+    } catch (err) {
+      if (err instanceof InvalidVideoFileError) throw fileNotFound();
+      throw err;
+    }
   }
 
   /**
@@ -167,6 +187,10 @@ function videoNotFound(): AppException {
   return AppException.notFound('Video not found');
 }
 
+function fileNotFound(): AppException {
+  return AppException.notFound('The video file is not available');
+}
+
 function invalidState(message: string): AppException {
   return new AppException(ErrorCode.INVALID_STATE, message, HttpStatus.CONFLICT);
 }
@@ -196,6 +220,7 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
     script: r.script,
     searchTerms: r.searchTerms,
     tags: r.tags,
+    hasFile: r.videoPath !== null,
     youtubeVideoId: r.youtubeVideoId,
     youtubePrivacy: r.youtubePrivacy,
     uploadedAt: r.uploadedAt?.toISOString() ?? null,

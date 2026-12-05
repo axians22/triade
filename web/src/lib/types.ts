@@ -457,6 +457,8 @@ export interface Video {
   script: string | null;
   searchTerms: string[];
   tags: string[];
+  /** True once the MP4 is rendered: GET /api/videos/:id/file. */
+  hasFile: boolean;
   youtubeVideoId: string | null;
   /** public, unlisted, private or removed, as last read from YouTube; null until the first check. */
   youtubePrivacy: string | null;

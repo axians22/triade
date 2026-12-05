@@ -16,7 +16,31 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/** One video: what was asked, what the AI wrote, where it is, and Retry / Cancel. */
+/** The rendered MP4, played from Tríade itself: it can be watched before (or without) YouTube. */
+function Player({ id, title }: { id: string; title: string }) {
+  const [missing, setMissing] = useState(false);
+  const src = `/api/videos/${encodeURIComponent(id)}/file`;
+  return (
+    <div className="mt-6">
+      <h2 className="text-lg font-semibold">Video</h2>
+      {missing ? (
+        <p className="mt-2 text-sm text-muted">The video file is not available any more.</p>
+      ) : (
+        <>
+          {/* The subtitles are burned into the picture by the factory: there is no separate caption track. */}
+          {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
+          <video src={src} controls playsInline preload="metadata" aria-label={title} onError={() => setMissing(true)} className="mt-3 max-h-[50vh] max-w-full rounded-md border border-line bg-sunken" />
+          <p className="mt-2 text-sm">
+            <a href={src} download className="text-brand underline">
+              Download the MP4
+            </a>
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** What YouTube says about the video now (read every 30 minutes); a public one shows on the channel's public page. */
 const PRIVACY_TITLE: Record<string, string> = {
   public: 'Public on YouTube',
@@ -25,6 +49,7 @@ const PRIVACY_TITLE: Record<string, string> = {
   removed: 'Removed from YouTube',
 };
 
+/** One video: what was asked, what the AI wrote, the video itself, where it is, and Retry / Cancel. */
 export function VideoDetailPage() {
   const { id = '' } = useParams();
   const user = useUser();
@@ -154,6 +179,7 @@ export function VideoDetailPage() {
             </Notice>
           </div>
         )}
+        {video.hasFile && <Player id={video.id} title={video.title ?? video.theme} />}
         <dl className="mt-6 grid gap-4">
           <Field label="Topic">{video.theme}</Field>
           {video.source && (

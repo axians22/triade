@@ -203,6 +203,10 @@ export function createHandler({ apiUrl, distDir, publicUrl = '' }) {
         up.pipe(res);
       },
     );
+    // A visitor who goes away (a video player does on every seek) ends the request to the API too.
+    res.on('close', () => {
+      if (!res.writableFinished) upstream.destroy();
+    });
     upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')));
     upstream.on('error', () => {
       if (res.headersSent) return res.destroy();

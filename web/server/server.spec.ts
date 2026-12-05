@@ -90,6 +90,27 @@ describe('web server', () => {
     expect(seen.at(-1)?.xff).toContain('127.0.0.1');
   });
 
+  it('ends the request to the API when the visitor goes away mid-answer', async () => {
+    let closed: () => void;
+    const gone = new Promise<void>((resolve) => (closed = resolve));
+    const endless = http.createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'video/mp4' });
+      res.write('x');
+      res.on('close', () => closed());
+    });
+    const front = http.createServer(createHandler({ apiUrl: `http://127.0.0.1:${await listen(endless)}`, distDir: tmpdir() }));
+    const port = await listen(front);
+    const abort = new AbortController();
+    const res = await fetch(`http://127.0.0.1:${port}/api/videos/1/file`, { signal: abort.signal });
+    await res.body!.getReader().read();
+    abort.abort();
+    // Resolves only when the API saw its request end.
+    await expect(gone).resolves.toBeUndefined();
+    endless.closeAllConnections();
+    endless.close();
+    front.close();
+  });
+
   it('answers 502 in the API error format when the API is down', async () => {
     const down = http.createServer(createHandler({ apiUrl: 'http://127.0.0.1:1', distDir: tmpdir() }));
     const port = await listen(down);

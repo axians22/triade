@@ -1,8 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { pipeline } from 'node:stream/promises';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { byteRange } from './byte-range.js';
 import { VideosService } from './videos.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
@@ -38,6 +41,36 @@ export class VideosController {
   @Get(':id')
   get(@Param('id', idParam) id: string) {
     return this.videos.get(id);
+  }
+
+  /** The rendered MP4, for staff to watch in the panel; byte ranges let the player seek. */
+  @Get(':id/file')
+  async file(@Param('id', idParam) id: string, @Req() req: Request, @Res() res: Response): Promise<void> {
+    const { handle, bytes } = await this.videos.openFile(id);
+    const range = byteRange(req.headers.range, bytes);
+    res.set({ 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    if (range === 'unsatisfiable') {
+      await handle.close();
+      res.status(416).set('Content-Range', `bytes */${bytes}`).end();
+      return;
+    }
+    const { start, end } = range ?? { start: 0, end: bytes - 1 };
+    if (range) res.status(206).set('Content-Range', `bytes ${start}-${end}/${bytes}`);
+    res.set({ 'Content-Type': 'video/mp4', 'Content-Disposition': `inline; filename="video-${id}.mp4"`, 'Content-Length': String(end - start + 1) });
+    if (req.method === 'HEAD') {
+      await handle.close();
+      res.end();
+      return;
+    }
+    // The stream owns the handle: destroying it closes the file.
+    const file = handle.createReadStream({ start, end });
+    try {
+      await pipeline(file, res);
+    } catch {
+      // The player gives up on requests on every seek. If it left before the pipeline began, pipeline refuses without touching the file.
+      file.destroy();
+      res.destroy();
+    }
   }
 
   @Post(':id/retry')

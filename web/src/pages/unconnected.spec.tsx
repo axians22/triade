@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { browser } from '../lib/browser.ts';
 import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../test/api-mock.ts';
@@ -181,6 +181,23 @@ describe('Videos waiting for YouTube', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel video' }));
     expect(await screen.findByText('Cancelled')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(true);
+  });
+
+  it('plays and offers the rendered MP4, and says when the file is gone', async () => {
+    mockApi(routes(MODERATOR, { 'GET /videos/:id': { body: video({ state: 'RENDERED', waitingForYoutube: true, hasFile: true, title: 'Respire' }) } }));
+    renderApp(`/videos/${VIDEO_ID}`);
+    const player = await screen.findByLabelText('Respire', { selector: 'video' });
+    expect(player).toHaveAttribute('src', `/api/videos/${VIDEO_ID}/file`);
+    expect(screen.getByRole('link', { name: 'Download the MP4' })).toHaveAttribute('href', `/api/videos/${VIDEO_ID}/file`);
+    fireEvent.error(player);
+    expect(screen.getByText('The video file is not available any more.')).toBeInTheDocument();
+  });
+
+  it('shows no player before there is a file', async () => {
+    mockApi(routes(MODERATOR, { 'GET /videos/:id': { body: video({ state: 'RENDERING' }) } }));
+    renderApp(`/videos/${VIDEO_ID}`);
+    await screen.findByRole('heading', { name: 'Script' });
+    expect(screen.queryByRole('link', { name: 'Download the MP4' })).not.toBeInTheDocument();
   });
 
   it('lets a topic be asked of an unconnected channel', async () => {

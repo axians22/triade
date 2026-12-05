@@ -1,10 +1,13 @@
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { validNorth } from '../fixtures/north.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
 import { resetDatabase } from '../db/reset.js';
+import { TEST_VIDEOS_DIR } from '../env.js';
 import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
 
 describe('videos API (real database)', () => {
@@ -39,6 +42,37 @@ describe('videos API (real database)', () => {
     expect(res.body).toMatchObject({ state: 'QUEUED', theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', northVersion: 1, language: 'en', channelId: seeded.channelId });
     expect(res.body.jobs).toEqual([expect.objectContaining({ step: 'SCRIPT', status: 'PENDING', attempts: 0 })]);
     expect(res.body).not.toHaveProperty('videoPath');
+  });
+
+  it('staff watch the rendered MP4, whole or in ranges', async () => {
+    const { body: video } = await create();
+    const file = `/api/videos/${video.id}/file`;
+    const get = (range?: string, cookie = mod) => {
+      const req = api().get(file).set('Cookie', cookie);
+      return range ? req.set('Range', range) : req;
+    };
+    expect(video.hasFile).toBe(false);
+    await get().expect(404);
+
+    await mkdir(join(TEST_VIDEOS_DIR, 'task-1'), { recursive: true });
+    onTestFinished(() => rm(TEST_VIDEOS_DIR, { recursive: true, force: true }));
+    await writeFile(join(TEST_VIDEOS_DIR, 'task-1', 'final-1.mp4'), '0123456789');
+    await prisma.video.update({ where: { id: video.id }, data: { videoPath: 'task-1/final-1.mp4' } });
+    expect((await api().get(`/api/videos/${video.id}`).set('Cookie', mod)).body.hasFile).toBe(true);
+
+    const whole = await get().buffer(true).expect(200);
+    expect(whole.headers).toMatchObject({ 'content-type': 'video/mp4', 'content-length': '10', 'accept-ranges': 'bytes', 'cache-control': 'private, no-store' });
+    expect(Buffer.from(whole.body).toString()).toBe('0123456789');
+    const part = await get('bytes=2-4').buffer(true).expect(206);
+    expect(part.headers['content-range']).toBe('bytes 2-4/10');
+    expect(Buffer.from(part.body).toString()).toBe('234');
+    expect((await get('bytes=20-').expect(416)).headers['content-range']).toBe('bytes */10');
+
+    await get(undefined, user).expect(403);
+    await api().get(file).expect(401);
+    // A stored path that leaves the videos folder is never opened.
+    await prisma.video.update({ where: { id: video.id }, data: { videoPath: '../outside.mp4' } });
+    await get().expect(404);
   });
 
   it('a north edited later does not change the queued video', async () => {

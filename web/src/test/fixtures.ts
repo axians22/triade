@@ -121,6 +121,7 @@ export function video(over: Record<string, unknown> = {}) {
     script: null,
     searchTerms: [],
     tags: [],
+    hasFile: false,
     youtubeVideoId: null,
     youtubePrivacy: null,
     uploadedAt: null,
