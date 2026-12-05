@@ -236,6 +236,13 @@ export interface ChannelNameIdeas {
 }
 
 /** The reference (outlier) videos the automatic videos of a niche are modelled on. */
+export interface ReferenceVideoPage {
+  items: { videoId: string; title: string; url: string; thumbnail: string | null; views: number; ratio: number; durationSeconds: number; channelTitle: string }[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface NicheReferences {
   /** The searches they come from: a term and a Discovery language, sorted. */
   sources: { seed: string; language: string }[];

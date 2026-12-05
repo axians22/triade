@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Button, Card, Notice, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { DISCOVERY_LANGUAGES, type DiscoveryRun, type DiscoveryRuns, type Niche, type NicheReferences } from '../../lib/types.ts';
+import { ReferenceDialog } from './ReferenceDialog.tsx';
 import { active, LANGUAGE_NAMES, POLL_MS, RUN_ERRORS, RUN_NOTES } from '../discovery/DiscoveryPage.tsx';
 
 const NO_REFERENCES: NicheReferences = { sources: [], videos: 0 };
@@ -59,6 +60,7 @@ export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Nich
   const [starting, setStarting] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [watching, setWatching] = useState(false);
   const nicheId = niche.id;
   const busy = starting || pending !== null;
 
@@ -141,7 +143,11 @@ export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Nich
         Videos of other channels that got far more views than their channel usually gets. Each automatic video of this channel is a new, original topic modelled on one of them; without reference videos it
         gets no automatic videos.
       </p>
-      <p className="mt-3 font-medium">{references.videos === 0 ? 'No reference videos yet.' : `This channel has ${videosText(references.videos)}.`}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <p className="min-w-0 flex-1 font-medium">{references.videos === 0 ? 'No reference videos yet.' : `This channel has ${videosText(references.videos)}.`}</p>
+        {references.videos > 0 && <Button onClick={() => setWatching(true)}>Watch videos</Button>}
+      </div>
+      {watching && <ReferenceDialog nicheId={nicheId} onClose={() => setWatching(false)} />}
       {references.sources.length > 0 && (
         <ul className="mt-2" aria-label="Searches the reference videos come from">
           {references.sources.map((s) => (

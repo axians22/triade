@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
-import { outliersLeft } from '../automation/ideas.domain.js';
+import { type IdeaSource, outliersLeft } from '../automation/ideas.domain.js';
+import { youtubeWatchUrl } from '../blog/blog.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -38,6 +39,24 @@ export interface NicheView {
   /** AI ideas for a channel name, one entry per language, newest first. */
   channelNameIdeas: ChannelNameIdeas[];
   references: NicheReferences;
+}
+
+export interface ReferenceVideo {
+  videoId: string;
+  title: string;
+  url: string;
+  thumbnail: string | null;
+  views: number;
+  ratio: number;
+  durationSeconds: number;
+  channelTitle: string;
+}
+
+export interface ReferenceVideoPage {
+  items: ReferenceVideo[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface NicheSummary {
@@ -92,17 +111,41 @@ export class NichesService {
     return toNicheView(row, row.norths[0] ?? null, await this.references(id));
   }
 
-  /**
-   * The niche's reference videos, counted the way the automation finds them (IdeasService.outliers): the samples of
-   * every candidate with the seed and language of a candidate attached to the niche, without duplicates. Small lists:
-   * a niche has a handful of sources, and each candidate keeps at most 10 samples.
-   */
+  /** One page of the niche's reference videos, best ratio first, to watch in the panel. */
+  async referenceVideos(id: string, page: number, pageSize: number): Promise<ReferenceVideoPage> {
+    if ((await this.prisma.niche.count({ where: { id } })) === 0) throw nicheNotFound();
+    const { videos, samples } = await this.referencePool(id);
+    const thumbnails = thumbnailsById(samples);
+    const items = videos.slice((page - 1) * pageSize, page * pageSize).map((v) => ({
+      videoId: v.videoId,
+      title: v.title,
+      url: youtubeWatchUrl(v.videoId),
+      thumbnail: thumbnails.get(v.videoId) ?? null,
+      views: v.views,
+      ratio: v.ratio,
+      durationSeconds: v.durationSeconds,
+      channelTitle: v.channelTitle,
+    }));
+    return { items, total: videos.length, page, pageSize };
+  }
+
   private async references(nicheId: string): Promise<NicheReferences> {
+    const { sources, videos } = await this.referencePool(nicheId);
+    return { sources, videos: videos.length };
+  }
+
+  /**
+   * The niche's reference videos, found the way the automation finds them (IdeasService.outliers): the samples of
+   * every candidate with the seed and language of a candidate attached to the niche, without duplicates. Small lists:
+   * a niche has a handful of sources, and each candidate keeps at most 10 samples, so they are paged in memory.
+   */
+  private async referencePool(nicheId: string): Promise<{ sources: ReferenceSource[]; videos: IdeaSource[]; samples: unknown[] }> {
     const attached = await this.prisma.nicheCandidate.findMany({ where: { createdNicheId: nicheId }, distinct: ['seed', 'language'], select: { seed: true, language: true } });
     const sources = referenceSources(attached);
-    if (sources.length === 0) return NO_REFERENCES;
+    if (sources.length === 0) return { sources, videos: [], samples: [] };
     const rows = await this.prisma.nicheCandidate.findMany({ where: { OR: sources.map((s) => ({ seed: s.seed, language: s.language })) }, select: { samples: true } });
-    return { sources, videos: outliersLeft(rows.map((r) => r.samples), new Set()).length };
+    const samples = rows.map((r) => r.samples);
+    return { sources, videos: outliersLeft(samples, new Set()), samples };
   }
 
   async versions(id: string): Promise<NorthView[]> {
@@ -288,6 +331,16 @@ export function toNorthView(r: NicheNorth): NorthView {
     createdById: r.createdById,
     createdAt: r.createdAt.toISOString(),
   };
+}
+
+/** The thumbnail of each stored sample that has an https one. */
+function thumbnailsById(samples: readonly unknown[]): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const raw of samples.flatMap((list) => (Array.isArray(list) ? list : []))) {
+    const { videoId, thumbnail } = (raw ?? {}) as { videoId?: unknown; thumbnail?: unknown };
+    if (typeof videoId === 'string' && typeof thumbnail === 'string' && thumbnail.startsWith('https://')) found.set(videoId, thumbnail);
+  }
+  return found;
 }
 
 function toNicheView(n: Niche & { theme: { id: string; name: string } | null }, north: NicheNorth | null, references: NicheReferences): NicheView {

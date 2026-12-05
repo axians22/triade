@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, Notice, PageHeader, SelectField, Spinner, formatDateTime } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage } from '../../lib/api.ts';
+import { OutlierList } from './OutlierList.tsx';
 import { type CandidateStatus, DISCOVERY_LANGUAGES, type DiscoveryRun, type DiscoveryRuns, type NicheCandidate } from '../../lib/types.ts';
 
 /** How often the page reads the run while it is going. */
@@ -32,8 +33,6 @@ const STATUS_FILTERS: { id: CandidateStatus | ''; label: string }[] = [
 
 /** Whether a run is still going. */
 export const active = (run: DiscoveryRun | null | undefined) => run?.status === 'QUEUED' || run?.status === 'RUNNING';
-const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-const duration = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 
 function RunStatus({ run }: { run: DiscoveryRun | null }) {
   if (!run) return <p className="text-sm text-muted">No run yet.</p>;
@@ -155,28 +154,7 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
 
         <details className="text-sm" open>
           <summary className="cursor-pointer font-medium">Outlier videos ({c.samples.length})</summary>
-          <ul className="mt-3 flex flex-col gap-3">
-            {c.samples.map((v) => (
-              <li key={v.videoId} className="flex gap-3">
-                {v.thumbnail ? (
-                  <img src={v.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-[4.5rem] w-32 shrink-0 rounded object-cover" />
-                ) : (
-                  <div className="h-[4.5rem] w-32 shrink-0 rounded bg-sunken" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <a href={v.url} target="_blank" rel="noopener noreferrer" className="line-clamp-2 font-medium break-words text-info hover:underline">
-                    {v.title}
-                  </a>
-                  <p className="text-xs text-muted">
-                    {compact(v.views)} views · <span className="font-semibold text-ink">×{v.ratio.toFixed(1)}</span> · {duration(v.durationSeconds)}
-                  </p>
-                  <a href={v.channelUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-muted hover:underline">
-                    {v.channelTitle}
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <OutlierList className="mt-3" videos={c.samples} />
         </details>
 
         {error && <Notice tone="danger">{error}</Notice>}

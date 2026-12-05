@@ -132,6 +132,23 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect(aiCalls).toBe(0);
   });
 
+  it('lists the reference videos to watch, best ratio first, a page at a time', async () => {
+    const nicheId = await handMade();
+    const list = async (query = '', cookie = mod) => get(`/niches/${nicheId}/reference-videos${query}`, cookie);
+    expect((await list()).body).toEqual({ items: [], total: 0, page: 1, pageSize: 10 });
+    await search(nicheId, 'history', 'pt');
+
+    const all = (await list()).body;
+    expect(all.total).toBe(2);
+    expect(all.items.map((v: { videoId: string }) => v.videoId)).toEqual(['p1', 'p2']);
+    expect(all.items[0]).toMatchObject({ title: 'A queda do império de Roma', url: 'https://www.youtube.com/watch?v=p1', views: 30_000, ratio: 15 });
+    expect(all.items[0].thumbnail).toMatch(/^https:\/\//);
+    expect((await list('?page=2&pageSize=1')).body).toMatchObject({ items: [{ videoId: 'p2' }], total: 2, page: 2, pageSize: 1 });
+    expect((await list('?pageSize=51')).status).toBe(400);
+    expect((await get(`/niches/${UNKNOWN}/reference-videos`)).status).toBe(404);
+    expect((await api().get(`/api/niches/${nicheId}/reference-videos`)).status).toBe(401);
+  });
+
   it('gives the channels of the niche outliers, so the automation no longer answers no_outliers', async () => {
     // seedChannel makes its niche straight in the database: a niche no Discovery candidate points to.
     const seeded = await seedChannel(app, { language: 'pt-BR' });

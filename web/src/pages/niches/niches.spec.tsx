@@ -260,9 +260,35 @@ const poll = () =>
     await vi.advanceTimersByTimeAsync(POLL_MS);
   });
 
+const outlier = (n: number) => ({ videoId: `v${n}`, title: `Outlier ${n}`, url: `https://www.youtube.com/watch?v=v${n}`, thumbnail: null, views: 150_000, ratio: 20, durationSeconds: 921, channelTitle: 'Some channel' });
+
 describe('Reference videos of a channel', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('opens a pop-up with the videos, a page at a time, to watch on YouTube', async () => {
+    const calls = mockApi({
+      ...shared,
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': () => ({ body: nicheBody({ sources: [{ seed: 'history', language: 'en' }], videos: 11 }) }),
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'GET /niches/:id/reference-videos': ({ query }) => {
+        const page = Number(query.get('page'));
+        return { body: { items: [outlier(page)], total: 11, page, pageSize: 10 } };
+      },
+    });
+    renderApp(SETTINGS_TAB);
+    await userEvent.click((await findReferences()).getByRole('button', { name: 'Watch videos' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Watch reference videos' }));
+    expect(await dialog.findByRole('link', { name: 'Outlier 1' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=v1');
+    expect(dialog.getByText(/150K views/)).toHaveTextContent('×20.0 · 15:21');
+    expect(dialog.getByText('Page 1 of 2')).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Next' }));
+    expect(await dialog.findByRole('link', { name: 'Outlier 2' })).toBeInTheDocument();
+    expect(calls.filter((c) => c.path.includes('reference-videos'))).toHaveLength(2);
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows the count and the sources; an admin searches a term and sees the new count when the run ends', async () => {

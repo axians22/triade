@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
@@ -14,6 +14,10 @@ const createBody = z.strictObject({ name: nicheNameSchema, slug: slugSchema.opti
 const patchBody = z
   .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional(), themeId: z.uuid().nullable().optional() })
   .refine((b) => b.name !== undefined || b.slug !== undefined || b.themeId !== undefined, 'give a name, a slug or a themeId');
+const pageQuery = z.strictObject({
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
 const channelNamesBody = z.strictObject({ language: languageSchema });
 const draftBody = z.strictObject({ language: languageSchema, prompt: z.string().trim().min(1).max(PROMPT_MAX) });
 const channelNameChoiceBody = z.strictObject({ language: languageSchema, name: z.string().min(1).max(CHANNEL_NAME_MAX).nullable() });
@@ -32,6 +36,12 @@ export class NichesController {
   @Get(':id')
   get(@Param('id', idParam) id: string) {
     return this.niches.get(id);
+  }
+
+  /** The niche's reference (outlier) videos, best ratio first, a page at a time. */
+  @Get(':id/reference-videos')
+  referenceVideos(@Param('id', idParam) id: string, @Query(new ZodValidationPipe(pageQuery)) q: z.output<typeof pageQuery>) {
+    return this.niches.referenceVideos(id, q.page, q.pageSize);
   }
 
   /** Every north version, newest first. */
