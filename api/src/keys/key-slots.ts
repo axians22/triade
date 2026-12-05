@@ -12,8 +12,8 @@ export type DataProviderId = (typeof DATA_PROVIDERS)[number];
 export type HttpKeySlot = StockProviderId | DataProviderId;
 
 /**
- * Every third-party key the admin enters in Settings. None of them lives in the environment: only the Google
- * sign-in credentials, SESSION_SECRET and TOKEN_ENCRYPTION_KEY do.
+ * Every third-party key entered in Settings. None of them lives in the environment: only SESSION_SECRET and
+ * TOKEN_ENCRYPTION_KEY do.
  */
 export const KEY_SLOTS = [...AI_PROVIDERS, ...STOCK_PROVIDERS, ...DATA_PROVIDERS] as const;
 export type KeySlot = AiProviderId | StockProviderId | DataProviderId;

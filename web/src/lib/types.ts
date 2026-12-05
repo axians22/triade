@@ -1,39 +1,11 @@
 /** API shapes the panel reads (ADR 0005: the types live here, mirrored from api/src by hand). */
 
-export type UserRole = 'user' | 'moderator' | 'admin';
-
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string | null;
-  avatarUrl: string | null;
-  role: UserRole;
-  isAdmin: boolean;
-  isStaff: boolean;
-}
-
-/** GET /api/auth/config: whether Google Sign-In is configured, its public client id, and local mode (no sign-in). */
-export interface AuthConfig {
-  googleConfigured: boolean;
-  googleClientId: string | null;
-  localMode?: boolean;
-}
-
-/** GET /api/setup/status. While setup is open it also says what to register in Google Cloud. */
-export interface SetupStatus {
-  setupRequired: boolean;
-  googleConfigured?: boolean;
-  javascriptOrigins?: string[];
-  redirectUri?: string;
-}
-
-/** GET/PUT /api/admin/google-client (admins). The secret itself never comes back. */
+/** GET/PUT /api/admin/google-client. The secret itself never comes back. */
 export interface GoogleClientStatus {
   configured: boolean;
   clientId: string | null;
   secretMasked: string | null;
   unreadable?: boolean;
-  javascriptOrigins: string[];
   redirectUri: string;
 }
 
@@ -47,18 +19,13 @@ export type VideoFormat = (typeof VIDEO_FORMATS)[number];
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number];
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
-/** GET/PUT /api/settings/video (staff). */
-export interface VideoSettings {
+/** GET/PUT /api/admin/settings. */
+export interface Settings {
   videoFormat: VideoFormat;
   longMinMinutes: number;
   longMaxMinutes: number;
   voiceProvider: VoiceProvider;
   voiceName: string;
-}
-
-/** GET/PUT /api/admin/settings (admins). */
-export interface Settings extends VideoSettings {
-  loginSessionDays: number;
   aiProviderOrder: AiProvider[];
   geminiModel: string;
   groqModel: string;
@@ -159,23 +126,6 @@ export interface KeyStatus {
 
 export type KeyTestResult = { slot: KeySlot; ok: true; ms: number; model?: string } | { slot: KeySlot; ok: false; ms: number; code: string; model?: string };
 
-export interface AdminUser {
-  id: string;
-  email: string;
-  name: string | null;
-  avatarUrl: string | null;
-  role: UserRole;
-  createdAt: string;
-  lastLoginAt: string | null;
-}
-
-export interface AdminUserPage {
-  users: AdminUser[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
 export interface NorthVariations {
   voices: string[];
   music: string[];
@@ -204,7 +154,6 @@ export interface North extends NorthInput {
   id: string;
   nicheId: string;
   version: number;
-  createdById: string | null;
   createdAt: string;
 }
 
@@ -340,7 +289,6 @@ export interface Video {
   uploadedAt: string | null;
   /** The outlier video the theme was modelled on, when it was made from one. */
   source: VideoSource | null;
-  createdById: string | null;
   createdAt: string;
   updatedAt: string;
   jobs?: VideoJob[];

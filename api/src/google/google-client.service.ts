@@ -11,7 +11,7 @@ export const OAUTH_CALLBACK_PATH = '/api/channels/oauth/callback';
 const ROW_ID = 1;
 const AAD = 'google-client:secret';
 
-/** The body that saves the Google OAuth client (admin page and setup screen). */
+/** The body that saves the Google OAuth client (Settings). */
 export const googleClientInput = {
   clientId: z
     .string()
@@ -38,13 +38,12 @@ export interface GoogleClientStatus {
   /** A stored secret exists but cannot be decrypted (TOKEN_ENCRYPTION_KEY changed): enter it again. */
   unreadable?: boolean;
   /** What to register in Google Cloud on the OAuth client. */
-  javascriptOrigins: readonly string[];
   redirectUri: string;
 }
 
 /**
  * The Google OAuth client (ADR 0014), stored in the database: the id in plain text, the secret AES-256-GCM
- * encrypted. Read on every sign-in and channel connection, so it is cached in memory and the cache is dropped on
+ * encrypted. Read on every channel connection, so it is cached in memory and the cache is dropped on
  * every write. The secret is never logged nor returned.
  */
 @Injectable()
@@ -70,13 +69,8 @@ export class GoogleClientService {
     return value;
   }
 
-  /** The client id alone (Sign-In audience, the panel's button), or null. */
-  async clientId(): Promise<string | null> {
-    return (await this.get())?.clientId ?? null;
-  }
-
   async status(): Promise<GoogleClientStatus> {
-    const registration = { javascriptOrigins: this.config.appOrigins, redirectUri: this.redirectUri };
+    const registration = { redirectUri: this.redirectUri };
     const row = await this.prisma.googleClient.findUnique({ where: { id: ROW_ID }, select: { clientId: true, secretLast4: true } });
     if (!row) return { configured: false, clientId: null, secretMasked: null, ...registration };
     const readable = (await this.get()) !== null;

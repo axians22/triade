@@ -1,6 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
-import { AuthGate } from './auth/AuthGate.tsx';
-import { AuthProvider } from './auth/AuthContext.tsx';
 import { Layout } from './components/Layout.tsx';
 import { ChannelScreen } from './pages/channels/ChannelScreen.tsx';
 import { ChannelSettingsTab } from './pages/channels/ChannelSettingsTab.tsx';
@@ -21,41 +19,32 @@ function Moved({ to }: { to: (id: string) => string }) {
   return <Navigate replace to={`${to(id)}${search}${hash}`} />;
 }
 
-function PanelRoutes() {
-  return (
-    <AuthProvider>
-      <AuthGate>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Moved to={() => '/channels'} />} />
-            <Route path="channels" element={<ChannelsPage />} />
-            <Route path="channels/new" element={<NewChannelPage />} />
-            {/* Old addresses: a channel was a niche, listed under themes. */}
-            <Route path="themes" element={<Moved to={() => '/channels'} />} />
-            <Route path="themes/new" element={<Moved to={() => '/channels/new'} />} />
-            <Route path="themes/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
-            <Route path="niches" element={<Moved to={() => '/channels'} />} />
-            <Route path="niches/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
-            <Route path="channels/:id" element={<ChannelScreen />}>
-              <Route index element={<ChannelVideosTab />} />
-              <Route path="settings" element={<ChannelSettingsTab />} />
-            </Route>
-            <Route path="discovery" element={<DiscoveryPage />} />
-            <Route path="videos" element={<VideosPage />} />
-            <Route path="videos/new" element={<NewVideoPage />} />
-            <Route path="videos/:id" element={<VideoDetailPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="users" element={<Navigate to="/settings?tab=users" replace />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </AuthGate>
-    </AuthProvider>
-  );
-}
-
 export function AppRoutes() {
-  return <PanelRoutes />;
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Moved to={() => '/channels'} />} />
+        <Route path="channels" element={<ChannelsPage />} />
+        <Route path="channels/new" element={<NewChannelPage />} />
+        {/* Old addresses: a channel was a niche, listed under themes. */}
+        <Route path="themes" element={<Moved to={() => '/channels'} />} />
+        <Route path="themes/new" element={<Moved to={() => '/channels/new'} />} />
+        <Route path="themes/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
+        <Route path="niches" element={<Moved to={() => '/channels'} />} />
+        <Route path="niches/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
+        <Route path="channels/:id" element={<ChannelScreen />}>
+          <Route index element={<ChannelVideosTab />} />
+          <Route path="settings" element={<ChannelSettingsTab />} />
+        </Route>
+        <Route path="discovery" element={<DiscoveryPage />} />
+        <Route path="videos" element={<VideosPage />} />
+        <Route path="videos/new" element={<NewVideoPage />} />
+        <Route path="videos/:id" element={<VideoDetailPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
 }
 
 export function App() {

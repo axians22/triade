@@ -1,4 +1,4 @@
-import { api, ApiError, errorMessage, fieldErrors, UNAUTHENTICATED_EVENT } from './api.ts';
+import { api, ApiError, errorMessage, fieldErrors } from './api.ts';
 import { mockApi } from '../test/api-mock.ts';
 
 describe('api', () => {
@@ -17,13 +17,8 @@ describe('api', () => {
     expect(errorMessage(err)).toMatch(/not valid/);
   });
 
-  it('fires the unauthenticated event on 401', async () => {
-    mockApi({ 'GET /me': { status: 401, body: { error: 'unauthenticated' } } });
-    const seen = vi.fn<() => void>();
-    window.addEventListener(UNAUTHENTICATED_EVENT, seen);
-    await api('GET', '/me').catch(() => undefined);
-    window.removeEventListener(UNAUTHENTICATED_EVENT, seen);
-    expect(seen).toHaveBeenCalledTimes(1);
+  it('shows which address to open the panel at, as the server names it', () => {
+    expect(errorMessage(new ApiError(409, 'wrong_address', 'Open the panel at http://127.0.0.1:8180 to connect YouTube'))).toBe('Open the panel at http://127.0.0.1:8180 to connect YouTube.');
   });
 
   it('maps a network failure and a non-JSON error page to client codes', async () => {

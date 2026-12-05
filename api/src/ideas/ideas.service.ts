@@ -37,12 +37,12 @@ export class IdeasService {
     return { blocked, outliersLeft: left.length };
   }
 
-  async make(actorId: string, channelId: string, now = new Date()): Promise<MakeResult> {
+  async make(channelId: string, now = new Date()): Promise<MakeResult> {
     const channel = await this.channel(channelId);
     if (!channel.active) throw new AppException(ErrorCode.CHANNEL_INACTIVE, 'This channel is disconnected', HttpStatus.CONFLICT);
     const { blocked, left } = await this.check(channel, now);
     if (blocked) return { result: blocked };
-    return { result: await this.write(actorId, channel, left[0]!) };
+    return { result: await this.write(channel, left[0]!) };
   }
 
   private async channel(id: string): Promise<YoutubeChannel> {
@@ -83,7 +83,7 @@ export class IdeasService {
     return outliersLeft(rows.map((r) => r.samples), new Set());
   }
 
-  private async write(actorId: string, channel: YoutubeChannel, outlier: IdeaSource): Promise<'video' | 'failed'> {
+  private async write(channel: YoutubeChannel, outlier: IdeaSource): Promise<'video' | 'failed'> {
     try {
       const north = await this.prisma.nicheNorth.findFirstOrThrow({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
       const recent = await this.prisma.video.findMany({ where: { channelId: channel.id }, orderBy: { createdAt: 'desc' }, take: RECENT_THEMES, select: { theme: true } });
@@ -97,7 +97,7 @@ export class IdeasService {
       });
       const { theme, howItShouldBe } = res.output;
       await this.prisma.$transaction(async (tx) => {
-        const videoId = await this.videos.createIn(tx, actorId, { channelId: channel.id, theme, howItShouldBe });
+        const videoId = await this.videos.createIn(tx, { channelId: channel.id, theme, howItShouldBe });
         await tx.videoIdea.create({ data: { channelId: channel.id, sourceVideoId: outlier.videoId, source: outlier as unknown as Prisma.InputJsonValue, theme, howItShouldBe, videoId } });
       });
       this.logger.log(`Video queued for channel ${channel.id} from outlier ${outlier.videoId} via ${res.provider}`);

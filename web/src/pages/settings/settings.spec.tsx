@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi } from '../../test/api-mock.ts';
 import { SETTINGS } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 
@@ -20,7 +20,6 @@ const KEYS = [
 describe('Settings page', () => {
   it('lets an admin edit, validates fields before saving and saves every setting', async () => {
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /admin/settings': { body: SETTINGS },
       'PUT /admin/settings': (req) => ({ body: { ...SETTINGS, ...(req.body as object) } }),
       'GET /admin/keys': { body: KEYS },
@@ -49,7 +48,6 @@ describe('Settings page', () => {
 
   it('shows the field errors the API sends back', async () => {
     mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /admin/settings': { body: SETTINGS },
       'PUT /admin/settings': { status: 400, body: { error: 'validation_failed', details: [{ path: 'longMinMinutes', message: 'must not be more than longMaxMinutes' }] } },
       'GET /admin/keys': { body: KEYS },
@@ -61,10 +59,10 @@ describe('Settings page', () => {
   });
 
   it('splits the settings into tabs and opens the tab of an invalid field', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
+    mockApi({ 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
     renderApp('/settings?tab=discovery');
     expect(await screen.findByRole('tab', { name: 'Discovery' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'AI', 'Discovery', 'API keys', 'Google', 'Users']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Video', 'AI', 'Discovery', 'API keys', 'Google']);
     expect(screen.queryByRole('heading', { name: 'Video' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Video' }));
     const min = screen.getByLabelText('Long video: minimum minutes');
@@ -77,7 +75,7 @@ describe('Settings page', () => {
   });
 
   it('refuses a fallback-only provider first', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: { ...SETTINGS, aiProviderOrder: ['gemini', 'nvidia'] } }, 'GET /admin/keys': { body: KEYS } });
+    mockApi({ 'GET /admin/settings': { body: { ...SETTINGS, aiProviderOrder: ['gemini', 'nvidia'] } }, 'GET /admin/keys': { body: KEYS } });
     renderApp('/settings?tab=ai');
     await userEvent.click(await screen.findByRole('button', { name: 'Remove Google Gemini' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
@@ -85,7 +83,7 @@ describe('Settings page', () => {
   });
 
   it('asks for a typed voice id with Kokoro and goes back to a listed voice with Edge TTS', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
+    mockApi({ 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
     renderApp('/settings');
     await userEvent.selectOptions(await screen.findByLabelText('Voice provider'), 'kokoro');
     expect(screen.getByLabelText('Voice')).toHaveValue('af_heart');
@@ -94,33 +92,12 @@ describe('Settings page', () => {
     expect(screen.getByLabelText('Voice')).toHaveValue('en-US-AriaNeural');
     expect(screen.getByLabelText('Voice language')).toHaveValue('en-US');
   });
-
-  it('shows a moderator only format, durations and voice, and saves them to /settings/video', async () => {
-    const video = { videoFormat: 'long', longMinMinutes: 8, longMaxMinutes: 25, voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' };
-    const calls = mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /settings/video': { body: video }, 'PUT /settings/video': { body: { ...video, voiceName: 'en-GB-SoniaNeural' } } });
-    renderApp('/settings');
-    const voice = await screen.findByLabelText('Voice');
-    expect(screen.queryByText('API keys')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Uploads per day per channel')).not.toBeInTheDocument();
-    expect(screen.queryByText('Provider order')).not.toBeInTheDocument();
-    expect(voice).toHaveValue('en-US-AriaNeural');
-    expect(screen.getByLabelText('Voice language')).toHaveValue('en-US');
-    await userEvent.selectOptions(screen.getByLabelText('Voice language'), 'pt-BR');
-    expect(within(voice).getAllByRole('option').map((o) => o.textContent)).toEqual(['Antonio (male)', 'Francisca (female)', 'Thalita Multilingual (female)']);
-    expect(voice).toHaveValue('pt-BR-AntonioNeural');
-    await userEvent.selectOptions(screen.getByLabelText('Voice language'), 'en-GB');
-    await userEvent.selectOptions(voice, 'Sonia (female)');
-    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
-    expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/settings/video', body: { ...video, voiceName: 'en-GB-SoniaNeural' } });
-  });
 });
 
 describe('API keys', () => {
   it('shows keys masked, saves, tests and deletes a key', async () => {
     let keys = KEYS.map((k) => ({ ...k }));
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /admin/settings': { body: SETTINGS },
       'GET /admin/keys': () => ({ body: keys }),
       'PUT /admin/keys/:slot': (_req, p) => ({ body: { slot: p.slot, kind: 'stock', configured: true, masked: '••••9876' } }),
@@ -157,7 +134,7 @@ describe('API keys', () => {
   });
 
   it('disables Test key for a slot without a key and checks the Cloudflare form', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: ADMIN } }, 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
+    mockApi({ 'GET /admin/settings': { body: SETTINGS }, 'GET /admin/keys': { body: KEYS } });
     renderApp('/settings?tab=keys');
     const cf = (await screen.findByRole('heading', { name: 'Cloudflare Workers AI' })).closest('li')!;
     expect(within(cf).getByRole('button', { name: 'Test key' })).toBeDisabled();

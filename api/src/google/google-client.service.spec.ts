@@ -46,7 +46,6 @@ describe('GoogleClientService', () => {
       configured: true,
       clientId: input.clientId,
       secretMasked: '••••1234',
-      javascriptOrigins: ['http://127.0.0.1:8180'],
       redirectUri: 'http://127.0.0.1:8180/api/channels/oauth/callback',
     });
     expect(JSON.stringify(status)).not.toContain(SECRET);
@@ -59,23 +58,22 @@ describe('GoogleClientService', () => {
   it('is not configured before anything is saved', async () => {
     const svc = new GoogleClientService(fakePrisma().prisma as never, config() as never);
     expect(await svc.get()).toBeNull();
-    expect(await svc.clientId()).toBeNull();
     expect(await svc.status()).toMatchObject({ configured: false, clientId: null, secretMasked: null });
   });
 
   it('caches the client and drops the cache on every write', async () => {
     const { prisma, reads } = fakePrisma();
     const svc = new GoogleClientService(prisma as never, config() as never);
-    expect(await svc.clientId()).toBeNull();
-    expect(await svc.clientId()).toBeNull();
+    expect(await svc.get()).toBeNull();
+    expect(await svc.get()).toBeNull();
     expect(reads.count).toBe(1);
     await svc.set(input);
-    expect(await svc.clientId()).toBe(input.clientId);
+    expect((await svc.get())?.clientId).toBe(input.clientId);
     const after = reads.count;
-    await svc.clientId();
+    await svc.get();
     expect(reads.count).toBe(after);
     await svc.set({ ...input, clientId: 'other.apps.googleusercontent.com' });
-    expect(await svc.clientId()).toBe('other.apps.googleusercontent.com');
+    expect((await svc.get())?.clientId).toBe('other.apps.googleusercontent.com');
     await svc.remove();
     expect(await svc.get()).toBeNull();
   });

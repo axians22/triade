@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { browser } from '../../lib/browser.ts';
-import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi, type MockHandler } from '../../test/api-mock.ts';
 import { channel, channelScreen, NICHE_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { daysLeft } from './ChannelConnection.tsx';
@@ -10,8 +10,7 @@ import { channelState } from './channel-state.ts';
 const SETTINGS_TAB = `/channels/${NICHE_ID}/settings`;
 /** The YouTube card of the settings tab: other cards have a Language field of their own. */
 const youtubeCard = async () => within((await screen.findByRole('heading', { name: 'YouTube' })).closest('section')!);
-const routes = (over: Record<string, MockHandler> = {}, user: unknown = ADMIN): Record<string, MockHandler> => ({
-  'GET /auth/me': { body: { user } },
+const routes = (over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
   ...channelScreen(),
   'GET /channels': { body: [] },
   ...over,
@@ -46,14 +45,13 @@ describe('YouTube account of a channel', () => {
     const tabs = within(await screen.findByRole('navigation', { name: 'Channel' }));
     expect(tabs.getByRole('link', { name: 'Settings' })).not.toHaveClass('text-danger');  });
 
-  it('shows state and expiry and warns before it; a moderator only looks', async () => {
-    mockApi(routes({ 'GET /channels': { body: [channel({ tokenState: 'expiring', expiresAt: new Date(Date.now() + 1.5 * 86_400_000).toISOString() })] } }, MODERATOR));
+  it('shows state and expiry and warns before it', async () => {
+    mockApi(routes({ 'GET /channels': { body: [channel({ tokenState: 'expiring', expiresAt: new Date(Date.now() + 1.5 * 86_400_000).toISOString() })] } }));
     renderApp(SETTINGS_TAB);
     const row = (await screen.findByRole('heading', { name: 'Inventions EN on YouTube' })).closest('li')!;
     expect(within(row).getByText('Expiring soon')).toBeInTheDocument();
     expect(within(row).getByText('Expires in 2 days')).toBeInTheDocument();
     expect(within(row).getByText(/Reconnect to keep uploading/)).toBeInTheDocument();
-    for (const name of ['Connect channel', 'Disconnect', 'Reconnect', 'Save', 'Delete channel']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
   });
 
   it('connects with a language, then redirects to Google', async () => {

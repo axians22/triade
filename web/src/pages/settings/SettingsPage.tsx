@@ -1,10 +1,8 @@
-import { UsersSection } from '../UsersPage.tsx';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, Notice, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { AI_PROVIDERS, DISCOVERY_LANGUAGES, type Settings, VIDEO_FORMATS, type VideoSettings, VOICE_PROVIDERS } from '../../lib/types.ts';
+import { AI_PROVIDERS, DISCOVERY_LANGUAGES, type Settings, VIDEO_FORMATS, VOICE_PROVIDERS } from '../../lib/types.ts';
 import { ApiKeysSection } from './ApiKeysSection.tsx';
 import { GoogleClientSection } from './GoogleClientSection.tsx';
 import { ProviderOrderEditor } from './ProviderOrderEditor.tsx';
@@ -33,7 +31,6 @@ export const SETTINGS_TABS = [
   { id: 'discovery', label: 'Discovery' },
   { id: 'keys', label: 'API keys' },
   { id: 'google', label: 'Google' },
-  { id: 'users', label: 'Users' },
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
@@ -46,14 +43,10 @@ export function tabOfField(key: string): SettingsTab {
 
 const FORM_TABS: ReadonlySet<SettingsTab> = new Set(['video', 'ai', 'discovery']);
 
-/**
- * Settings. Admins edit everything plus the API keys; moderators see and change only format, durations and voice
- * (PUT /api/settings/video).
- */
+const PATH = '/admin/settings';
+
+/** Every setting of the factory, in tabs, plus the Google client and the API keys. */
 export function SettingsPage() {
-  const user = useUser();
-  const admin = user.isAdmin;
-  const path = admin ? '/admin/settings' : '/settings/video';
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -62,19 +55,19 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
-  const tab: SettingsTab = admin && SETTINGS_TABS.some((t) => t.id === requested) ? (requested as SettingsTab) : 'video';
+  const tab: SettingsTab = SETTINGS_TABS.some((t) => t.id === requested) ? (requested as SettingsTab) : 'video';
   const selectTab = (id: SettingsTab) => setParams(id === 'video' ? {} : { tab: id }, { replace: true });
   const tabsWithErrors = new Set(Object.keys(errors).map(tabOfField));
 
   useEffect(() => {
     let cancelled = false;
-    api<Settings | VideoSettings>('GET', path)
+    api<Settings>('GET', PATH)
       .then((s) => !cancelled && setDraft(toDraft(s)))
       .catch((e: unknown) => !cancelled && setLoadError(errorMessage(e)));
     return () => {
       cancelled = true;
     };
-  }, [path]);
+  }, []);
 
   const set = (key: string, value: string | string[]) => {
     setDraft((d) => (d ? { ...d, [key]: value } : d));
@@ -91,7 +84,7 @@ export function SettingsPage() {
     if (!draft) return;
     setSaved(false);
     setFormError(null);
-    const found = validateDraft(draft, admin);
+    const found = validateDraft(draft);
     setErrors(found);
     const firstBad = Object.keys(found)[0];
     if (firstBad !== undefined) {
@@ -101,7 +94,7 @@ export function SettingsPage() {
     }
     setSaving(true);
     try {
-      const next = await api<Settings | VideoSettings>('PUT', path, toPayload(draft, admin));
+      const next = await api<Settings>('PUT', PATH, toPayload(draft));
       setDraft(toDraft(next));
       setSaved(true);
     } catch (err) {
@@ -137,26 +130,24 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" description={admin ? 'Every setting of the factory. Changes apply to the next video.' : 'Moderators can change the video format, durations and voice.'} />
-      {admin && (
-        <div role="tablist" aria-label="Settings sections" className="flex flex-wrap gap-x-1 border-b border-line">
-          {SETTINGS_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`settings-tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`settings-panel-${t.id}`}
-              onClick={() => selectTab(t.id)}
-              className={`relative min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-medium ${tab === t.id ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
-            >
-              {t.label}
-              {tabsWithErrors.has(t.id) && <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle" aria-label="has errors" />}
-            </button>
-          ))}
-        </div>
-      )}
+      <PageHeader title="Settings" description="Every setting of the factory. Changes apply to the next video." />
+      <div role="tablist" aria-label="Settings sections" className="flex flex-wrap gap-x-1 border-b border-line">
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`settings-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`settings-panel-${t.id}`}
+            onClick={() => selectTab(t.id)}
+            className={`relative min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-medium ${tab === t.id ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+          >
+            {t.label}
+            {tabsWithErrors.has(t.id) && <span className="ml-1.5 inline-block size-2 rounded-full bg-danger align-middle" aria-label="has errors" />}
+          </button>
+        ))}
+      </div>
       <form onSubmit={submit} noValidate className="flex flex-col gap-6" hidden={!FORM_TABS.has(tab)}>
         <Panel id="video" active={tab}>
         <Card>
@@ -183,89 +174,85 @@ export function SettingsPage() {
             </SelectField>
             <div className="hidden sm:block" />
             <VoiceFields key={String(draft.voiceProvider)} provider={String(draft.voiceProvider)} value={String(draft.voiceName ?? '')} onChange={(v) => set('voiceName', v)} error={errors.voiceName} />
-            {admin && LIMIT_NUMBER_FIELDS.map(num)}
+            {LIMIT_NUMBER_FIELDS.map(num)}
           </div>
         </Card>
         </Panel>
 
-        {admin && (
-          <>
-            <Panel id="ai" active={tab}>
-            <Card>
-              <h2 className="text-lg font-semibold">AI for scripts</h2>
-              <div className="mt-4 flex flex-col gap-6">
-                <ProviderOrderEditor value={(draft.aiProviderOrder as string[]) ?? []} onChange={(v) => set('aiProviderOrder', v)} error={errors.aiProviderOrder} />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {AI_NUMBER_FIELDS.map(num)}
-                  <div className="hidden sm:block" />
-                  {AI_PROVIDERS.map((p) => {
-                    const key = MODEL_FIELDS[p];
-                    return (
-                      <TextField
-                        key={key}
-                        label={`${PROVIDER_LABELS[p]} model`}
-                        name={key}
-                        value={String(draft[key] ?? '')}
-                        onChange={(e) => set(key, e.target.value)}
-                        error={errors[key]}
-                        spellCheck={false}
-                        maxLength={100}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </Card>
-            </Panel>
-
-            <Panel id="discovery" active={tab}>
-            <Card>
-              <h2 className="text-lg font-semibold">Discovery</h2>
-              <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a channel from them.</p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <TextArea
-                    label="Seed topics"
-                    name="discoverySeeds"
-                    rows={8}
-                    value={((draft.discoverySeeds as string[] | undefined) ?? []).join('\n')}
-                    onChange={(e) => set('discoverySeeds', e.target.value.split('\n'))}
-                    hint="One per line. Broad topics a faceless channel can cover."
-                    error={errors.discoverySeeds}
+        <Panel id="ai" active={tab}>
+        <Card>
+          <h2 className="text-lg font-semibold">AI for scripts</h2>
+          <div className="mt-4 flex flex-col gap-6">
+            <ProviderOrderEditor value={(draft.aiProviderOrder as string[]) ?? []} onChange={(v) => set('aiProviderOrder', v)} error={errors.aiProviderOrder} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {AI_NUMBER_FIELDS.map(num)}
+              <div className="hidden sm:block" />
+              {AI_PROVIDERS.map((p) => {
+                const key = MODEL_FIELDS[p];
+                return (
+                  <TextField
+                    key={key}
+                    label={`${PROVIDER_LABELS[p]} model`}
+                    name={key}
+                    value={String(draft[key] ?? '')}
+                    onChange={(e) => set(key, e.target.value)}
+                    error={errors[key]}
+                    spellCheck={false}
+                    maxLength={100}
                   />
-                </div>
-                <fieldset className="flex flex-col gap-2 sm:col-span-2">
-                  <legend className="text-sm font-medium">Languages</legend>
-                  <div className="flex flex-wrap gap-4">
-                    {DISCOVERY_LANGUAGES.map((l) => {
-                      const langs = (draft.discoveryLanguages as string[] | undefined) ?? [];
-                      return (
-                        <label key={l} className="flex min-h-10 items-center gap-2 text-sm">
-                          <input
-                            type="checkbox"
-                            name="discoveryLanguages"
-                            value={l}
-                            checked={langs.includes(l)}
-                            onChange={(e) => set('discoveryLanguages', e.target.checked ? [...langs, l] : langs.filter((x) => x !== l))}
-                            className="size-4"
-                          />
-                          {DISCOVERY_LANGUAGE_LABELS[l]}
-                        </label>
-                      );
-                    })}
-                  </div>
-                  {errors.discoveryLanguages && <p className="text-xs font-medium text-danger">{errors.discoveryLanguages}</p>}
-                </fieldset>
-                {DISCOVERY_NUMBER_FIELDS.map(num)}
-                <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-2">
-                  <input type="checkbox" name="discoveryWeekly" checked={draft.discoveryWeekly === 'true'} onChange={(e) => set('discoveryWeekly', String(e.target.checked))} className="size-4" />
-                  Run Discovery every week (Mondays 06:00 UTC)
-                </label>
+                );
+              })}
+            </div>
+          </div>
+        </Card>
+        </Panel>
+
+        <Panel id="discovery" active={tab}>
+        <Card>
+          <h2 className="text-lg font-semibold">Discovery</h2>
+          <p className="mt-1 text-sm text-muted">Searches each seed topic in each language on YouTube for recent videos far above their channel median, and drafts a channel from them.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <TextArea
+                label="Seed topics"
+                name="discoverySeeds"
+                rows={8}
+                value={((draft.discoverySeeds as string[] | undefined) ?? []).join('\n')}
+                onChange={(e) => set('discoverySeeds', e.target.value.split('\n'))}
+                hint="One per line. Broad topics a faceless channel can cover."
+                error={errors.discoverySeeds}
+              />
+            </div>
+            <fieldset className="flex flex-col gap-2 sm:col-span-2">
+              <legend className="text-sm font-medium">Languages</legend>
+              <div className="flex flex-wrap gap-4">
+                {DISCOVERY_LANGUAGES.map((l) => {
+                  const langs = (draft.discoveryLanguages as string[] | undefined) ?? [];
+                  return (
+                    <label key={l} className="flex min-h-10 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        name="discoveryLanguages"
+                        value={l}
+                        checked={langs.includes(l)}
+                        onChange={(e) => set('discoveryLanguages', e.target.checked ? [...langs, l] : langs.filter((x) => x !== l))}
+                        className="size-4"
+                      />
+                      {DISCOVERY_LANGUAGE_LABELS[l]}
+                    </label>
+                  );
+                })}
               </div>
-            </Card>
-            </Panel>
-          </>
-        )}
+              {errors.discoveryLanguages && <p className="text-xs font-medium text-danger">{errors.discoveryLanguages}</p>}
+            </fieldset>
+            {DISCOVERY_NUMBER_FIELDS.map(num)}
+            <label className="flex min-h-10 items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" name="discoveryWeekly" checked={draft.discoveryWeekly === 'true'} onChange={(e) => set('discoveryWeekly', String(e.target.checked))} className="size-4" />
+              Run Discovery every week (Mondays 06:00 UTC)
+            </label>
+          </div>
+        </Card>
+        </Panel>
 
         <div className="flex flex-col gap-3">
           {formError && <Notice tone="danger">{formError}</Notice>}
@@ -278,21 +265,12 @@ export function SettingsPage() {
         </div>
       </form>
 
-      {admin && (
-        <Panel id="google" active={tab}>
-          <GoogleClientSection />
-        </Panel>
-      )}
-      {admin && (
-        <Panel id="keys" active={tab}>
-          <ApiKeysSection />
-        </Panel>
-      )}
-      {admin && tab === 'users' && (
-        <Panel id="users" active={tab}>
-          <UsersSection />
-        </Panel>
-      )}
+      <Panel id="google" active={tab}>
+        <GoogleClientSection />
+      </Panel>
+      <Panel id="keys" active={tab}>
+        <ApiKeysSection />
+      </Panel>
     </div>
   );
 }

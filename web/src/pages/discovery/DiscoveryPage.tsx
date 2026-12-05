@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, Notice, PageHeader, SelectField, Spinner, formatDateTime } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage } from '../../lib/api.ts';
 import { OutlierList } from './OutlierList.tsx';
@@ -56,7 +55,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
   );
 }
 
-function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandidate; admin: boolean; onChanged: (c: NicheCandidate) => void }) {
+function CandidateCard({ candidate, onChanged }: { candidate: NicheCandidate; onChanged: (c: NicheCandidate) => void }) {
   const [busy, setBusy] = useState<'create' | 'dismiss' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const c = candidate;
@@ -160,11 +159,11 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
           {c.status === 'CREATED' && c.createdNicheId && (
-            <Link to={admin ? `/channels/new?step=content&channel=${c.createdNicheId}` : `/channels/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
-              {admin ? 'Set up channel' : 'Open channel'}
+            <Link to={`/channels/new?step=content&channel=${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
+              Set up channel
             </Link>
           )}
-          {admin && c.status === 'NEW' && (
+          {c.status === 'NEW' && (
             <>
               <Button variant="primary" onClick={() => void create()} busy={busy === 'create'} disabled={busy !== null}>
                 Create channel
@@ -181,12 +180,9 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
 }
 
 /**
- * Discovery (ADR 0015): channel ideas found from outlier videos on YouTube. Admins run it and turn a candidate into a channel;
- * moderators only read.
+ * Discovery (ADR 0015): channel ideas found from outlier videos on YouTube. Admins run it and turn a candidate into a channel; 
  */
 export function DiscoveryPage() {
-  const user = useUser();
-  const admin = user.isAdmin;
   const [runs, setRuns] = useState<DiscoveryRuns | null>(null);
   const [candidates, setCandidates] = useState<NicheCandidate[] | null>(null);
   const [language, setLanguage] = useState('');
@@ -269,11 +265,9 @@ export function DiscoveryPage() {
         title="Discovery"
         description="Channel ideas found from YouTube videos that got far more views than their channel usually gets."
         actions={
-          admin && (
-            <Button variant="primary" onClick={() => void runNow()} busy={starting} disabled={running}>
-              {running ? 'Running…' : 'Run now'}
-            </Button>
-          )
+          <Button variant="primary" onClick={() => void runNow()} busy={starting} disabled={running}>
+            {running ? 'Running…' : 'Run now'}
+          </Button>
         }
       />
       {error && <Notice tone="danger">{error}</Notice>}
@@ -348,14 +342,14 @@ export function DiscoveryPage() {
               </Link>
               . An AI key there also lets Discovery draft each channel&apos;s content.
             </li>
-            <li>{admin ? 'Press Run now. A run takes a few minutes and spends at most the quota set in Settings › Discovery.' : 'Ask an admin to run Discovery.'}</li>
+            <li>Press Run now. A run takes a few minutes and spends at most the quota set in Settings › Discovery.</li>
           </ol>
         </Card>
       )}
       {candidates && candidates.length > 0 && (
         <ul className="flex flex-col gap-4">
           {candidates.map((c) => (
-            <CandidateCard key={c.id} candidate={c} admin={admin} onChanged={changed} />
+            <CandidateCard key={c.id} candidate={c} onChanged={changed} />
           ))}
         </ul>
       )}

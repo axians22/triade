@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, buttonClass, Card, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { ChannelLine, ChannelLinePage } from '../../lib/types.ts';
@@ -10,7 +9,7 @@ import { NeedsYou } from './NeedsYou.tsx';
 
 export const CHANNELS_PAGE_SIZE = 50;
 
-function Line({ channel, admin }: { channel: ChannelLine; admin: boolean }) {
+function Line({ channel }: { channel: ChannelLine }) {
   const state = channelState(channel.youtube);
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-b-0">
@@ -20,7 +19,7 @@ function Line({ channel, admin }: { channel: ChannelLine; admin: boolean }) {
         </Link>
         <p className="text-sm text-muted">{!channel.youtube ? 'Not on YouTube yet' : channel.youtube.connected ? channel.youtube.language : `${channel.youtube.language} · not on YouTube yet`}</p>
       </div>
-      {!channel.hasContent && admin && (
+      {!channel.hasContent && (
         <Link to={`/channels/new?channel=${channel.id}&step=content`} className="text-sm text-brand underline" aria-label={`Continue setup: ${channel.name}`}>
           Continue setup
         </Link>
@@ -30,9 +29,8 @@ function Line({ channel, admin }: { channel: ChannelLine; admin: boolean }) {
   );
 }
 
-/** The first page: what depends on the person, then every channel. */
+/** The first page: what needs attention, then every channel. */
 export function ChannelsPage() {
-  const user = useUser();
   const [params, setParams] = useSearchParams();
   // Google's redirect lands here when it cannot tell which channel it was for.
   const [result] = useState(() => ({ result: params.get('result'), reason: params.get('reason') }));
@@ -71,11 +69,9 @@ export function ChannelsPage() {
             <Link to="/discovery" className={buttonClass('secondary')}>
               Discovery
             </Link>
-            {user.isAdmin && (
-              <Link to="/channels/new" className={buttonClass('primary')}>
-                + New
-              </Link>
-            )}
+            <Link to="/channels/new" className={buttonClass('primary')}>
+              + New
+            </Link>
           </>
         }
       />
@@ -89,14 +85,14 @@ export function ChannelsPage() {
       {!list && !error && <Spinner label="Loading channels…" />}
       {list?.total === 0 && (
         <Card>
-          <p className="text-sm text-muted">{user.isAdmin ? 'No channels yet. Press “+ New” to create the first one.' : 'No channels yet.'}</p>
+          <p className="text-sm text-muted">No channels yet. Press “+ New” to create the first one.</p>
         </Card>
       )}
       {list && list.items.length > 0 && (
         <Card>
           <ul aria-label="Channels">
             {list.items.map((c) => (
-              <Line key={c.id} channel={c} admin={user.isAdmin} />
+              <Line key={c.id} channel={c} />
             ))}
           </ul>
           {pages > 1 && (

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { OAUTH_STATE_TTL_MS, signOAuthState, verifyOAuthState } from './oauth-state.js';
+import { browserBinding, newBrowserToken, OAUTH_STATE_TTL_MS, signOAuthState, verifyOAuthState } from './oauth-state.js';
 
 const SECRET = 'a-session-secret-of-at-least-32-characters!!';
-const payload = { nicheId: '00000000-0000-4000-8000-000000000001', language: 'en', userId: '00000000-0000-4000-8000-000000000002' };
+const payload = { nicheId: '00000000-0000-4000-8000-000000000001', language: 'en', browser: browserBinding('a-cookie-token') };
 const NOW = 1_800_000_000_000;
 
 describe('OAuth state', () => {
@@ -32,5 +32,12 @@ describe('OAuth state', () => {
   it('rejects a correctly signed state whose payload has the wrong shape', () => {
     const state = signOAuthState({ ...payload, language: 'not a language!' } as typeof payload, SECRET, NOW);
     expect(verifyOAuthState(state, SECRET, NOW)).toBeNull();
+  });
+
+  it('binds a state to a cookie token by its hash only', () => {
+    const { token, binding } = newBrowserToken();
+    expect(binding).toBe(browserBinding(token));
+    expect(binding).not.toContain(token);
+    expect(newBrowserToken().token).not.toBe(token);
   });
 });

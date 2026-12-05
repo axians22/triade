@@ -8,7 +8,7 @@ import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { SettingsService } from '../../src/settings/settings.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN } from '../helpers/app.js';
 
 const IDENTITY = { tagline: 'Um minuto para virar o dia', about: 'Todo dia, um minuto de foco para quem quer começar agora.', signOff: 'Agora vai lá e faz.', colors: { background: '#101820', primary: '#FEE715', accent: '#FF5A36' } };
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
@@ -17,8 +17,6 @@ const hit = (id: number, largeImageURL = `https://pixabay.com/get/large-${id}.jp
 describe('photo of the channel identity (real database, faked AI and photo sites)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let admin: string;
-  let mod: string;
   let seeded: SeededChannel;
   let searches: string[];
   let hits: ReturnType<typeof hit>[];
@@ -38,8 +36,6 @@ describe('photo of the channel identity (real database, faked AI and photo sites
     await resetDatabase(prisma);
     app.get(SettingsService).invalidate();
     await app.get(SettingsService).update({ aiProviderOrder: ['groq'] });
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
     seeded = await seedChannel(app, { language: 'pt-BR' });
     await app.get(ApiKeysService).set('groq', 'gsk_test-groq-key-1234');
     await app.get(ApiKeysService).set('pixabay', 'pixabay-test-key-1234');
@@ -63,20 +59,19 @@ describe('photo of the channel identity (real database, faked AI and photo sites
   });
 
   const api = () => request(app.getHttpServer());
-  const send = (method: 'post' | 'put' | 'delete' | 'patch', path: string, body: unknown = {}, cookie = admin) => api()[method](path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
+  const send = (method: 'post' | 'put' | 'delete' | 'patch', path: string, body: unknown = {}) => api()[method](path).set('Origin', ORIGIN).send(body as object);
   const base = () => `/api/channels/${seeded.channelId}`;
-  const get = (path: string, cookie = admin) => api().get(`${base()}${path}`).set('Cookie', cookie);
+  const get = (path: string) => api().get(`${base()}${path}`);
 
-  it('a new identity takes the first photo of the term the AI gave, and staff read its bytes', async () => {
+  it('a new identity takes the first photo of the term the AI gave and serves its bytes', async () => {
     const res = await send('post', `${base()}/identity`);
     expect(res.status).toBe(200);
     expect(res.body.identity).not.toHaveProperty('photoQuery');
     expect(res.body.identityPhoto).toMatchObject({ provider: 'pixabay', author: 'author11', pageUrl: 'https://pixabay.com/photos/ruins-11/', query: 'ancient ruins' });
     expect(searches).toEqual(['ancient ruins|1|9']);
-    const photo = await get('/identity/photo', mod).buffer(true).expect(200);
+    const photo = await get('/identity/photo').buffer(true).expect(200);
     expect(photo.headers['content-type']).toBe('image/jpeg');
     expect(new Uint8Array(photo.body)).toEqual(JPEG);
-    await api().get(`${base()}/identity/photo`).expect(401);
     // Editing the texts keeps the photo.
     expect((await send('put', `${base()}/identity`, IDENTITY)).body.identityPhoto).not.toBeNull();
   });
@@ -89,7 +84,7 @@ describe('photo of the channel identity (real database, faked AI and photo sites
     expect((await get('/identity/photos?query=ruins')).body.error).toBe('stock_key_missing');
   });
 
-  it('an admin searches a page, picks a photo by id and removes it', async () => {
+  it('searches a page, picks a photo by id and removes it', async () => {
     expect((await get('/identity/photos?query=ruins')).status).toBe(409);
     await send('put', `${base()}/identity`, IDENTITY);
     const page = (await get('/identity/photos?query=ruins&page=2')).body;
@@ -105,10 +100,8 @@ describe('photo of the channel identity (real database, faked AI and photo sites
     await get('/identity/photo').expect(404);
   });
 
-  it('refuses moderators, addresses from the browser, files outside the site and files that are not images', async () => {
+  it('refuses addresses from the browser, files outside the site and files that are not images', async () => {
     await send('put', `${base()}/identity`, IDENTITY);
-    await get('/identity/photos?query=ruins', mod).expect(403);
-    await send('put', `${base()}/identity/photo`, { provider: 'pixabay', photoId: '11' }, mod).expect(403);
     await send('put', `${base()}/identity/photo`, { provider: 'pixabay', photoId: 'https://evil.example/x.jpg' }).expect(400);
     hits = [hit(11, 'https://evil.example/x.jpg')];
     expect((await send('put', `${base()}/identity/photo`, { provider: 'pixabay', photoId: '11' })).body.error).toBe('stock_unavailable');

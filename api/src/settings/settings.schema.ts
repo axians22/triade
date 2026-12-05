@@ -30,7 +30,7 @@ const discoveryLanguages = z
   .max(DISCOVERY_LANGUAGE_IDS.length)
   .refine((list) => new Set(list).size === list.length, 'must not repeat a language');
 
-/** Format, durations and voice: the part of Settings moderators may change too (docs/08-aplicacao.md section 3). */
+/** Format, durations and voice: the Video tab of Settings (docs/08-aplicacao.md section 3). */
 const videoFields = {
   videoFormat: z.enum(VIDEO_FORMATS),
   longMinMinutes: int(1, 180),
@@ -43,7 +43,6 @@ const videoFields = {
 /** PUT /api/admin/settings body: any subset of the editable settings, with bounds. */
 export const settingsUpdateSchema = z
   .strictObject({
-    loginSessionDays: int(1, 90),
     ...videoFields,
     aiProviderOrder: providerOrder,
     geminiModel: modelId,
@@ -65,11 +64,7 @@ export const settingsUpdateSchema = z
   })
   .partial();
 
-/** PUT /api/settings/video body (moderators and admins). */
-export const videoSettingsUpdateSchema = z.strictObject(videoFields).partial();
-
 export type SettingsUpdate = z.output<typeof settingsUpdateSchema>;
-export type VideoSettingsUpdate = z.output<typeof videoSettingsUpdateSchema>;
 
 type Ranged = Pick<Settings, 'longMinMinutes' | 'longMaxMinutes'>;
 
@@ -87,10 +82,4 @@ export interface SettingsView extends Omit<Settings, 'id' | 'updatedAt'> {
 export function toSettingsView(s: Settings): SettingsView {
   const { id: _id, updatedAt, ...rest } = s;
   return { ...rest, updatedAt: updatedAt.toISOString() };
-}
-
-export type VideoSettingsView = Pick<Settings, keyof typeof videoFields>;
-
-export function toVideoSettingsView(s: Settings): VideoSettingsView {
-  return { videoFormat: s.videoFormat, longMinMinutes: s.longMinMinutes, longMaxMinutes: s.longMaxMinutes, voiceProvider: s.voiceProvider, voiceName: s.voiceName };
 }

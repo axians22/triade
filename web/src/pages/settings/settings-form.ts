@@ -1,4 +1,4 @@
-import { AI_PROVIDERS, type AiProvider, DISCOVERY_LANGUAGES, FALLBACK_ONLY_PROVIDERS, type Settings, type VideoSettings } from '../../lib/types.ts';
+import { AI_PROVIDERS, type AiProvider, DISCOVERY_LANGUAGES, FALLBACK_ONLY_PROVIDERS, type Settings } from '../../lib/types.ts';
 
 /** A number setting and its bounds (the same as api/src/settings/settings.schema.ts). */
 export interface NumberField {
@@ -16,10 +16,9 @@ export const VIDEO_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'longMaxMinutes', label: 'Long video: maximum minutes', min: 1, max: 180 },
 ];
 
-/** Admin only, on the Video tab. */
+/** On the Video tab, under the video fields. */
 export const LIMIT_NUMBER_FIELDS: readonly NumberField[] = [
   { key: 'dailyUploadCap', label: 'Uploads per day per channel', min: 1, max: 50, hint: 'Applies to each channel. The YouTube quota of one Google Cloud project is shared by all channels and fits only a few uploads a day in total.' },
-  { key: 'loginSessionDays', label: 'Sign-in lasts (days)', min: 1, max: 90 },
 ];
 
 export const AI_NUMBER_FIELDS: readonly NumberField[] = [
@@ -64,7 +63,7 @@ export const PROVIDER_LABELS: Readonly<Record<string, string>> = {
 };
 
 const VIDEO_KEYS = ['videoFormat', 'longMinMinutes', 'longMaxMinutes', 'voiceProvider', 'voiceName'] as const;
-const ADMIN_NUMBER_FIELDS = [...VIDEO_NUMBER_FIELDS, ...LIMIT_NUMBER_FIELDS, ...AI_NUMBER_FIELDS, ...DISCOVERY_NUMBER_FIELDS];
+const NUMBER_FIELDS = [...VIDEO_NUMBER_FIELDS, ...LIMIT_NUMBER_FIELDS, ...AI_NUMBER_FIELDS, ...DISCOVERY_NUMBER_FIELDS];
 const MODEL_ID = /^@?[A-Za-z0-9._:-]+(\/[A-Za-z0-9._:-]+)*$/;
 const VOICE_ID = /^[A-Za-z0-9._:-]+$/;
 
@@ -89,11 +88,10 @@ function numberError(raw: string, f: NumberField): string | null {
   return null;
 }
 
-/** Field errors of the draft, by setting name. `admin` checks every setting; otherwise only format, durations and voice. */
-export function validateDraft(d: Draft, admin: boolean): Record<string, string> {
+/** Field errors of the draft, by setting name. */
+export function validateDraft(d: Draft): Record<string, string> {
   const errors: Record<string, string> = {};
-  const fields = admin ? ADMIN_NUMBER_FIELDS : VIDEO_NUMBER_FIELDS;
-  for (const f of fields) {
+  for (const f of NUMBER_FIELDS) {
     const e = numberError(String(d[f.key] ?? ''), f);
     if (e) errors[f.key] = e;
   }
@@ -103,26 +101,24 @@ export function validateDraft(d: Draft, admin: boolean): Record<string, string> 
   if (!errors.longMinMinutes && !errors.longMaxMinutes && Number(d.longMinMinutes) > Number(d.longMaxMinutes)) {
     errors.longMinMinutes = 'Must not be more than the maximum.';
   }
-  if (admin) {
-    for (const p of AI_PROVIDERS) {
-      const key = MODEL_FIELDS[p];
-      const v = String(d[key] ?? '').trim();
-      if (!v) errors[key] = 'Required.';
-      else if (v.length > 100 || !MODEL_ID.test(v)) errors[key] = 'Must be a model id, such as vendor/model.';
-    }
-    const order = (d.aiProviderOrder as string[] | undefined) ?? [];
-    if (order.length === 0) errors.aiProviderOrder = 'Keep at least one provider.';
-    else if (FALLBACK_ONLY_PROVIDERS.includes(order[0] as AiProvider)) errors.aiProviderOrder = `${PROVIDER_LABELS[order[0]!]} can only be a fallback: put another provider first.`;
-    if (d.discoverySeeds !== undefined) {
-      const seeds = seedList(d.discoverySeeds);
-      const lower = seeds.map((s) => s.toLowerCase());
-      if (seeds.length === 0) errors.discoverySeeds = 'Keep at least one seed topic.';
-      else if (seeds.length > 50) errors.discoverySeeds = 'At most 50 seeds.';
-      else if (seeds.some((s) => s.length < 2 || s.length > 60 || /[<>{}]/.test(s))) errors.discoverySeeds = 'Each seed is a plain topic of 2 to 60 characters.';
-      else if (new Set(lower).size !== lower.length) errors.discoverySeeds = 'A seed is repeated.';
-    }
-    if (d.discoveryLanguages !== undefined && (d.discoveryLanguages as string[]).length === 0) errors.discoveryLanguages = 'Pick at least one language.';
+  for (const p of AI_PROVIDERS) {
+    const key = MODEL_FIELDS[p];
+    const v = String(d[key] ?? '').trim();
+    if (!v) errors[key] = 'Required.';
+    else if (v.length > 100 || !MODEL_ID.test(v)) errors[key] = 'Must be a model id, such as vendor/model.';
   }
+  const order = (d.aiProviderOrder as string[] | undefined) ?? [];
+  if (order.length === 0) errors.aiProviderOrder = 'Keep at least one provider.';
+  else if (FALLBACK_ONLY_PROVIDERS.includes(order[0] as AiProvider)) errors.aiProviderOrder = `${PROVIDER_LABELS[order[0]!]} can only be a fallback: put another provider first.`;
+  if (d.discoverySeeds !== undefined) {
+    const seeds = seedList(d.discoverySeeds);
+    const lower = seeds.map((s) => s.toLowerCase());
+    if (seeds.length === 0) errors.discoverySeeds = 'Keep at least one seed topic.';
+    else if (seeds.length > 50) errors.discoverySeeds = 'At most 50 seeds.';
+    else if (seeds.some((s) => s.length < 2 || s.length > 60 || /[<>{}]/.test(s))) errors.discoverySeeds = 'Each seed is a plain topic of 2 to 60 characters.';
+    else if (new Set(lower).size !== lower.length) errors.discoverySeeds = 'A seed is repeated.';
+  }
+  if (d.discoveryLanguages !== undefined && (d.discoveryLanguages as string[]).length === 0) errors.discoveryLanguages = 'Pick at least one language.';
   return errors;
 }
 
@@ -132,12 +128,10 @@ export function seedList(v: string | string[] | undefined): string[] {
   return lines.map((s) => s.trim()).filter(Boolean);
 }
 
-/** The PUT body: every editable setting with numbers parsed (admin), or only the video settings. */
-export function toPayload(d: Draft, admin: boolean): Partial<Settings> | VideoSettings {
-  const keys = admin
-    ? [...VIDEO_KEYS, ...ADMIN_NUMBER_FIELDS.map((f) => f.key), ...Object.values(MODEL_FIELDS), 'aiProviderOrder', 'discoverySeeds', 'discoveryLanguages', 'discoveryWeekly']
-    : VIDEO_KEYS;
-  const numeric = new Set<string>(ADMIN_NUMBER_FIELDS.map((f) => f.key));
+/** The PUT body: every editable setting, with numbers parsed. */
+export function toPayload(d: Draft): Partial<Settings> {
+  const keys = [...VIDEO_KEYS, ...NUMBER_FIELDS.map((f) => f.key), ...Object.values(MODEL_FIELDS), 'aiProviderOrder', 'discoverySeeds', 'discoveryLanguages', 'discoveryWeekly'];
+  const numeric = new Set<string>(NUMBER_FIELDS.map((f) => f.key));
   const out: Record<string, unknown> = {};
   for (const k of new Set<string>(keys)) {
     const v = d[k];

@@ -1,10 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Put } from '@nestjs/common';
-import { AdminOnly } from '../auth/decorators.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { GoogleClientService, type GoogleClientInput, googleClientSchema } from './google-client.service.js';
 
-/** The Google OAuth client used for sign-in and the YouTube connection (ADR 0014). Admins only; the secret is never returned. */
-@AdminOnly()
+/** The Google OAuth client of the YouTube connection (ADR 0014). The secret is never returned. */
 @Controller('admin/google-client')
 export class AdminGoogleClientController {
   constructor(private readonly google: GoogleClientService) {}

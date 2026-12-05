@@ -24,9 +24,4 @@ describe('GET /api/health', () => {
     const res = await request(app.getHttpServer()).get('/api/health');
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
-
-  it('trusts X-Forwarded-For only from private proxies (the web container, Traefik)', () => {
-    const express = app.getHttpAdapter().getInstance() as { get: (k: string) => unknown };
-    expect(express.get('trust proxy')).toBe('loopback, linklocal, uniquelocal');
-  });
 });

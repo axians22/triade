@@ -2,7 +2,6 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nest
 import { z } from 'zod';
 import { ModelCatalogService } from '../ai/model-catalog.service.js';
 import { AI_PROVIDERS, type AiProviderId } from '../ai/provider-ids.js';
-import { AdminOnly } from '../auth/decorators.js';
 import { AppException } from '../common/errors/error-codes.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { ApiKeysService } from './api-keys.service.js';
@@ -14,7 +13,6 @@ const providerParam = new ZodValidationPipe(z.enum(AI_PROVIDERS));
 const keyBody = z.strictObject({ key: z.string().trim().min(8).max(500).regex(/^\S+$/, 'must not contain spaces') });
 
 /** Third-party API keys (AI providers, Pexels, Pixabay) and the AI model lists. Admins only. */
-@AdminOnly()
 @Controller('admin')
 export class AdminKeysController {
   constructor(

@@ -15,7 +15,7 @@ import { factoryHandlers, fakeFactory, renderedFile } from '../fakes/factory.js'
 import { fakeGoogleState, googleHandlers } from '../fakes/google.js';
 import { fakeYoutube, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
 import { validNorth } from '../fixtures/north.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN, startConsent } from '../helpers/app.js';
 import { GoogleClientService } from '../../src/google/google-client.service.js';
 
 const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
@@ -36,16 +36,14 @@ const completion = (content: string) => ({
 });
 
 /**
- * The whole Phase 1 flow through the HTTP API, as the panel drives it: an admin sets keys and settings, creates a
- * niche with its north and connects a channel (Google faked); a moderator asks for a video; the worker runs SCRIPT
+ * The whole Phase 1 flow through the HTTP API, as the panel drives it: keys and settings are set, a niche with its
+ * north is created and a channel connected (Google faked), a video is asked for; the worker runs SCRIPT
  * (AI faked), RENDER (MoneyPrinterTurbo faked) and UPLOAD (YouTube faked) and the video ends UPLOADED, private.
  */
 describe('pipeline end to end (real database, every outside service faked)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let worker: VideoWorker;
-  let admin: string;
-  let mod: string;
 
   beforeAll(async () => {
     server.listen({ onUnhandledFrame: 'bypass' });
@@ -62,8 +60,6 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     app.get(SettingsService).invalidate();
     await rm(TEST_VIDEOS_DIR, { recursive: true, force: true });
     await rm(TEST_KEYS_FILE, { force: true });
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
   });
   afterEach(() => server.resetHandlers());
   afterAll(async () => {
@@ -73,11 +69,11 @@ describe('pipeline end to end (real database, every outside service faked)', () 
   });
 
   const api = () => request(app.getHttpServer());
-  const send = (method: 'post' | 'put', path: string, body: unknown, cookie = admin) => api()[method](path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
-  const get = (path: string, cookie = admin) => api().get(path).set('Cookie', cookie);
+  const send = (method: 'post' | 'put', path: string, body: unknown) => api()[method](path).set('Origin', ORIGIN).send(body as object);
+  const get = (path: string) => api().get(path);
 
   it('takes a typed theme to a private YouTube upload', async () => {
-    // Admin: the Google OAuth client, keys (all encrypted in the database), settings, niche + north.
+    // The Google OAuth client, keys (all encrypted in the database), settings, niche + north.
     expect((await send('put', '/api/admin/google-client', TEST_GOOGLE_CLIENT)).status).toBe(200);
     expect((await send('put', '/api/admin/keys/groq', { key: 'gsk_test-groq-key-1234' })).status).toBe(200);
     expect((await send('put', '/api/admin/keys/pexels', { key: 'pexels-secret-key-1111' })).status).toBe(200);
@@ -86,23 +82,21 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     expect(niche.status).toBe(201);
     expect(niche.body.north.version).toBe(1);
 
-    // Admin: connect the channel through Google's consent round trip.
+    // Connect the channel through Google's consent round trip.
     const google = fakeGoogleState();
     google.codes.set('code-1', { accessToken: 'access-1', refreshToken: 'refresh-token-1' });
     google.channels.set('access-1', { id: 'UC_e2e', title: 'Calm Evenings EN' });
     server.use(...googleHandlers(google));
-    const connect = await send('post', '/api/channels/connect', { nicheId: niche.body.id, language: 'en' });
-    expect(connect.status).toBe(200);
-    const state = new URL(connect.body.url).searchParams.get('state')!;
-    const back = await api().get('/api/channels/oauth/callback').query({ code: 'code-1', state }).set('Cookie', admin);
+    const { state, cookie } = await startConsent(app, '/api/channels/connect', { nicheId: niche.body.id, language: 'en' });
+    const back = await api().get('/api/channels/oauth/callback').set('Cookie', cookie).query({ code: 'code-1', state });
     expect(back.headers.location).toMatch(/\/channels\/[\w-]+\/settings\?result=connected$/);
     server.resetHandlers();
-    const channels = await get('/api/channels', mod);
+    const channels = await get('/api/channels');
     expect(channels.body).toHaveLength(1);
     expect(channels.body[0]).toMatchObject({ title: 'Calm Evenings EN', nicheName: 'Calm evenings', language: 'en', tokenState: 'connected', active: true });
 
-    // Moderator: ask for the video.
-    const created = await send('post', '/api/videos', { channelId: channels.body[0].id, theme: 'Breathing after work', howItShouldBe: 'Warm and slow' }, mod);
+    // Ask for the video.
+    const created = await send('post', '/api/videos', { channelId: channels.body[0].id, theme: 'Breathing after work', howItShouldBe: 'Warm and slow' });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ state: 'QUEUED', northVersion: 1 });
     const id: string = created.body.id;
@@ -113,7 +107,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
       http.post(GROQ_CHAT, () => HttpResponse.json(completion(JSON.stringify(scriptAnswer)))),
     );
     expect(await worker.runOnce()).toBe(true);
-    expect((await get(`/api/videos/${id}`, mod)).body).toMatchObject({ state: 'SCRIPTED', title: scriptAnswer.title, searchTerms: scriptAnswer.searchTerms });
+    expect((await get(`/api/videos/${id}`)).body).toMatchObject({ state: 'SCRIPTED', title: scriptAnswer.title, searchTerms: scriptAnswer.searchTerms });
     server.resetHandlers();
 
     // Worker, RENDER: MoneyPrinterTurbo gets the script and terms and leaves an MP4 in the shared folder.
@@ -121,7 +115,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     factory.nextTask = { id: 'task-e2e', sequence: [{ state: 4, progress: 50 }, { state: 1, progress: 100, videos: [await renderedFile('task-e2e', 300 * 1024)] }] };
     server.use(...factoryHandlers(factory));
     expect(await worker.runOnce()).toBe(true);
-    expect((await get(`/api/videos/${id}`, mod)).body.state).toBe('RENDERED');
+    expect((await get(`/api/videos/${id}`)).body.state).toBe('RENDERED');
     expect(factory.created[0]).toMatchObject({ video_subject: scriptAnswer.title, video_script: scriptAnswer.script.trim(), voice_name: 'en-US-AriaNeural' });
     server.resetHandlers();
 
@@ -131,7 +125,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     server.use(...youtubeUploadHandlers(yt));
     expect(await worker.runOnce()).toBe(true);
 
-    const done = await get(`/api/videos/${id}`, mod);
+    const done = await get(`/api/videos/${id}`);
     expect(done.body).toMatchObject({ state: 'UPLOADED', youtubeVideoId: 'yt-video-1', failureReason: null });
     expect(done.body.uploadedAt).toEqual(expect.any(String));
     expect(done.body.jobs.map((j: { step: string; status: string }) => [j.step, j.status])).toEqual([['SCRIPT', 'DONE'], ['RENDER', 'DONE'], ['UPLOAD', 'DONE']]);
@@ -139,7 +133,7 @@ describe('pipeline end to end (real database, every outside service faked)', () 
     expect(yt.received).toBe(300 * 1024);
     // Nothing left to do.
     expect(await worker.runOnce()).toBe(false);
-    const list = await get('/api/videos', mod);
+    const list = await get('/api/videos');
     expect(list.body.items[0]).toMatchObject({ id, state: 'UPLOADED' });
   });
 });

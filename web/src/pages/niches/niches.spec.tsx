@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi } from '../../test/api-mock.ts';
 import { channel, niche, NICHE_ID, north } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import type { DiscoveryRun } from '../../lib/types.ts';
@@ -33,7 +33,6 @@ describe('Settings of a channel', () => {
     let versions = [north(2), north(1)];
     const calls = mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': () => ({ body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: versions[0] } }),
       'GET /niches/:id/norths': () => ({ body: versions }),
       'PUT /niches/:id/north': (req) => {
@@ -65,7 +64,6 @@ describe('Settings of a channel', () => {
     const calls = mockApi({
       ...shared,
       'GET /channels': { body: [channel({ nicheId: NICHE_ID, language: 'es' })] },
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: niche({ north: north(1) }) },
       'GET /niches/:id/norths': { body: [north(1)] },
       'POST /niches/:id/content-draft': { body: { ...north(1), narrator: 'A new voice', prompt: 'Mornings' } },
@@ -84,7 +82,6 @@ describe('Settings of a channel', () => {
   it('maps API field errors to the form', async () => {
     mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
       'GET /niches/:id/norths': { body: [north(1)] },
       'PUT /niches/:id/north': { status: 400, body: { error: 'validation_failed', details: [{ path: 'variations.voices', message: 'Too many items' }] } },
@@ -95,23 +92,9 @@ describe('Settings of a channel', () => {
     expect(await screen.findByText('Too many items')).toBeInTheDocument();
   });
 
-  it('is read-only for moderators', async () => {
-    mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: MODERATOR } },
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
-      'GET /niches/:id/norths': { body: [north(1)] },
-    });
-    renderApp(SETTINGS_TAB);
-    expect(await screen.findByText('Current version: v1')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit content' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete channel' })).not.toBeInTheDocument();
-  });
-
   it('shows why a channel cannot be deleted', async () => {
     mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
       'GET /niches/:id/norths': { body: [north(1)] },
       'DELETE /niches/:id': { status: 409, body: { error: 'niche_in_use' } },
@@ -148,7 +131,6 @@ describe('Reference videos of a channel', () => {
   it('opens a pop-up with the videos, a page at a time, to watch on YouTube', async () => {
     const calls = mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': () => ({ body: nicheBody({ sources: [{ seed: 'history', language: 'en' }], videos: 11 }) }),
       'GET /niches/:id/norths': { body: [north(1)] },
       'GET /niches/:id/reference-videos': ({ query }) => {
@@ -175,7 +157,6 @@ describe('Reference videos of a channel', () => {
     let status: DiscoveryRun['status'] = 'RUNNING';
     const calls = mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': () => ({ body: nicheBody(references) }),
       'GET /niches/:id/norths': { body: [north(1)] },
       'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0, pairsDone: 0, unitsUsed: 0, finishedAt: null }) },
@@ -229,7 +210,6 @@ describe('Reference videos of a channel', () => {
     let lost = 3;
     mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
       'GET /niches/:id/norths': { body: [north(1)] },
       'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
@@ -258,7 +238,6 @@ describe('Reference videos of a channel', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const calls = mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
       'GET /niches/:id/norths': { body: [north(1)] },
       'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
@@ -279,7 +258,6 @@ describe('Reference videos of a channel', () => {
     let busy = true;
     mockApi({
       ...shared,
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /niches/:id': { body: nicheBody({ sources: [], videos: 0 }) },
       'GET /niches/:id/norths': { body: [north(1)] },
       'POST /niches/:id/reference-search': () => (busy ? { status: 409, body: { error: 'discovery_running' } } : { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) }),
@@ -300,22 +278,6 @@ describe('Reference videos of a channel', () => {
     await poll();
     expect(await box.findByText(/No YouTube Data API key/)).toBeInTheDocument();
     expect(box.getByText('No reference videos yet.')).toBeInTheDocument();
-  });
-
-  it('shows the count and the sources to a moderator, without the form', async () => {
-    mockApi({
-      ...shared,
-      'GET /auth/me': { body: { user: MODERATOR } },
-      'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'pt' }], videos: 12 }) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-    });
-    renderApp(SETTINGS_TAB);
-    const box = await findReferences();
-    expect(box.getByText('This channel has 12 reference videos.')).toBeInTheDocument();
-    expect(box.getByText('history · Portuguese')).toBeInTheDocument();
-    expect(box.queryByLabelText('Search term')).not.toBeInTheDocument();
-    expect(box.queryByRole('button', { name: 'Find reference videos' })).not.toBeInTheDocument();
-    expect(box.queryByRole('button', { name: /Search again/ })).not.toBeInTheDocument();
   });
 
   it('words the outcome of a search from its run and the counts', () => {

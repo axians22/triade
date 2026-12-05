@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../test/api-mock.ts';
+import { mockApi, type MockHandler } from '../test/api-mock.ts';
 import { channel, channelScreen, niche, NICHE_ID, video, VIDEO_ID } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
 
@@ -9,7 +9,6 @@ const page = (items: unknown[], total = items.length) => ({ items, total, page: 
 
 function routes(over: Record<string, MockHandler> = {}): Record<string, MockHandler> {
   return {
-    'GET /auth/me': { body: { user: ADMIN } },
     'GET /channels': { body: [channel()] },
     'GET /channels/:id/next-video': { body: { blocked: null, outliersLeft: 9 } },
     'GET /videos': { body: page([]) },
@@ -93,13 +92,8 @@ describe('Channel page', () => {
     confirm.mockRestore();
   });
 
-  it('a moderator sees the videos but neither generates nor deletes; an unknown channel is not found', async () => {
-    mockApi(routes({ 'GET /auth/me': { body: { user: MODERATOR } }, 'GET /videos': { body: page([video({ state: 'FAILED', failureReason: 'script_invalid' })]) } }));
-    const first = renderApp(`/channels/${NICHE_ID}`);
-    expect(await screen.findByRole('link', { name: 'The stapler' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Generate new video' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
-    first.unmount();
+  it('an unknown channel is not found', async () => {
+    mockApi(routes());
     renderApp('/channels/nope');
     expect(await screen.findByText('Not found. It may have been removed.')).toBeInTheDocument();
   });

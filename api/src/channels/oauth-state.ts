@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { languageSchema } from './channels.domain.js';
 
@@ -8,7 +8,8 @@ export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const payloadSchema = z.strictObject({
   nicheId: z.uuid(),
   language: languageSchema,
-  userId: z.uuid(),
+  /** sha256 of the token in the cookie of the browser that started the flow (browserBinding). */
+  browser: z.string().min(1).max(64),
   /** Set when an existing channel is reconnected (new tokens for the same YouTube channel). */
   channelId: z.uuid().optional(),
 });
@@ -16,6 +17,19 @@ const payloadSchema = z.strictObject({
 export type OAuthStatePayload = z.output<typeof payloadSchema>;
 
 const signedSchema = payloadSchema.extend({ exp: z.number().int(), nonce: z.string() });
+
+/** The HttpOnly cookie that ties a consent URL to the browser that asked for it. */
+export const OAUTH_COOKIE = 'triade_oauth';
+
+/** A new cookie token and what goes in the state for it: the state travels in URLs, so it carries only the hash. */
+export function newBrowserToken(): { token: string; binding: string } {
+  const token = randomBytes(24).toString('base64url');
+  return { token, binding: browserBinding(token) };
+}
+
+export function browserBinding(token: string): string {
+  return createHash('sha256').update(token).digest('base64url');
+}
 
 /** A key for this purpose only, derived from SESSION_SECRET (so the raw secret signs nothing else here). */
 function stateKey(secret: string): Buffer {

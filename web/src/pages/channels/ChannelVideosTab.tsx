@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, formatDateTime, Notice, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Channel, MakeResult, NextVideo, Video, VideoPage } from '../../lib/types.ts';
@@ -31,7 +30,7 @@ function madeText(r: MakeResult['result']): { tone: 'ok' | 'warn' | 'danger'; te
   return { tone: 'warn', text: BLOCKED[r] };
 }
 
-function VideoRow({ video, admin, onDeleted }: { video: Video; admin: boolean; onDeleted: () => void }) {
+function VideoRow({ video, onDeleted }: { video: Video; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = video.title ?? video.theme;
@@ -65,7 +64,7 @@ function VideoRow({ video, admin, onDeleted }: { video: Video; admin: boolean; o
         {error && <p className="text-sm text-danger">{error}</p>}
       </div>
       <VideoBadge video={video} />
-      {admin && !inProgress && (
+      {!inProgress && (
         <Button variant="danger" busy={busy} onClick={() => void remove()} aria-label={`Delete: ${name}`}>
           Delete
         </Button>
@@ -83,7 +82,6 @@ export function ChannelVideosTab() {
 
 function Videos({ channel }: { channel: Channel }) {
   const id = channel.id;
-  const user = useUser();
   const [next, setNext] = useState<NextVideo | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A new object reads the videos again, even for the same page.
@@ -157,11 +155,9 @@ function Videos({ channel }: { channel: Channel }) {
             <Link to={`/videos/new?channel=${channel.id}`} className="inline-flex min-h-10 items-center px-2 text-sm text-brand underline">
               Write a topic by hand
             </Link>
-            {user.isAdmin && (
-              <Button variant="primary" busy={making} onClick={() => void make()}>
-                Generate new video
-              </Button>
-            )}
+            <Button variant="primary" busy={making} onClick={() => void make()}>
+              Generate new video
+            </Button>
           </div>
         )}
       </div>
@@ -169,13 +165,9 @@ function Videos({ channel }: { channel: Channel }) {
         <div className="mt-3">
           <Notice tone="info">
             Videos are posted automatically (private) once YouTube is connected.{' '}
-            {user.isAdmin ? (
-              <Link to={`/channels/${channel.nicheId}/settings`} className="font-medium underline">
-                Connect it in Settings
-              </Link>
-            ) : (
-              'An admin connects it in Settings.'
-            )}
+            <Link to={`/channels/${channel.nicheId}/settings`} className="font-medium underline">
+              Connect it in Settings
+            </Link>
           </Notice>
         </div>
       )}
@@ -194,7 +186,7 @@ function Videos({ channel }: { channel: Channel }) {
       {videos && videos.items.length > 0 && (
         <ul className="mt-2">
           {videos.items.map((v) => (
-            <VideoRow key={v.id} video={v} admin={user.isAdmin} onDeleted={reload} />
+            <VideoRow key={v.id} video={v} onDeleted={reload} />
           ))}
         </ul>
       )}

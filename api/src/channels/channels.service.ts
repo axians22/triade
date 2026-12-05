@@ -11,7 +11,7 @@ import { type ChannelIdentity, identityAnswerSchema, identityInput, identityInst
 import { accountState, type ChannelTokenState, channelExpiresAt, YOUTUBE_SCOPES } from './channels.domain.js';
 import { IdentityPhotoService } from './identity-photo.service.js';
 import { GoogleOAuth } from './google-oauth.js';
-import { signOAuthState, verifyOAuthState } from './oauth-state.js';
+import { browserBinding, signOAuthState, verifyOAuthState } from './oauth-state.js';
 
 const PHOTO = { select: { provider: true, author: true, pageUrl: true, query: true, updatedAt: true } } as const;
 type PhotoRow = { provider: string; author: string; pageUrl: string; query: string; updatedAt: Date } | null;
@@ -38,7 +38,7 @@ export interface ChannelView {
   tokenState: ChannelTokenState | null;
   lastError: string | null;
   dailyUploadCap: number | null;
-  /** Tagline, about, sign-off and colours (ADR 0018); null until an admin creates it. */
+  /** Tagline, about, sign-off and colours (ADR 0018); null until it is created. */
   identity: ChannelIdentity | null;
   /** The Edge TTS voice of this channel; null uses the one in Settings. */
   voiceName: string | null;
@@ -48,7 +48,7 @@ export interface ChannelView {
 /** Why a connection failed, shown by the panel (?result=error&reason=...). */
 export type ConnectFailure =
   | 'invalid_state'
-  | 'session_mismatch'
+  | 'other_browser'
   | 'denied'
   | 'google_error'
   | 'no_refresh_token'
@@ -103,7 +103,7 @@ export class ChannelsService {
    * Starts a channel without a YouTube account (ADR 0027), so that its page and videos can be made before connecting.
    * Only for a channel that has no row at all; connecting later fills this one.
    */
-  async createUnconnected(actorId: string, input: { nicheId: string; language: string }): Promise<ChannelView> {
+  async createUnconnected(input: { nicheId: string; language: string }): Promise<ChannelView> {
     const id = randomUUID();
     await this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ name: string }[]>`SELECT name FROM niches WHERE id = ${input.nicheId}::uuid FOR UPDATE`;
@@ -111,46 +111,44 @@ export class ChannelsService {
       if ((await tx.youtubeChannel.count({ where: { nicheId: input.nicheId } })) > 0) throw new AppException(ErrorCode.CHANNEL_EXISTS, 'This channel was already started', HttpStatus.CONFLICT);
       await tx.youtubeChannel.create({ data: { id, nicheId: input.nicheId, language: input.language, title: locked[0]!.name, connectedAt: null, expiresAt: null } });
     });
-    this.logger.log(`Channel ${id} (${input.language}) started without a YouTube account by ${actorId}`);
+    this.logger.log(`Channel ${id} (${input.language}) started without a YouTube account`);
     return this.get(id);
   }
 
   /** The Google consent URL for the YouTube account of this niche, in this language. */
-  async connectUrl(userId: string, input: { nicheId: string; language: string }): Promise<{ url: string }> {
+  async connectUrl(browser: string, input: { nicheId: string; language: string }): Promise<{ url: string }> {
     const client = await this.google.client();
     if ((await this.prisma.niche.count({ where: { id: input.nicheId } })) === 0) throw AppException.notFound('Niche not found');
     if ((await this.prisma.youtubeChannel.count({ where: { nicheId: input.nicheId, ...HAS_ACCOUNT } })) > 0) throw channelExists();
     // What was made before connecting is in the language of its row: that one wins.
     const started = await this.prisma.youtubeChannel.findFirst({ where: { nicheId: input.nicheId, youtubeChannelId: null }, select: { language: true } });
-    const state = { nicheId: input.nicheId, language: started?.language ?? input.language, userId };
+    const state = { nicheId: input.nicheId, language: started?.language ?? input.language, browser };
     return { url: this.consentUrl(client, signOAuthState(state, this.config.sessionSecret)) };
   }
 
   /** The Google consent URL to renew the tokens of a connected channel (weekly while the app is in Testing mode). */
-  async reconnectUrl(userId: string, id: string): Promise<{ url: string }> {
+  async reconnectUrl(browser: string, id: string): Promise<{ url: string }> {
     const client = await this.google.client();
     const row = await this.prisma.youtubeChannel.findUnique({ where: { id } });
     if (!row) throw channelNotFound();
     if (row.youtubeChannelId === null) throw neverConnected();
-    const state = signOAuthState({ nicheId: row.nicheId, language: row.language, userId, channelId: row.id }, this.config.sessionSecret);
+    const state = signOAuthState({ nicheId: row.nicheId, language: row.language, browser, channelId: row.id }, this.config.sessionSecret);
     return { url: this.consentUrl(client, state) };
   }
 
   /**
    * Finishes the OAuth flow (the callback): checks the state, exchanges the code, reads the channel and stores the
-   * tokens encrypted. The state is bound to the admin who started the flow: the callback must come from that admin's
-   * signed-in browser (`sessionUserId`), and they must still be an admin. A leaked consent URL is therefore useless to
-   * anyone else. Returns the panel URL to redirect to; never throws for a user-facing failure.
+   * tokens encrypted. The state is bound to the browser that started the flow (`browserToken` is its cookie), so a
+   * leaked or planted consent URL is useless anywhere else. Returns the panel URL to redirect to; never throws for a
+   * user-facing failure.
    */
-  async completeConnection(query: { code?: string; state?: string; error?: string }, sessionUserId: string | null): Promise<string> {
+  async completeConnection(query: { code?: string; state?: string; error?: string }, browserToken: string | null): Promise<string> {
     const state = query.state ? verifyOAuthState(query.state, this.config.sessionSecret) : null;
-    // With a valid state the admin lands on the settings of that channel; else on the list.
+    // With a valid state the browser lands on the settings of that channel; else on the list.
     const back = (result: 'connected' | 'error', reason?: ConnectFailure) =>
       `${this.config.publicUrl}${state ? `/channels/${state.nicheId}/settings` : '/channels'}?result=${result}${reason ? `&reason=${reason}` : ''}`;
     if (!state) return back('error', 'invalid_state');
-    if (sessionUserId !== state.userId) return back('error', 'session_mismatch');
-    const starter = await this.prisma.user.findUnique({ where: { id: state.userId }, select: { role: true } });
-    if (starter?.role !== 'admin') return back('error', 'session_mismatch');
+    if (!browserToken || browserBinding(browserToken) !== state.browser) return back('error', 'other_browser');
     if (query.error || !query.code) return back('error', 'denied');
     try {
       const client = await this.google.client();
@@ -176,7 +174,7 @@ export class ChannelsService {
       }
       const tokens = { accessToken: credentials.access_token ?? null, accessExpiresAt: credentials.expiry_date ? new Date(credentials.expiry_date) : null, refreshToken: credentials.refresh_token };
       const id = await this.saveConnection(state, channel, tokens);
-      this.logger.log(`YouTube channel ${id} (${state.language}) connected by ${state.userId}`);
+      this.logger.log(`YouTube channel ${id} (${state.language}) connected`);
       return back('connected');
     } catch (err) {
       if (err instanceof ConnectError) return back('error', err.reason);
@@ -217,19 +215,19 @@ export class ChannelsService {
    * Asks the free AI for the channel identity from its name and its niche's current north, and stores it in place of
    * the previous one. An AI failure leaves what was stored.
    */
-  async createIdentity(actorId: string, id: string): Promise<ChannelView> {
+  async createIdentity(id: string): Promise<ChannelView> {
     const channel = await this.prisma.youtubeChannel.findUnique({ where: { id }, include: { niche: { select: { name: true } } } });
     if (!channel) throw channelNotFound();
     const north = await this.prisma.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' } });
     const res = await this.ai.generateJson(identityAnswerSchema, { instructions: identityInstructions(channel.language), input: identityInput({ title: channel.niche.name }, north), name: 'channel_identity', maxOutputTokens: 1500 });
-    this.logger.log(`Identity of channel ${id} written via ${res.provider} for ${actorId}`);
+    this.logger.log(`Identity of channel ${id} written via ${res.provider}`);
     const { photoQuery, ...identity } = res.output;
     await this.saveIdentity(id, identity);
     await this.photos.pickFirst(id, photoQuery);
     return this.get(id);
   }
 
-  /** Stores the identity an admin edited. */
+  /** Stores an edited identity. */
   async saveIdentity(id: string, identity: IdentityInput): Promise<ChannelView> {
     const stored: ChannelIdentity = { ...identity, createdAt: new Date().toISOString() };
     const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: { identity: stored as unknown as Prisma.InputJsonValue } });
@@ -295,7 +293,7 @@ export class ChannelsService {
   }
 
   private async saveConnection(
-    state: { nicheId: string; language: string; userId: string; channelId?: string },
+    state: { nicheId: string; language: string; channelId?: string },
     channel: { id: string; title: string },
     tokens: ChannelTokens,
   ): Promise<string> {
@@ -327,7 +325,7 @@ export class ChannelsService {
         const existing = started ?? rows.find((r) => r.id === sameYoutube?.id) ?? rows.find((r) => r.language === state.language) ?? rows[0];
         const id = existing?.id ?? randomUUID();
         const language = started?.language ?? state.language;
-        const data = { ...fresh, language, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
+        const data = { ...fresh, language, youtubeChannelId: channel.id, ...this.encryptTokens(id, tokens) };
         // The voice and the identity are written in a language: another one starts without them, and without the photo.
         const otherLanguage = existing && primaryLanguage(existing.language) !== primaryLanguage(language);
         if (otherLanguage) await tx.channelPhoto.deleteMany({ where: { channelId: id } });

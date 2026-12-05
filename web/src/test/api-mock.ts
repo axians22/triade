@@ -51,7 +51,3 @@ function jsonResponse(status: number, body: unknown): Response {
   if (status === 204 || body === undefined) return new Response(null, { status: status === 200 ? 204 : status });
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
-
-export const ADMIN = { id: 'u-admin', email: 'admin@example.com', name: 'Ada Admin', avatarUrl: null, role: 'admin', isAdmin: true, isStaff: true } as const;
-export const MODERATOR = { id: 'u-mod', email: 'mod@example.com', name: 'Mo Mod', avatarUrl: null, role: 'moderator', isAdmin: false, isStaff: true } as const;
-export const PLAIN_USER = { id: 'u-user', email: 'user@example.com', name: 'Uma User', avatarUrl: null, role: 'user', isAdmin: false, isStaff: false } as const;

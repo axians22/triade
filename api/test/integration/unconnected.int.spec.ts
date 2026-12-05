@@ -18,7 +18,7 @@ import { TEST_VIDEOS_DIR } from '../env.js';
 import { fakeGoogleState, googleHandlers, type FakeGoogleState } from '../fakes/google.js';
 import { fakeYoutube, type FakeYoutube, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
 import { validNorth } from '../fixtures/north.js';
-import { createTestApp, loginAs, ORIGIN, setGoogleClient } from '../helpers/app.js';
+import { createTestApp, ORIGIN, setGoogleClient, startConsent } from '../helpers/app.js';
 
 const server = setupServer();
 
@@ -26,8 +26,6 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let queue: JobQueue;
-  let admin: string;
-  let mod: string;
   let nicheId: string;
   let northId: string;
   let google: FakeGoogleState;
@@ -50,8 +48,6 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     yt = fakeYoutube();
     app.get<ResumableYoutubePublisher>(YOUTUBE_PUBLISHER).chunkBytes = 256 * 1024;
     server.use(...googleHandlers(google), ...youtubeUploadHandlers(yt));
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
     nicheId = (await prisma.niche.create({ data: { name: 'Calm', slug: 'calm' } })).id;
     northId = (await prisma.nicheNorth.create({ data: { ...validNorth, nicheId, version: 1 } })).id;
   });
@@ -66,9 +62,9 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
   });
 
   const http = () => request(app.getHttpServer());
-  const send = (method: 'post' | 'patch' | 'put' | 'delete', path: string, body?: unknown, cookie = admin) =>
-    http()[method](path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
-  const get = (path: string, cookie = admin) => http().get(path).set('Cookie', cookie);
+  const send = (method: 'post' | 'patch' | 'put' | 'delete', path: string, body?: unknown) =>
+    http()[method](path).set('Origin', ORIGIN).send(body as object);
+  const get = (path: string) => http().get(path);
   const start = async (language = 'pt-br') => (await send('post', '/api/channels', { nicheId, language }).expect(201)).body as { id: string };
 
   /** A video that RENDER just finished: its UPLOAD job is queued. */
@@ -82,32 +78,30 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
 
   /** Connects a YouTube account through the whole OAuth flow; returns where the callback sent the browser. */
   async function connect(youtube = { id: 'UC_calm', title: 'Calma no YouTube' }, language = 'en', niche = nicheId) {
-    const res = await send('post', '/api/channels/connect', { nicheId: niche, language }).expect(200);
-    const state = new URL(res.body.url).searchParams.get('state')!;
+    const { state, cookie } = await startConsent(app, '/api/channels/connect', { nicheId: niche, language });
     google.codes.set('code', { accessToken: 'access-1', refreshToken: 'refresh-1' });
     google.channels.set('access-1', youtube);
-    return (await get(`/api/channels/oauth/callback?code=code&state=${state}`)).headers.location as string;
+    return (await get(`/api/channels/oauth/callback?code=code&state=${state}`).set('Cookie', cookie)).headers.location as string;
   }
 
-  it('an admin starts it with a language: no account, no token state, once per channel', async () => {
-    await send('post', '/api/channels', { nicheId, language: 'pt-BR' }, mod).expect(403);
+  it('starts with a language: no account, no token state, once per channel', async () => {
     await send('post', '/api/channels', { nicheId: '00000000-0000-4000-8000-000000000000', language: 'pt-BR' }).expect(404);
     const both = await Promise.all([send('post', '/api/channels', { nicheId, language: 'pt-br' }), send('post', '/api/channels', { nicheId, language: 'en' })]);
     expect(both.map((r) => r.status).toSorted()).toEqual([201, 409]);
     const made = both.find((r) => r.status === 201)!.body;
     expect(made).toMatchObject({ youtubeChannelId: null, connected: false, tokenState: null, connectedAt: null, expiresAt: null, title: 'Calm', active: true });
-    expect((await get('/api/channels', mod)).body).toHaveLength(1);
+    expect((await get('/api/channels')).body).toHaveLength(1);
     // Nothing to reconnect or disconnect, and the hourly job leaves it alone.
     await send('post', `/api/channels/${made.id}/reconnect`).expect(409);
     await send('delete', `/api/channels/${made.id}`).expect(409);
     expect(await app.get(ChannelsService).refreshTokenStates()).toBe(0);
-    const lines = (await get('/api/niches/lines', mod)).body;
+    const lines = (await get('/api/niches/lines')).body;
     expect(lines.items[0].youtube).toMatchObject({ connected: false, tokenState: null, active: true });
   });
 
   it('makes videos; the upload waits untouched, other steps do not', async () => {
     const { id } = await start();
-    const video = (await send('post', '/api/videos', { channelId: id, theme: 'Respirar', howItShouldBe: '' }, mod).expect(201)).body;
+    const video = (await send('post', '/api/videos', { channelId: id, theme: 'Respirar', howItShouldBe: '' }).expect(201)).body;
     const claimed = await queue.claim();
     expect(claimed).toMatchObject({ videoId: video.id, step: 'SCRIPT' });
 
@@ -117,7 +111,7 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     expect(view).toMatchObject({ state: 'RENDERED', waitingForYoutube: true, jobs: [expect.objectContaining({ step: 'UPLOAD', status: 'PENDING', attempts: 0 })] });
     // It can be given up, then deleted.
     await send('delete', `/api/videos/${waiting}`).expect(409);
-    await send('post', `/api/videos/${waiting}/cancel`, {}, mod).expect(200);
+    await send('post', `/api/videos/${waiting}/cancel`, {}).expect(200);
     await send('delete', `/api/videos/${waiting}`).expect(204);
   });
 

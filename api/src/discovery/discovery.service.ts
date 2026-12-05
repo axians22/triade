@@ -210,7 +210,7 @@ export class DiscoveryService implements OnModuleInit {
    * Creates the niche (and its first north version, from the AI draft when there is one) and marks the candidate
    * CREATED. A taken slug gets a numeric suffix. 409 invalid_state when the candidate is not NEW.
    */
-  async createNiche(actorId: string, id: string): Promise<{ candidate: CandidateView; nicheId: string }> {
+  async createNiche(id: string): Promise<{ candidate: CandidateView; nicheId: string }> {
     const candidate = await this.prisma.nicheCandidate.findUnique({ where: { id } });
     if (!candidate) throw AppException.notFound('Candidate not found');
     // Claim it first: two clicks at once create one niche.
@@ -222,7 +222,7 @@ export class DiscoveryService implements OnModuleInit {
       const name = draft?.nicheName ?? `${capitalize(candidate.seed)} (${candidate.language})`;
       const north = draft ? draftToNorth(draft, { min: s.longMinMinutes, max: s.longMaxMinutes }) : undefined;
       const base = slugify(name) || slugify(candidate.seed) || 'niche';
-      const niche = await this.createWithFreeSlug(actorId, name, base, north);
+      const niche = await this.createWithFreeSlug(name, base, north);
       const row = await this.prisma.nicheCandidate.update({ where: { id }, data: { createdNicheId: niche.id }, include: { run: { select: { startedAt: true } } } });
       return { candidate: toCandidateView(row, row.run.startedAt), nicheId: niche.id };
     } catch (err) {
@@ -239,12 +239,12 @@ export class DiscoveryService implements OnModuleInit {
     return toCandidateView(row, row.run.startedAt);
   }
 
-  private async createWithFreeSlug(actorId: string, name: string, base: string, north: ReturnType<typeof draftToNorth> | undefined) {
+  private async createWithFreeSlug(name: string, base: string, north: ReturnType<typeof draftToNorth> | undefined) {
     for (let i = 1; i <= SLUG_ATTEMPTS; i++) {
       const suffix = i === 1 ? '' : `-${i}`;
       const slug = `${base.slice(0, 60 - suffix.length).replace(/-+$/, '')}${suffix}`;
       try {
-        return await this.niches.create(actorId, { name, slug, ...(north ? { north } : {}) });
+        return await this.niches.create({ name, slug, ...(north ? { north } : {}) });
       } catch (err) {
         if (err instanceof AppException && err.code === ErrorCode.SLUG_TAKEN) continue;
         throw err;

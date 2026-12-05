@@ -19,18 +19,19 @@ describe('migrations and seed on triade_test', () => {
   it('creates every table of the schema', async () => {
     const rows = await prisma.$queryRaw<{ tablename: string }[]>`
       SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename`;
-    expect(rows.map((r) => r.tablename)).toEqual(expect.arrayContaining(['users', 'sessions', 'setup_codes', 'settings']));
+    expect(rows.map((r) => r.tablename)).toEqual(expect.arrayContaining(['niches', 'youtube_channels', 'videos', 'settings']));
   });
 
   it('seeds the settings row with the defaults and never overwrites an edit', async () => {
     expect(await prisma.settings.findUnique({ where: { id: 1 } })).toMatchObject(DEFAULT_SETTINGS);
-    await prisma.settings.update({ where: { id: 1 }, data: { loginSessionDays: 7 } });
+    await prisma.settings.update({ where: { id: 1 }, data: { dailyUploadCap: 7 } });
     await seedSettings(prisma);
-    expect((await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })).loginSessionDays).toBe(7);
+    expect((await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })).dailyUploadCap).toBe(7);
   });
 
-  it('keeps e-mails unique', async () => {
-    await prisma.user.create({ data: { email: 'a@example.com' } });
-    await expect(prisma.user.create({ data: { email: 'a@example.com' } })).rejects.toThrow(/Unique constraint/);
+  it('keeps no account, session or setup code (ADR 0029)', async () => {
+    const rows = await prisma.$queryRaw<{ tablename: string }[]>`
+      SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename IN ('users', 'sessions', 'setup_codes')`;
+    expect(rows).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import { ChannelsService } from '../../src/channels/channels.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { fakeGoogleState, googleHandlers, type FakeGoogleState } from '../fakes/google.js';
-import { createTestApp, loginAs, ORIGIN, setGoogleClient } from '../helpers/app.js';
+import { createTestApp, ORIGIN, setGoogleClient, startConsent } from '../helpers/app.js';
 
 const server = setupServer();
 const DAY = 86_400_000;
@@ -14,8 +14,6 @@ const DAY = 86_400_000;
 describe('YouTube channel connection (real database, faked Google)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let admin: string;
-  let mod: string;
   let nicheId: string;
   let google: FakeGoogleState;
 
@@ -29,8 +27,6 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     await setGoogleClient(app);
     google = fakeGoogleState();
     server.use(...googleHandlers(google));
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
     nicheId = (await prisma.niche.create({ data: { name: 'Calm', slug: 'calm' } })).id;
   });
   afterEach(() => server.resetHandlers());
@@ -40,17 +36,21 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   });
 
   const api = () => request(app.getHttpServer());
-  const post = (path: string, body: unknown, cookie = admin) => api().post(path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
+  const post = (path: string, body: unknown) => api().post(path).set('Origin', ORIGIN).send(body as object);
+
+  /** The cookie of the browser that got each state. */
+  const browsers = new Map<string, string>();
+  const consent = async (path: string, body: object = {}) => {
+    const started = await startConsent(app, path, body);
+    browsers.set(started.state, started.cookie);
+    return started.state;
+  };
 
   /** Starts a connection and returns the state from the consent URL. */
-  async function startConnect(body: { nicheId: string; language: string }): Promise<string> {
-    const res = await post('/api/channels/connect', body);
-    expect(res.status).toBe(200);
-    return new URL(res.body.url).searchParams.get('state')!;
-  }
+  const startConnect = (body: { nicheId: string; language: string }) => consent('/api/channels/connect', body);
 
-  /** Google's redirect back to the callback (a top-level GET from the admin's browser: session cookie, no Origin). */
-  const callback = (params: Record<string, string>, cookie: string | null = admin) => {
+  /** Google's redirect back to the callback: a top-level GET, with the cookie of that browser and no Origin. */
+  const callback = (params: Record<string, string>, cookie: string | null = browsers.get(params.state ?? '') ?? null) => {
     const req = api().get('/api/channels/oauth/callback').query(params);
     return cookie ? req.set('Cookie', cookie) : req;
   };
@@ -93,7 +93,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     const tokens = await app.get(ChannelsService).tokens(row.id);
     expect(tokens).toMatchObject({ refreshToken: 'refresh-code-1', accessToken: 'access-code-1' });
 
-    const list = await api().get('/api/channels').set('Cookie', mod);
+    const list = await api().get('/api/channels');
     expect(list.status).toBe(200);
     expect(list.body).toEqual([expect.objectContaining({ id: row.id, title: 'Calma', nicheName: 'Calm', language: 'pt-BR', tokenState: 'connected', active: true, dailyUploadCap: null })]);
     expect(JSON.stringify(list.body)).not.toMatch(/refresh-|access-|Ciphertext/);
@@ -103,7 +103,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
     const back = await loc({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
     expect(back).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
-    expect((await api().get('/api/channels').set('Cookie', mod)).body[0]).toMatchObject({ name: 'Calm', title: 'Calma' });
+    expect((await api().get('/api/channels')).body[0]).toMatchObject({ name: 'Calm', title: 'Calma' });
     expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
   });
 
@@ -144,8 +144,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     const [row] = await prisma.youtubeChannel.findMany();
     // A second row, as channels connected before ADR 0025 could have.
     await prisma.youtubeChannel.create({ data: { id: '99999999-9999-4999-8999-999999999999', youtubeChannelId: 'UC_old', title: 'Old', nicheId, language: 'es', active: false, connectedAt: new Date(), expiresAt: new Date() } });
-    const { body } = await post('/api/channels/99999999-9999-4999-8999-999999999999/reconnect', {});
-    const state = new URL(body.url).searchParams.get('state')!;
+    const state = await consent('/api/channels/99999999-9999-4999-8999-999999999999/reconnect');
     grant('code-2', { id: 'UC_old', title: 'Old' });
     expect((await callback({ code: 'code-2', state })).headers.location).toMatch(/reason=channel_exists$/);
     expect(await prisma.youtubeChannel.count({ where: { active: true } })).toBe(1);
@@ -178,19 +177,46 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect(await prisma.youtubeChannel.count()).toBe(0);
   });
 
-  it('only the admin who started the connection can finish it, in their own signed-in browser', async () => {
+  it('only the browser that started the connection can finish it', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
-    const state = await startConnect({ nicheId, language: 'en' });
-    const other = await loginAs(app, 'other-admin@example.com', 'admin');
-    for (const cookie of [null, mod, other]) {
-      expect((await callback({ code: 'code-1', state }, cookie)).headers.location).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=error&reason=session_mismatch`);
+    const mine = await startConsent(app, '/api/channels/connect', { nicheId, language: 'en' });
+    const theirs = await startConsent(app, '/api/channels/connect', { nicheId, language: 'en' });
+    const refused = `http://127.0.0.1:5180/channels/${nicheId}/settings?result=error&reason=other_browser`;
+    // No cookie, the cookie of another flow, and the hash that travels in the state presented as the cookie.
+    const leaked = JSON.parse(Buffer.from(mine.state.split('.')[0]!, 'base64url').toString()).browser as string;
+    for (const cookie of [null, theirs.cookie, `triade_oauth=${leaked}`, 'triade_oauth=']) {
+      expect((await callback({ code: 'code-1', state: mine.state }, cookie)).headers.location).toBe(refused);
     }
-    // Demoted after starting: the state no longer works.
-    const owner = await prisma.user.findFirstOrThrow({ where: { email: 'owner@example.com' } });
-    await prisma.user.update({ where: { id: owner.id }, data: { role: 'moderator' } });
-    expect((await callback({ code: 'code-1', state })).headers.location).toMatch(/reason=session_mismatch$/);
     expect(google.tokenRequests).toHaveLength(0);
     expect(await prisma.youtubeChannel.count()).toBe(0);
+    expect((await callback({ code: 'code-1', state: mine.state }, mine.cookie)).headers.location).toMatch(/result=connected$/);
+  });
+
+  it('the cookie is HttpOnly, SameSite=Lax, for the callback only, and the callback drops it', async () => {
+    const res = await post('/api/channels/connect', { nicheId, language: 'en' });
+    const [cookie] = res.headers['set-cookie'] as unknown as string[];
+    expect(cookie).toMatch(/^triade_oauth=[\w-]{32}; Max-Age=600; Path=\/api\/channels\/oauth; Expires=[^;]+; HttpOnly; SameSite=Lax$/);
+    const back = await callback({ error: 'access_denied', state: new URL(res.body.url).searchParams.get('state')! }, cookie!.split(';')[0]!);
+    expect((back.headers['set-cookie'] as unknown as string[])[0]).toMatch(/^triade_oauth=; Path=\/api\/channels\/oauth; Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('a connection starts only from the address Google sends the browser back to', async () => {
+    const res = await api().post('/api/channels/connect').set('Origin', 'http://localhost:5180').send({ nicheId, language: 'en' });
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ error: 'wrong_address', message: 'Open the panel at http://127.0.0.1:5180 to connect YouTube' });
+    expect(res.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('has no sign-in, but refuses other hosts, and writes from any other origin', async () => {
+    expect((await api().get('/api/channels')).status).toBe(200);
+    expect((await api().get('/api/channels').set('Host', 'rebind.example')).status).toBe(403);
+    expect((await api().get('/api/auth/me')).status).toBe(404);
+    for (const origin of [undefined, 'https://evil.example']) {
+      const req = api().post('/api/channels/connect').send({ nicheId, language: 'en' });
+      const res = await (origin ? req.set('Origin', origin) : req);
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe('origin_not_allowed');
+    }
   });
 
   it('reports denied consent, a refused code, a missing refresh token and an account without a channel', async () => {
@@ -210,14 +236,13 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     const row = await prisma.youtubeChannel.findFirstOrThrow();
     await prisma.youtubeChannel.update({ where: { id: row.id }, data: { connectedAt: new Date(Date.now() - 6 * DAY), expiresAt: new Date(Date.now() + DAY), tokenState: 'error', lastError: 'boom' } });
 
-    const other = await post(`/api/channels/${row.id}/reconnect`, {});
+    const other = await consent(`/api/channels/${row.id}/reconnect`);
     grant('code-x', { id: 'UC_other', title: 'Other' });
-    expect((await callback({ code: 'code-x', state: new URL(other.body.url).searchParams.get('state')! })).headers.location).toMatch(/reason=channel_mismatch$/);
+    expect((await callback({ code: 'code-x', state: other })).headers.location).toMatch(/reason=channel_mismatch$/);
 
-    const res = await post(`/api/channels/${row.id}/reconnect`, {});
-    expect(res.status).toBe(200);
+    const again = await consent(`/api/channels/${row.id}/reconnect`);
     grant('code-2', { id: 'UC_a', title: 'A renamed' });
-    expect((await callback({ code: 'code-2', state: new URL(res.body.url).searchParams.get('state')! })).headers.location).toMatch(/result=connected$/);
+    expect((await callback({ code: 'code-2', state: again })).headers.location).toMatch(/result=connected$/);
     const renewed = await prisma.youtubeChannel.findUniqueOrThrow({ where: { id: row.id } });
     expect(renewed).toMatchObject({ title: 'A renamed', tokenState: 'connected', lastError: null });
     expect(renewed.expiresAt!.getTime()).toBeGreaterThan(Date.now() + 6 * DAY);
@@ -241,11 +266,11 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
     await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
     const row = await prisma.youtubeChannel.findFirstOrThrow();
-    const patched = await api().patch(`/api/channels/${row.id}`).set('Origin', ORIGIN).set('Cookie', admin).send({ dailyUploadCap: 2 });
+    const patched = await api().patch(`/api/channels/${row.id}`).set('Origin', ORIGIN).send({ dailyUploadCap: 2 });
     expect(patched.body.dailyUploadCap).toBe(2);
-    expect((await api().patch(`/api/channels/${row.id}`).set('Origin', ORIGIN).set('Cookie', admin).send({ dailyUploadCap: 0 })).status).toBe(400);
+    expect((await api().patch(`/api/channels/${row.id}`).set('Origin', ORIGIN).send({ dailyUploadCap: 0 })).status).toBe(400);
 
-    expect((await api().delete(`/api/channels/${row.id}`).set('Origin', ORIGIN).set('Cookie', admin)).status).toBe(204);
+    expect((await api().delete(`/api/channels/${row.id}`).set('Origin', ORIGIN)).status).toBe(204);
     const off = await prisma.youtubeChannel.findFirstOrThrow();
     expect(off).toMatchObject({ active: false, refreshCiphertext: null, accessCiphertext: null });
     expect(await app.get(ChannelsService).tokens(row.id)).toBeNull();
@@ -258,15 +283,13 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   it('a niche with a channel cannot be deleted (409 niche_in_use)', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
     await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const res = await api().delete(`/api/niches/${nicheId}`).set('Origin', ORIGIN).set('Cookie', admin);
+    const res = await api().delete(`/api/niches/${nicheId}`).set('Origin', ORIGIN);
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('niche_in_use');
   });
 
-  it('moderators only list; validation and unknown niches', async () => {
-    expect((await post('/api/channels/connect', { nicheId, language: 'en' }, mod)).status).toBe(403);
+  it('validates the request and answers 404 for an unknown niche', async () => {
     expect((await post('/api/channels/connect', { nicheId, language: 'english' })).status).toBe(400);
     expect((await post('/api/channels/connect', { nicheId: '00000000-0000-4000-8000-000000000000', language: 'en' })).status).toBe(404);
-    expect((await api().get('/api/channels')).status).toBe(401);
   });
 });

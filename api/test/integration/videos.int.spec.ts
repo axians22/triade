@@ -8,14 +8,11 @@ import { validNorth } from '../fixtures/north.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
 import { resetDatabase } from '../db/reset.js';
 import { TEST_VIDEOS_DIR } from '../env.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN } from '../helpers/app.js';
 
 describe('videos API (real database)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let admin: string;
-  let mod: string;
-  let user: string;
   let seeded: SeededChannel;
 
   beforeAll(async () => {
@@ -24,19 +21,16 @@ describe('videos API (real database)', () => {
   });
   beforeEach(async () => {
     await resetDatabase(prisma);
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
-    user = await loginAs(app, 'ana@example.com', 'user');
     seeded = await seedChannel(app);
   });
   afterAll(async () => app.close());
 
   const api = () => request(app.getHttpServer());
-  const post = (path: string, body: unknown = {}, cookie = mod) => api().post(path).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
-  const del = (id: string, cookie = admin) => api().delete(`/api/videos/${id}`).set('Origin', ORIGIN).set('Cookie', cookie);
-  const create = (body: Record<string, unknown> = {}, cookie = mod) => post('/api/videos', { channelId: seeded.channelId, theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', ...body }, cookie);
+  const post = (path: string, body: unknown = {}) => api().post(path).set('Origin', ORIGIN).send(body as object);
+  const del = (id: string) => api().delete(`/api/videos/${id}`).set('Origin', ORIGIN);
+  const create = (body: Record<string, unknown> = {}) => post('/api/videos', { channelId: seeded.channelId, theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', ...body });
 
-  it('a moderator queues a video with the current north version and a SCRIPT job', async () => {
+  it('queues a video with the current north version and a SCRIPT job', async () => {
     const res = await create();
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ state: 'QUEUED', theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', northVersion: 1, language: 'en', channelId: seeded.channelId });
@@ -44,11 +38,11 @@ describe('videos API (real database)', () => {
     expect(res.body).not.toHaveProperty('videoPath');
   });
 
-  it('staff watch the rendered MP4, whole or in ranges', async () => {
+  it('serves the rendered MP4, whole or in ranges', async () => {
     const { body: video } = await create();
     const file = `/api/videos/${video.id}/file`;
-    const get = (range?: string, cookie = mod) => {
-      const req = api().get(file).set('Cookie', cookie);
+    const get = (range?: string) => {
+      const req = api().get(file);
       return range ? req.set('Range', range) : req;
     };
     expect(video.hasFile).toBe(false);
@@ -58,7 +52,7 @@ describe('videos API (real database)', () => {
     onTestFinished(() => rm(TEST_VIDEOS_DIR, { recursive: true, force: true }));
     await writeFile(join(TEST_VIDEOS_DIR, 'task-1', 'final-1.mp4'), '0123456789');
     await prisma.video.update({ where: { id: video.id }, data: { videoPath: 'task-1/final-1.mp4' } });
-    expect((await api().get(`/api/videos/${video.id}`).set('Cookie', mod)).body.hasFile).toBe(true);
+    expect((await api().get(`/api/videos/${video.id}`)).body.hasFile).toBe(true);
 
     const whole = await get().buffer(true).expect(200);
     expect(whole.headers).toMatchObject({ 'content-type': 'video/mp4', 'content-length': '10', 'accept-ranges': 'bytes', 'cache-control': 'private, no-store' });
@@ -68,8 +62,6 @@ describe('videos API (real database)', () => {
     expect(Buffer.from(part.body).toString()).toBe('234');
     expect((await get('bytes=20-').expect(416)).headers['content-range']).toBe('bytes */10');
 
-    await get(undefined, user).expect(403);
-    await api().get(file).expect(401);
     // A stored path that leaves the videos folder is never opened.
     await prisma.video.update({ where: { id: video.id }, data: { videoPath: '../outside.mp4' } });
     await get().expect(404);
@@ -77,8 +69,8 @@ describe('videos API (real database)', () => {
 
   it('a north edited later does not change the queued video', async () => {
     const { body: video } = await create();
-    await api().put(`/api/niches/${seeded.nicheId}/north`).set('Origin', ORIGIN).set('Cookie', admin).send({ ...validNorth, promise: 'new' });
-    expect((await api().get(`/api/videos/${video.id}`).set('Cookie', mod)).body.northVersion).toBe(1);
+    await api().put(`/api/niches/${seeded.nicheId}/north`).set('Origin', ORIGIN).send({ ...validNorth, promise: 'new' });
+    expect((await api().get(`/api/videos/${video.id}`)).body.northVersion).toBe(1);
     expect((await create()).body.northVersion).toBe(2);
   });
 
@@ -101,13 +93,13 @@ describe('videos API (real database)', () => {
 
   it('lists newest first with pagination', async () => {
     for (const theme of ['one', 'two', 'three']) await create({ theme });
-    const page1 = await api().get('/api/videos?pageSize=2').set('Cookie', mod);
+    const page1 = await api().get('/api/videos?pageSize=2');
     expect(page1.status).toBe(200);
     expect(page1.body).toMatchObject({ total: 3, page: 1, pageSize: 2 });
     expect(page1.body.items.map((v: { theme: string }) => v.theme)).toEqual(['three', 'two']);
-    const page2 = await api().get('/api/videos?page=2&pageSize=2').set('Cookie', mod);
+    const page2 = await api().get('/api/videos?page=2&pageSize=2');
     expect(page2.body.items.map((v: { theme: string }) => v.theme)).toEqual(['one']);
-    expect((await api().get('/api/videos?pageSize=500').set('Cookie', mod)).status).toBe(400);
+    expect((await api().get('/api/videos?pageSize=500')).status).toBe(400);
   });
 
   it('retry: only a FAILED video, which goes back to QUEUED with its failed step re-armed', async () => {
@@ -140,12 +132,9 @@ describe('videos API (real database)', () => {
     expect((await post(`/api/videos/${running.id}/cancel`)).status).toBe(409);
   });
 
-  it('staff only; unknown ids 404', async () => {
-    expect((await create({}, user)).status).toBe(403);
-    expect((await api().get('/api/videos').set('Cookie', user)).status).toBe(403);
-    expect((await api().get('/api/videos')).status).toBe(401);
-    expect((await create({}, admin)).status).toBe(201);
-    expect((await api().get('/api/videos/00000000-0000-4000-8000-000000000000').set('Cookie', mod)).status).toBe(404);
+  it('unknown ids are 404', async () => {
+    expect((await create({})).status).toBe(201);
+    expect((await api().get('/api/videos/00000000-0000-4000-8000-000000000000')).status).toBe(404);
     expect((await post('/api/videos/00000000-0000-4000-8000-000000000000/retry')).status).toBe(404);
   });
 
@@ -153,16 +142,15 @@ describe('videos API (real database)', () => {
     const other = await seedChannel(app, { language: 'es' });
     await create({ theme: 'mine' });
     await create({ theme: 'theirs', channelId: other.channelId });
-    const res = await api().get(`/api/videos?channelId=${seeded.channelId}`).set('Cookie', mod);
+    const res = await api().get(`/api/videos?channelId=${seeded.channelId}`);
     expect(res.body).toMatchObject({ total: 1, page: 1 });
     expect(res.body.items[0]).toMatchObject({ theme: 'mine', nicheId: seeded.nicheId, nicheName: expect.any(String) });
-    expect((await api().get('/api/videos?channelId=nope').set('Cookie', mod)).status).toBe(400);
+    expect((await api().get('/api/videos?channelId=nope')).status).toBe(400);
   });
 
-  it('delete: an admin removes a video that is not being made, with its jobs; the idea it came from stays', async () => {
+  it('delete: removes a video that is not being made, with its jobs; the idea it came from stays', async () => {
     const { body: video } = await create();
     expect((await del(video.id)).body.error).toBe('invalid_state');
-    expect((await del(video.id, mod)).status).toBe(403);
     await prisma.video.update({ where: { id: video.id }, data: { state: 'UPLOADED' } });
     const idea = await prisma.videoIdea.create({ data: { channelId: seeded.channelId, sourceVideoId: 'abc', source: {}, theme: 't', howItShouldBe: '', videoId: video.id } });
     expect((await del(video.id)).status).toBe(204);

@@ -10,7 +10,8 @@ RUN npm ci --include=dev
 COPY . .
 RUN npm run build
 
-# --- runtime: production dependencies only, non-root.
+# --- runtime: production dependencies only, non-root. NODE_ENV=production is refused by the API (the panel has no
+# sign-in, ADR 0029), so the image runs only where it is deliberately overridden, as docker-compose.yaml does.
 FROM node:24.22.1-alpine AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

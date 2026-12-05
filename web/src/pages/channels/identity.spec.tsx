@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi } from '../../test/api-mock.ts';
 import { channel, channelScreen, NICHE_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { voicesFor } from './ChannelIdentity.tsx';
@@ -41,7 +41,6 @@ describe('Channel identity', () => {
     let current = pt({ identity });
     const photo = { id: '11', thumbnail: 'https://pixabay.com/get/web-11.jpg', author: 'author11', pageUrl: 'https://pixabay.com/photos/ruins-11/' };
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       ...channelScreen(),
       'GET /channels': () => ({ body: [current] }),
       'GET /channels/:id/identity/photos': ({ query }) => ({ body: { provider: 'pixabay', items: [photo], total: 20, page: Number(query.get('page')), pageSize: 9 } }),
@@ -73,7 +72,6 @@ describe('Channel identity', () => {
   it('an admin creates the identity and sees the avatar, the banner and the texts', async () => {
     let current = pt();
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       ...channelScreen(),
       'GET /channels': () => ({ body: [current] }),
       'POST /channels/:id/identity': () => {
@@ -98,7 +96,6 @@ describe('Channel identity', () => {
   it('an admin edits the texts and picks the channel voice', async () => {
     let current = pt({ identity });
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       ...channelScreen(),
       'GET /channels': () => ({ body: [current] }),
       'PUT /channels/:id/identity': (req) => {
@@ -124,16 +121,5 @@ describe('Channel identity', () => {
     await userEvent.selectOptions(voice, 'Francisca (female)');
     await vi.waitFor(() => expect(screen.getByLabelText('Channel voice')).toHaveValue('pt-BR-FranciscaNeural'));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ voiceName: 'pt-BR-FranciscaNeural' });
-  });
-
-  it('a moderator reads the identity without the buttons that change it', async () => {
-    mockApi({ 'GET /auth/me': { body: { user: MODERATOR } }, ...channelScreen(), 'GET /channels': { body: [pt({ identity })] } });
-    renderApp(`/channels/${NICHE_ID}/settings`);
-    const card = await screen.findByRole('region', { name: 'Identity of Energia Instantânea' });
-    expect(within(card).getByText('Um minuto para virar o dia')).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Download avatar' })).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: 'Edit identity' })).not.toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: 'Write a new identity' })).not.toBeInTheDocument();
-    expect(within(card).queryByLabelText('Channel voice')).not.toBeInTheDocument();
   });
 });

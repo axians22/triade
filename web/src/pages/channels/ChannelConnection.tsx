@@ -12,7 +12,7 @@ const DAY_MS = 86_400_000;
 /** Why Google's round trip failed (?result=error&reason=..., api ChannelsService.completeConnection). */
 export const CONNECT_FAILURES: Record<string, string> = {
   invalid_state: 'The connection link expired or was changed. Start again with “Connect channel”.',
-  session_mismatch: 'Finish the connection in the same browser, signed in as the admin who started it. Start again with “Connect channel”.',
+  other_browser: 'Finish the connection in the same browser that started it. Start again with “Connect channel”.',
   denied: 'The Google consent was cancelled or denied.',
   google_error: 'Google refused the connection. Try again in a moment.',
   no_refresh_token: 'Google did not send a refresh token. Remove Tríade’s access in your Google account permissions, then connect again.',
@@ -102,10 +102,10 @@ export function ConnectForm({ nicheId, fixed }: { nicheId: string; fixed?: strin
   );
 }
 
-type RowProps = { channel: Channel; admin: boolean; onChanged: () => void };
+type RowProps = { channel: Channel; onChanged: () => void };
 
 /** The language of a channel without an account; the API refuses once there is a video. */
-function LanguageForm({ channel, onChanged }: Omit<RowProps, 'admin'>) {
+function LanguageForm({ channel, onChanged }: RowProps) {
   const [language, setLanguage] = useState(channel.language);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -149,16 +149,16 @@ function LanguageForm({ channel, onChanged }: Omit<RowProps, 'admin'>) {
 }
 
 /** A channel started without a YouTube account (ADR 0027): no token to show, but its identity and voice work. */
-function UnconnectedRow({ channel, admin, onChanged }: RowProps) {
+function UnconnectedRow({ channel, onChanged }: RowProps) {
   return (
     <li className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0">
       <h3 className="font-medium">Not connected to YouTube yet</h3>
       <p className="text-sm text-muted">
         {channel.language} · videos can be made now; videos are posted (private) once YouTube is connected.
       </p>
-      {admin && <LanguageForm key={`language:${channel.language}`} channel={channel} onChanged={onChanged} />}
+      <LanguageForm key={`language:${channel.language}`} channel={channel} onChanged={onChanged} />
       {/* Another language clears the identity: an editor left open would have nothing to edit. */}
-      <ChannelIdentity key={`identity:${channel.language}`} channel={channel} admin={admin} onChanged={onChanged} />
+      <ChannelIdentity key={`identity:${channel.language}`} channel={channel} onChanged={onChanged} />
     </li>
   );
 }
@@ -168,7 +168,7 @@ export function ChannelRow(props: RowProps) {
   return props.channel.connected ? <AccountRow {...props} /> : <UnconnectedRow {...props} />;
 }
 
-function AccountRow({ channel, admin, onChanged }: RowProps) {
+function AccountRow({ channel, onChanged }: RowProps) {
   const [busy, setBusy] = useState<'reconnect' | 'disconnect' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const badge = channel.active ? STATE_BADGE[channel.tokenState ?? 'expired'] : { tone: 'danger' as const, label: 'Disconnected' };
@@ -214,19 +214,17 @@ function AccountRow({ channel, admin, onChanged }: RowProps) {
       {soon && <Notice tone="warn">The YouTube token expires soon (Google’s Testing mode allows 7 days). Reconnect to keep uploading.</Notice>}
       {channel.active && channel.tokenState === 'expired' && <Notice tone="danger">The YouTube token expired. Reconnect the channel to upload again.</Notice>}
       {channel.lastError && channel.tokenState === 'error' && <Notice tone="danger">Google refused the token: {channel.lastError}</Notice>}
-      {channel.active && <ChannelIdentity channel={channel} admin={admin} onChanged={onChanged} />}
-      {admin && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void reconnect()} busy={busy === 'reconnect'} disabled={busy !== null}>
-            Reconnect
+      {channel.active && <ChannelIdentity channel={channel} onChanged={onChanged} />}
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => void reconnect()} busy={busy === 'reconnect'} disabled={busy !== null}>
+          Reconnect
+        </Button>
+        {channel.active && (
+          <Button variant="danger" onClick={() => void disconnect()} busy={busy === 'disconnect'} disabled={busy !== null}>
+            Disconnect
           </Button>
-          {channel.active && (
-            <Button variant="danger" onClick={() => void disconnect()} busy={busy === 'disconnect'} disabled={busy !== null}>
-              Disconnect
-            </Button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
       {error && <Notice tone="danger">{error}</Notice>}
     </li>
   );

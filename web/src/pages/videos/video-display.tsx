@@ -35,7 +35,7 @@ export function VideoBadge({ video }: { video: { state: VideoState; waitingForYo
 export const FAILURE_REASONS: Record<string, string> = {
   script_invalid: 'The AI did not write a usable script. Retry, or change the topic.',
   script_failed: 'The script step failed.',
-  ai_key_missing: 'No AI provider has a key. An admin must add one in Settings › API keys.',
+  ai_key_missing: 'No AI provider has a key. Add one in Settings › API keys.',
   ai_key_invalid: 'The AI providers rejected their keys. Check them in Settings › API keys.',
   ai_unavailable: 'The AI providers did not answer. Retry later.',
   factory_not_configured: 'The video factory is not configured (FACTORY_URL and FACTORY_API_KEY on the API).',
@@ -45,7 +45,7 @@ export const FAILURE_REASONS: Record<string, string> = {
   render_timeout: 'Rendering took too long.',
   render_rejected: 'The video factory rejected the request.',
   render_invalid: 'The rendered file is missing, empty or too large.',
-  stock_key_missing: 'No Pexels key. An admin must add it in Settings › API keys.',
+  stock_key_missing: 'No Pexels key. Add it in Settings › API keys.',
   token_expired: 'The channel’s YouTube token expired. Reconnect the channel, then retry.',
   token_error: 'Google refused the channel’s token. Reconnect the channel, then retry.',
   upload_failed: 'The upload to YouTube failed.',

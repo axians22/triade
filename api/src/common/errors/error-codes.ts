@@ -3,7 +3,6 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 /** Stable error codes shared with the web panel (ADR 0005). The panel picks its text from the code. */
 export enum ErrorCode {
   VALIDATION_FAILED = 'validation_failed',
-  UNAUTHENTICATED = 'unauthenticated',
   FORBIDDEN = 'forbidden',
   ORIGIN_NOT_ALLOWED = 'origin_not_allowed',
   NOT_FOUND = 'not_found',
@@ -11,18 +10,8 @@ export enum ErrorCode {
   PAYLOAD_TOO_LARGE = 'payload_too_large',
   RATE_LIMITED = 'rate_limited',
   DATABASE_UNAVAILABLE = 'database_unavailable',
-  /** 503: the Google OAuth client is not set (Settings, or the setup screen). */
+  /** 503: the Google OAuth client is not set (Settings). */
   GOOGLE_NOT_CONFIGURED = 'google_not_configured',
-  /** 401: the Google ID token is invalid, expired or for another client. */
-  INVALID_GOOGLE_TOKEN = 'invalid_google_token',
-  /** 503: Google could not be reached to check the sign-in. */
-  GOOGLE_UNAVAILABLE = 'google_unavailable',
-  /** 403: the first-admin setup code is wrong (or already used). */
-  SETUP_CODE_INVALID = 'setup_code_invalid',
-  /** 409: an admin already exists, so the setup code is no longer accepted. */
-  SETUP_CLOSED = 'setup_closed',
-  /** 409: the change would leave no admin. */
-  LAST_ADMIN = 'last_admin',
   /** 503: no AI provider in the order has a key. */
   AI_KEY_MISSING = 'ai_key_missing',
   /** 503: every AI provider that was tried rejected its key. */
@@ -35,6 +24,8 @@ export enum ErrorCode {
   AI_BAD_OUTPUT = 'ai_bad_output',
   /** 502: the AI did not answer (mixed or unknown failures). */
   AI_UNAVAILABLE = 'ai_unavailable',
+  /** 409: a YouTube connection must be started from PUBLIC_URL, where Google sends the browser back. */
+  WRONG_ADDRESS = 'wrong_address',
   /** 409: another niche already uses this slug. */
   SLUG_TAKEN = 'slug_taken',
   /** 409: the niche still has channels or videos. */
@@ -85,10 +76,6 @@ export class AppException extends HttpException {
   static forbidden(code: ErrorCode = ErrorCode.FORBIDDEN, message = 'Forbidden'): AppException {
     return new AppException(code, message, HttpStatus.FORBIDDEN);
   }
-
-  static unauthenticated(message = 'Authentication required'): AppException {
-    return new AppException(ErrorCode.UNAUTHENTICATED, message, HttpStatus.UNAUTHORIZED);
-  }
 }
 
 /** Code used for plain Nest/HTTP exceptions that were not thrown as AppException. */
@@ -96,8 +83,6 @@ export function codeForStatus(status: number): ErrorCode {
   switch (status) {
     case 400:
       return ErrorCode.VALIDATION_FAILED;
-    case 401:
-      return ErrorCode.UNAUTHENTICATED;
     case 403:
       return ErrorCode.FORBIDDEN;
     case 404:

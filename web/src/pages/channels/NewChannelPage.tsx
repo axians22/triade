@@ -1,7 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
-import { AdminOnlyNotice } from '../../components/Layout.tsx';
 import { Button, buttonClass, Card, Crumbs, Notice, PageHeader, Spinner, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { handleOf } from '../../lib/handle.ts';
@@ -110,7 +108,6 @@ function Continue({ onClick, label = 'Continue' }: { onClick: () => void; label?
 
 /** The registration in steps (ADR 0025): channel, content, reference videos and YouTube. Each step saves. */
 export function NewChannelPage() {
-  const user = useUser();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const channelId = params.get('channel') ?? '';
@@ -145,7 +142,6 @@ export function NewChannelPage() {
     setParams({ step: next, ...(channel ? { channel } : {}) });
   };
 
-  if (!user.isAdmin) return <AdminOnlyNotice />;
   const loaded = data && data.id === channelId ? data : null;
   const waiting = channelId && !loaded;
   const channel = loaded?.niche ?? null;
@@ -186,7 +182,7 @@ export function NewChannelPage() {
       {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language} onSaved={reload} go={go} />}
       {channel && step === 'references' && (
         <>
-          <ReferenceVideosCard niche={channel} canEdit onChanged={referencesChanged} />
+          <ReferenceVideosCard niche={channel} onChanged={referencesChanged} />
           <Continue onClick={() => go('youtube')} />
         </>
       )}

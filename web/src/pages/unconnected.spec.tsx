@@ -1,14 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { browser } from '../lib/browser.ts';
-import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../test/api-mock.ts';
+import { mockApi, type MockHandler } from '../test/api-mock.ts';
 import { channelScreen, NICHE_ID, unconnected, video, VIDEO_ID } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
 import { channelState, connectionFailed } from './channels/channel-state.ts';
 
 const empty = { items: [], total: 0, page: 1, pageSize: 10 };
-const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
-  'GET /auth/me': { body: { user } },
+const routes = (over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
   ...channelScreen(),
   'GET /channels': { body: [unconnected()] },
   'GET /channels/:id/next-video': { body: { blocked: null, outliersLeft: 2 } },
@@ -22,7 +21,7 @@ describe('A channel not started yet', () => {
   it('starts without YouTube from the videos tab, in the chosen language', async () => {
     let rows: unknown[] = [];
     const calls = mockApi(
-      routes(ADMIN, {
+      routes({
         ...channelScreen(),
         'GET /channels': () => ({ body: rows }),
         'POST /channels': () => {
@@ -44,7 +43,7 @@ describe('A channel not started yet', () => {
   it('asks for a language, and reads the channel again when it was started meanwhile', async () => {
     let rows: unknown[] = [];
     const calls = mockApi(
-      routes(ADMIN, {
+      routes({
         'GET /channels': () => ({ body: rows }),
         'POST /channels': () => {
           rows = [unconnected()];
@@ -60,13 +59,6 @@ describe('A channel not started yet', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Start making videos' }));
     expect(await screen.findByRole('button', { name: 'Generate new video' })).toBeInTheDocument();
   });
-
-  it('gives a moderator text only', async () => {
-    mockApi(routes(MODERATOR, { 'GET /channels': { body: [] } }));
-    renderApp(`/channels/${NICHE_ID}`);
-    expect(await screen.findByText(/An admin starts this channel/)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Language of the channel')).not.toBeInTheDocument();
-  });
 });
 
 describe('A channel without a YouTube account', () => {
@@ -78,7 +70,7 @@ describe('A channel without a YouTube account', () => {
 
   it('shows no token on Settings, and connects in its fixed language', async () => {
     const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined);
-    const calls = mockApi(routes(ADMIN, { 'GET /channels': { body: [unconnected({ language: 'es' })] }, 'POST /channels/connect': { body: { url: 'https://accounts.google.com/x' } } }));
+    const calls = mockApi(routes({ 'GET /channels': { body: [unconnected({ language: 'es' })] }, 'POST /channels/connect': { body: { url: 'https://accounts.google.com/x' } } }));
     renderApp(`/channels/${NICHE_ID}/settings`);
     expect(await screen.findByRole('heading', { name: 'Not connected to YouTube yet' })).toBeInTheDocument();
     for (const name of ['Reconnect', 'Disconnect']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
@@ -96,7 +88,7 @@ describe('A channel without a YouTube account', () => {
     let language = 'en';
     let full = false;
     const calls = mockApi(
-      routes(ADMIN, {
+      routes({
         'GET /channels': () => ({ body: [unconnected({ language })] }),
         'PATCH /channels/:id': (req) => {
           if (full) return { status: 409, body: { error: 'invalid_state' } };
@@ -120,7 +112,7 @@ describe('A channel without a YouTube account', () => {
   });
 
   it('still offers YouTube in the wizard', async () => {
-    mockApi(routes(ADMIN));
+    mockApi(routes());
     renderApp(`/channels/new?channel=${NICHE_ID}&step=youtube`);
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Leave for later' })).toBeInTheDocument();
@@ -129,7 +121,7 @@ describe('A channel without a YouTube account', () => {
 
   it('says so in the list of channels and asks for no reconnection', async () => {
     const youtube = { id: 'y1', language: 'pt-BR', active: true, connected: false, tokenState: null };
-    mockApi(routes(ADMIN, { 'GET /niches/lines': { body: { items: [{ id: NICHE_ID, name: 'Cruzeiro', hasContent: true, youtube }], total: 1, page: 1, pageSize: 50 } } }));
+    mockApi(routes({ 'GET /niches/lines': { body: { items: [{ id: NICHE_ID, name: 'Cruzeiro', hasContent: true, youtube }], total: 1, page: 1, pageSize: 50 } } }));
     renderApp('/channels');
     expect(await screen.findByText('pt-BR · not on YouTube yet')).toBeInTheDocument();
     expect(screen.getByText('Connect YouTube')).toBeInTheDocument();
@@ -143,7 +135,7 @@ describe('Videos waiting for YouTube', () => {
   it('shows them on the videos tab without polling, with a way to connect', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const calls = mockApi(
-      routes(ADMIN, {
+      routes({
         'GET /videos': { body: { items: [waiting], total: 1, page: 1, pageSize: 10 } },
       }),
     );
@@ -159,7 +151,7 @@ describe('Videos waiting for YouTube', () => {
 
   it('cancels a ready video from its page', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const calls = mockApi(routes(MODERATOR, { 'GET /videos/:id': { body: waiting }, 'POST /videos/:id/cancel': { body: video({ state: 'CANCELLED' }) } }));
+    const calls = mockApi(routes({ 'GET /videos/:id': { body: waiting }, 'POST /videos/:id/cancel': { body: video({ state: 'CANCELLED' }) } }));
     renderApp(`/videos/${VIDEO_ID}`);
     expect(await screen.findByText(/posted automatically \(private\) once YouTube is connected/)).toBeInTheDocument();
     expect(screen.queryByText(/Refreshing every few seconds/)).not.toBeInTheDocument();
@@ -169,7 +161,7 @@ describe('Videos waiting for YouTube', () => {
   });
 
   it('plays and offers the rendered MP4, and says when the file is gone', async () => {
-    mockApi(routes(MODERATOR, { 'GET /videos/:id': { body: video({ state: 'RENDERED', waitingForYoutube: true, hasFile: true, title: 'Respire' }) } }));
+    mockApi(routes({ 'GET /videos/:id': { body: video({ state: 'RENDERED', waitingForYoutube: true, hasFile: true, title: 'Respire' }) } }));
     renderApp(`/videos/${VIDEO_ID}`);
     const player = await screen.findByLabelText('Respire', { selector: 'video' });
     expect(player).toHaveAttribute('src', `/api/videos/${VIDEO_ID}/file`);
@@ -179,14 +171,14 @@ describe('Videos waiting for YouTube', () => {
   });
 
   it('shows no player before there is a file', async () => {
-    mockApi(routes(MODERATOR, { 'GET /videos/:id': { body: video({ state: 'RENDERING' }) } }));
+    mockApi(routes({ 'GET /videos/:id': { body: video({ state: 'RENDERING' }) } }));
     renderApp(`/videos/${VIDEO_ID}`);
     await screen.findByRole('heading', { name: 'Script' });
     expect(screen.queryByRole('link', { name: 'Download the MP4' })).not.toBeInTheDocument();
   });
 
   it('lets a topic be asked of an unconnected channel', async () => {
-    mockApi(routes(MODERATOR));
+    mockApi(routes());
     renderApp('/videos/new');
     const select = await screen.findByLabelText('Channel');
     expect(within(select).getByRole('option', { name: /not on YouTube yet/ })).toBeInTheDocument();
@@ -198,7 +190,7 @@ describe('After the language of an unconnected channel changes', () => {
   it('the content form follows the new language', async () => {
     let language = 'en';
     mockApi(
-      routes(ADMIN, {
+      routes({
         'GET /channels': () => ({ body: [unconnected({ language })] }),
         'PATCH /channels/:id': () => {
           language = 'fr';

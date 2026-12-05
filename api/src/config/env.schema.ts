@@ -2,7 +2,7 @@ import type { LogLevel } from '@nestjs/common';
 import { resolve as resolvePath } from 'node:path';
 import { z } from 'zod';
 
-/** Origins used when APP_ORIGINS is not set outside production (the Vite dev server). */
+/** Origins used when APP_ORIGINS is not set (the Vite dev server). */
 export const DEFAULT_DEV_ORIGINS = ['http://127.0.0.1:5180', 'http://localhost:5180'] as const;
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'verbose'] as const;
@@ -46,10 +46,10 @@ function isExactOrigin(value: string): boolean {
 }
 
 /**
- * Origins local mode accepts: loopback, or an https Cloudflare quick tunnel (random *.trycloudflare.com host) used
- * to open the local panel from a phone while testing. Anyone with the tunnel link is the local admin.
+ * Origins the panel accepts: loopback, or an https Cloudflare quick tunnel (random *.trycloudflare.com host) used to
+ * open the local panel from a phone while testing. Anyone with the tunnel link owns the panel.
  */
-export function isLocalModeOrigin(value: string): boolean {
+export function isLocalOrigin(value: string): boolean {
   if (isLoopbackOrigin(value)) return true;
   try {
     const url = new URL(value);
@@ -108,19 +108,8 @@ const envObject = z.object({
   APP_ORIGINS: originList.optional(),
   DATABASE_URL: z.string().refine((v) => /^postgres(?:ql)?:\/\/.+/.test(v), 'must be a postgres:// or postgresql:// URL'),
   /**
-   * Local mode (ADR 0014): no sign-in, every request is the built-in local admin. Only on loopback and never in
-   * production. The Google OAuth client is not configured here: the admin enters it in the panel (ADR 0014).
-   */
-  LOCAL_MODE: z.enum(['true', 'false'], 'must be true or false').transform((v) => v === 'true').default(false),
-  /** Google accounts (comma-separated e-mails) that become admin when they sign in. Optional. */
-  ADMIN_EMAILS: z
-    .string()
-    .transform((v) => splitList(v.toLowerCase()))
-    .refine((list) => list.every((email) => z.email().safeParse(email).success), 'must be a comma-separated list of e-mail addresses')
-    .optional(),
-  /**
    * Public base URL of the panel (scheme://host[:port]): the YouTube OAuth redirect is
-   * PUBLIC_URL/api/channels/oauth/callback. Required in production; defaults to the first APP_ORIGINS entry.
+   * PUBLIC_URL/api/channels/oauth/callback. Defaults to the first APP_ORIGINS entry.
    */
   PUBLIC_URL: z.string().trim().refine(isExactOrigin, 'must be an exact origin (scheme://host[:port], no path or trailing slash)').optional(),
   /** Runs the video queue worker in this process. Defaults to true, except under NODE_ENV=test. */
@@ -135,7 +124,7 @@ const envObject = z.object({
   VIDEOS_DIR: z.string().trim().min(1).transform((p) => resolvePath(p)).optional(),
   /** The JSON file with the Pexels/Pixabay keys the factory reads; written before each render. */
   FACTORY_KEYS_FILE: z.string().trim().min(1).transform((p) => resolvePath(p)).optional(),
-  /** HMAC secret (signed OAuth state, rate-limit keys). Never log it. */
+  /** HMAC secret (signed OAuth state). Never log it. */
   SESSION_SECRET: z.string().min(32, 'must have at least 32 characters (openssl rand -base64 48)'),
   /** AES-256-GCM key for OAuth tokens and API keys stored in the database. Never log it. */
   TOKEN_ENCRYPTION_KEY: z
@@ -145,30 +134,23 @@ const envObject = z.object({
 
 export const envSchema = envObject
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && env.APP_ORIGINS === undefined) {
-      ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'is required' });
-    }
-    if (env.NODE_ENV === 'production' && env.PUBLIC_URL === undefined) {
-      ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'is required' });
-    }
     if ((env.FACTORY_URL === undefined) !== (env.FACTORY_API_KEY === undefined)) {
       ctx.addIssue({ code: 'custom', path: [env.FACTORY_URL === undefined ? 'FACTORY_URL' : 'FACTORY_API_KEY'], message: 'is required when FACTORY_URL or FACTORY_API_KEY is set' });
     }
-    if (env.LOCAL_MODE) {
-      if (env.NODE_ENV === 'production') {
-        ctx.addIssue({ code: 'custom', path: ['LOCAL_MODE'], message: 'must not be true in production (NODE_ENV=production)' });
-      }
-      if (!(env.APP_ORIGINS ?? DEFAULT_DEV_ORIGINS).every(isLocalModeOrigin)) {
-        ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'must list only loopback origins (127.0.0.1, localhost, ::1) or an https *.trycloudflare.com tunnel when LOCAL_MODE is true' });
-      }
-      if (env.PUBLIC_URL !== undefined && !isLocalModeOrigin(env.PUBLIC_URL)) {
-        ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'must be a loopback URL (127.0.0.1, localhost, ::1) or an https *.trycloudflare.com tunnel when LOCAL_MODE is true' });
-      }
+    // No sign-in (ADR 0029): anyone who reaches the panel owns it, so it runs on this machine only.
+    if (env.NODE_ENV === 'production') {
+      ctx.addIssue({ code: 'custom', path: ['NODE_ENV'], message: 'must not be production: the panel has no sign-in and runs on this machine only' });
+    }
+    if (!(env.APP_ORIGINS ?? DEFAULT_DEV_ORIGINS).every(isLocalOrigin)) {
+      ctx.addIssue({ code: 'custom', path: ['APP_ORIGINS'], message: 'must list only loopback origins (127.0.0.1, localhost, ::1) or an https *.trycloudflare.com tunnel' });
+    }
+    if (env.PUBLIC_URL !== undefined && !isLocalOrigin(env.PUBLIC_URL)) {
+      ctx.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'must be a loopback URL (127.0.0.1, localhost, ::1) or an https *.trycloudflare.com tunnel' });
     }
   })
   .transform((env) => {
     const origins = env.APP_ORIGINS ?? [...DEFAULT_DEV_ORIGINS];
-    return { ...env, ADMIN_EMAILS: env.ADMIN_EMAILS ?? [], APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]!, WORKER_ENABLED: env.WORKER_ENABLED ?? env.NODE_ENV !== 'test' };
+    return { ...env, APP_ORIGINS: origins, PUBLIC_URL: env.PUBLIC_URL ?? origins[0]!, WORKER_ENABLED: env.WORKER_ENABLED ?? env.NODE_ENV !== 'test' };
   });
 
 export type Env = z.output<typeof envSchema>;

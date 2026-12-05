@@ -48,10 +48,10 @@ interface Pending {
 }
 
 /**
- * The reference (outlier) videos of a niche: how many it has and the searches they came from. An admin searches one
+ * The reference (outlier) videos of a niche: how many it has and the searches they came from. One search takes one
  * term in one language; the search is a Discovery run of that single pair, read every few seconds until it ends.
  */
-export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Niche; canEdit: boolean; onChanged: (r: NicheReferences) => void }) {
+export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChanged: (r: NicheReferences) => void }) {
   const references = niche.references ?? NO_REFERENCES;
   const [seed, setSeed] = useState('');
   const [language, setLanguage] = useState<string>(DISCOVERY_LANGUAGES[0]);
@@ -155,40 +155,35 @@ export function ReferenceVideosCard({ niche, canEdit, onChanged }: { niche: Nich
               <span className="min-w-0 flex-1 break-words text-sm">
                 {s.seed} · {languageName(s.language)}
               </span>
-              {canEdit && (
-                <Button className="min-h-8 py-1" disabled={busy} aria-label={`Search again: ${s.seed} · ${languageName(s.language)}`} onClick={() => void search(s.seed, s.language)}>
-                  Search again
-                </Button>
-              )}
+              <Button className="min-h-8 py-1" disabled={busy} aria-label={`Search again: ${s.seed} · ${languageName(s.language)}`} onClick={() => void search(s.seed, s.language)}>
+                Search again
+              </Button>
             </li>
           ))}
         </ul>
       )}
-      {canEdit && (
-        <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-start">
-          <TextField label="Search term" name="seed" value={seed} onChange={(e) => setSeed(e.target.value)} error={errors.seed} hint="What you would type on YouTube, such as stoicism or ancient Rome." maxLength={60} />
-          <SelectField label="Language" name="language" value={language} onChange={(e) => setLanguage(e.target.value)} error={errors.language}>
-            {DISCOVERY_LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {languageName(l)}
-              </option>
-            ))}
-          </SelectField>
-          <div className="sm:pt-6">
-            <Button type="submit" variant="primary" busy={starting} disabled={busy}>
-              Find reference videos
-            </Button>
-          </div>
-        </form>
-      )}
-      {!canEdit && references.videos === 0 && <p className="mt-2 text-sm text-muted">An admin can search for them here.</p>}
+      <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-start">
+        <TextField label="Search term" name="seed" value={seed} onChange={(e) => setSeed(e.target.value)} error={errors.seed} hint="What you would type on YouTube, such as stoicism or ancient Rome." maxLength={60} />
+        <SelectField label="Language" name="language" value={language} onChange={(e) => setLanguage(e.target.value)} error={errors.language}>
+          {DISCOVERY_LANGUAGES.map((l) => (
+            <option key={l} value={l}>
+              {languageName(l)}
+            </option>
+          ))}
+        </SelectField>
+        <div className="sm:pt-6">
+          <Button type="submit" variant="primary" busy={starting} disabled={busy}>
+            Find reference videos
+          </Button>
+        </div>
+      </form>
       <div className="mt-3 flex flex-col gap-2" aria-live="polite">
         {pending && <Spinner label="Searching YouTube… This usually takes less than a minute." />}
         {error && <Notice tone="danger">{error}</Notice>}
         {outcome && <Notice tone={outcome.tone}>{outcome.text}</Notice>}
         {outcome?.note && <Notice tone="warn">{outcome.note}</Notice>}
       </div>
-      {canEdit && <p className="mt-3 text-xs text-muted">A search spends YouTube quota (about 100 units) and only one runs at a time, together with Discovery.</p>}
+      <p className="mt-3 text-xs text-muted">A search spends YouTube quota (about 100 units) and only one runs at a time, together with Discovery.</p>
     </Card>
   );
 }

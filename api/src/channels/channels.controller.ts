@@ -1,15 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
-import type { AuthenticatedRequest, AuthUser } from '../auth/auth.types.js';
-import { parseCookies, sessionCookieName } from '../auth/cookies.js';
-import { AdminOnly, CurrentUser, Public, StaffOnly } from '../auth/decorators.js';
-import { SessionService } from '../auth/session.service.js';
+import { AppException, ErrorCode } from '../common/errors/error-codes.js';
+import { parseCookies } from '../common/http/cookies.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { channelVoiceSchema, identitySchema } from './channel-identity.js';
 import { languageSchema } from './channels.domain.js';
 import { ChannelsService } from './channels.service.js';
+import { newBrowserToken, OAUTH_COOKIE, OAUTH_STATE_TTL_MS } from './oauth-state.js';
+
+/** Where the browser cookie of a connection under way is sent: the OAuth callback only. */
+const OAUTH_COOKIE_PATH = '/api/channels/oauth';
 
 const idParam = new ZodValidationPipe(z.uuid());
 const connectBody = z.strictObject({ nicheId: z.uuid(), language: languageSchema });
@@ -20,13 +22,11 @@ const identityBody = z.strictObject(identitySchema.shape);
 // Anything Google sends back; every value is checked before use (the state by its HMAC).
 const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z.string().max(2048).optional(), error: z.string().max(200).optional() });
 
-/** Channels and their YouTube accounts: staff list them; admins start, connect, reconnect, change and disconnect (docs/08-aplicacao.md section 4). */
-@StaffOnly()
+/** Channels and their YouTube accounts: list, start, connect, reconnect, change and disconnect (docs/08-aplicacao.md section 4). */
 @Controller('channels')
 export class ChannelsController {
   constructor(
     private readonly channels: ChannelsService,
-    private readonly sessions: SessionService,
     private readonly config: AppConfig,
   ) {}
 
@@ -37,69 +37,70 @@ export class ChannelsController {
   }
 
   /**
-   * Google's redirect after the consent screen. Public so that a failure still lands on the panel with a reason, but
-   * nothing happens without a valid signed state and the session of the admin who started the flow (the session
-   * cookie is SameSite=Lax, so this top-level redirect carries it). In local mode the guard has set the local admin,
-   * who is the one who started the flow.
+   * Google's redirect after the consent screen. Nothing happens without a valid signed state and the cookie of the
+   * browser that started the flow (SameSite=Lax, so this top-level redirect carries it).
    */
-  @Public()
   @Get('oauth/callback')
-  async callback(@Query() query: Record<string, unknown>, @Req() req: AuthenticatedRequest, @Res() res: Response): Promise<void> {
+  async callback(@Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response): Promise<void> {
     const parsed = callbackQuery.safeParse(query);
-    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {}, await this.callerId(req));
+    const target = await this.channels.completeConnection(parsed.success ? parsed.data : {}, parseCookies(req.headers.cookie)[OAUTH_COOKIE] ?? null);
+    res.clearCookie(OAUTH_COOKIE, this.cookieOptions());
     res.redirect(302, target);
   }
 
-  /** Who finishes the flow: the local admin in local mode, else the signed-in session's user (or nobody). */
-  private async callerId(req: AuthenticatedRequest): Promise<string | null> {
-    if (this.config.localMode) return req.user?.id ?? null;
-    const token = parseCookies(req.headers.cookie)[sessionCookieName(this.config.cookieSecure)];
-    const session = token ? await this.sessions.validate(token) : null;
-    return session?.userId ?? null;
-  }
-
   /** A channel without a YouTube account yet, to make its page and videos first (ADR 0027). */
-  @AdminOnly()
   @Post()
-  create(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
-    return this.channels.createUnconnected(actor.id, body);
+  create(@Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
+    return this.channels.createUnconnected(body);
   }
 
-  @AdminOnly()
   @Post('connect')
   @HttpCode(200)
-  connect(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
-    return this.channels.connectUrl(actor.id, body);
+  connect(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
+    return this.startConsent(req, res, (binding) => this.channels.connectUrl(binding, body));
   }
 
-  @AdminOnly()
   @Post(':id/reconnect')
   @HttpCode(200)
-  reconnect(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string) {
-    return this.channels.reconnectUrl(actor.id, id);
+  reconnect(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Param('id', idParam) id: string) {
+    return this.startConsent(req, res, (binding) => this.channels.reconnectUrl(binding, id));
   }
 
-  @AdminOnly()
+  /**
+   * Starts a consent and leaves its cookie in the browser. Google sends the browser back to PUBLIC_URL, and a cookie
+   * set on another address would not be there: the connection must be started from that address.
+   */
+  private async startConsent(req: Request, res: Response, consent: (binding: string) => Promise<{ url: string }>) {
+    if (req.headers.origin !== this.config.publicUrl) {
+      throw new AppException(ErrorCode.WRONG_ADDRESS, `Open the panel at ${this.config.publicUrl} to connect YouTube`, HttpStatus.CONFLICT);
+    }
+    const { token, binding } = newBrowserToken();
+    const answer = await consent(binding);
+    res.cookie(OAUTH_COOKIE, token, { ...this.cookieOptions(), maxAge: OAUTH_STATE_TTL_MS });
+    return answer;
+  }
+
+  private cookieOptions() {
+    return { httpOnly: true, sameSite: 'lax' as const, secure: this.config.publicUrl.startsWith('https:'), path: OAUTH_COOKIE_PATH };
+  }
+
   @Patch(':id')
   update(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(patchBody)) body: z.output<typeof patchBody>) {
     return this.channels.update(id, body);
   }
 
   /** The AI writes the identity (tagline, about, sign-off, colours) from the channel name and the niche north. */
-  @AdminOnly()
   @Post(':id/identity')
   @HttpCode(200)
-  createIdentity(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string) {
-    return this.channels.createIdentity(actor.id, id);
+  createIdentity(@Param('id', idParam) id: string) {
+    return this.channels.createIdentity(id);
   }
 
-  @AdminOnly()
   @Put(':id/identity')
   saveIdentity(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(identityBody)) body: z.output<typeof identityBody>) {
     return this.channels.saveIdentity(id, body);
   }
 
-  @AdminOnly()
   @Delete(':id')
   @HttpCode(204)
   async disconnect(@Param('id', idParam) id: string): Promise<void> {

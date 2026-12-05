@@ -28,8 +28,6 @@ export function validTestEnv(): Record<string, string> {
     LOG_LEVEL: 'error',
     APP_ORIGINS: 'http://127.0.0.1:5180,http://localhost:5180',
     DATABASE_URL: TEST_DATABASE_URL,
-    // Explicit, so a developer's .env (read when a test boots with NODE_ENV=production) never turns local mode on.
-    LOCAL_MODE: 'false',
     SESSION_SECRET: TEST_SESSION_SECRET,
     TOKEN_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
     FACTORY_URL: TEST_FACTORY_URL,

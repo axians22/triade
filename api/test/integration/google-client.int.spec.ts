@@ -5,7 +5,7 @@ import { GoogleClientService } from '../../src/google/google-client.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { TEST_GOOGLE_CLIENT } from '../env.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN } from '../helpers/app.js';
 
 const SECRET = 'GOCSPX-admin-page-secret-9876';
 const CLIENT = { clientId: '42-admin.apps.googleusercontent.com', clientSecret: SECRET };
@@ -13,8 +13,6 @@ const CLIENT = { clientId: '42-admin.apps.googleusercontent.com', clientSecret: 
 describe('Google OAuth client in the admin page (real database)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let admin: string;
-  let mod: string;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -23,8 +21,6 @@ describe('Google OAuth client in the admin page (real database)', () => {
   beforeEach(async () => {
     await resetDatabase(prisma);
     app.get(GoogleClientService).invalidate();
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
   });
   afterAll(async () => {
     await app.close();
@@ -32,9 +28,9 @@ describe('Google OAuth client in the admin page (real database)', () => {
   });
 
   const api = () => request(app.getHttpServer());
-  const put = (body: unknown, cookie = admin) => api().put('/api/admin/google-client').set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
-  const get = (cookie = admin) => api().get('/api/admin/google-client').set('Cookie', cookie);
-  const del = (cookie = admin) => api().delete('/api/admin/google-client').set('Origin', ORIGIN).set('Cookie', cookie);
+  const put = (body: unknown) => api().put('/api/admin/google-client').set('Origin', ORIGIN).send(body as object);
+  const get = () => api().get('/api/admin/google-client');
+  const del = () => api().delete('/api/admin/google-client').set('Origin', ORIGIN);
 
   it('GET shows "not configured" and what to register in Google Cloud', async () => {
     const res = await get();
@@ -43,7 +39,6 @@ describe('Google OAuth client in the admin page (real database)', () => {
       configured: false,
       clientId: null,
       secretMasked: null,
-      javascriptOrigins: ['http://127.0.0.1:5180', 'http://localhost:5180'],
       redirectUri: 'http://127.0.0.1:5180/api/channels/oauth/callback',
     });
   });
@@ -63,24 +58,20 @@ describe('Google OAuth client in the admin page (real database)', () => {
     out.mockRestore();
   });
 
-  it('a saved client is used at once by sign-in config and the YouTube consent URL (cache invalidated on write)', async () => {
-    expect((await api().get('/api/auth/config')).body).toMatchObject({ googleConfigured: false });
+  it('a saved client is used at once by the YouTube consent URL (cache invalidated on write)', async () => {
     const niche = await prisma.niche.create({ data: { name: 'Calm', slug: 'calm' } });
-    const before = await api().post('/api/channels/connect').set('Origin', ORIGIN).set('Cookie', admin).send({ nicheId: niche.id, language: 'en' });
+    const before = await api().post('/api/channels/connect').set('Origin', ORIGIN).send({ nicheId: niche.id, language: 'en' });
     expect(before.status).toBe(503);
     expect(before.body.error).toBe('google_not_configured');
 
     await put(CLIENT);
-    expect((await api().get('/api/auth/config')).body).toMatchObject({ googleConfigured: true, googleClientId: CLIENT.clientId });
-    const connect = await api().post('/api/channels/connect').set('Origin', ORIGIN).set('Cookie', admin).send({ nicheId: niche.id, language: 'en' });
+    const connect = await api().post('/api/channels/connect').set('Origin', ORIGIN).send({ nicheId: niche.id, language: 'en' });
     expect(connect.status).toBe(200);
     expect(new URL(connect.body.url).searchParams.get('client_id')).toBe(CLIENT.clientId);
 
     await put(TEST_GOOGLE_CLIENT);
-    expect((await api().get('/api/auth/config')).body.googleClientId).toBe(TEST_GOOGLE_CLIENT.clientId);
 
     expect((await del()).status).toBe(204);
-    expect((await api().get('/api/auth/config')).body).toMatchObject({ googleConfigured: false, googleClientId: null });
     expect((await get()).body).toMatchObject({ configured: false });
   });
 
@@ -90,17 +81,6 @@ describe('Google OAuth client in the admin page (real database)', () => {
       expect(res.status).toBe(400);
       expect(res.body.error).toBe('validation_failed');
     }
-    expect(await prisma.googleClient.count()).toBe(0);
-  });
-
-  it('is admin only, needs a session, and writes need an allowed Origin', async () => {
-    expect((await get(mod)).status).toBe(403);
-    expect((await put(CLIENT, mod)).status).toBe(403);
-    expect((await del(mod)).status).toBe(403);
-    expect((await api().get('/api/admin/google-client')).status).toBe(401);
-    const noOrigin = await api().put('/api/admin/google-client').set('Cookie', admin).send(CLIENT);
-    expect(noOrigin.status).toBe(403);
-    expect(noOrigin.body.error).toBe('origin_not_allowed');
     expect(await prisma.googleClient.count()).toBe(0);
   });
 });

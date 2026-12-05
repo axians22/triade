@@ -1,16 +1,14 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi } from '../../test/api-mock.ts';
 import { channel, video, VIDEO_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { REFRESH_MS } from './video-display.tsx';
 
-const me = { body: { user: MODERATOR } };
 
 describe('New video', () => {
   it('creates a video on a channel shown with its language, then opens it', async () => {
     const calls = mockApi({
-      'GET /auth/me': me,
       'GET /channels': { body: [channel(), channel({ id: 'c-off', title: 'Gone', active: false })] },
       'POST /videos': { body: video() },
       'GET /videos/:id': { body: video({ jobs: [] }) },
@@ -29,13 +27,13 @@ describe('New video', () => {
   });
 
   it('comes with the channel it was opened from', async () => {
-    mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [channel(), channel({ id: 'c2', title: 'Cosmos' })] } });
+    mockApi({ 'GET /channels': { body: [channel(), channel({ id: 'c2', title: 'Cosmos' })] } });
     renderApp('/videos/new?channel=c2');
     expect(await screen.findByLabelText('Channel')).toHaveValue('c2');
   });
 
   it('limits the topic to 200 characters and shows north_missing', async () => {
-    mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [channel()] }, 'POST /videos': { status: 409, body: { error: 'north_missing' } } });
+    mockApi({ 'GET /channels': { body: [channel()] }, 'POST /videos': { status: 409, body: { error: 'north_missing' } } });
     renderApp('/videos/new');
     const theme = await screen.findByLabelText('Topic');
     await userEvent.click(theme);
@@ -49,7 +47,7 @@ describe('New video', () => {
   });
 
   it('points to Channels when none is connected', async () => {
-    mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [] } });
+    mockApi({ 'GET /channels': { body: [] } });
     renderApp('/videos/new');
     expect(await screen.findByRole('link', { name: 'Open a channel in Channels' })).toHaveAttribute('href', '/channels');
   });
@@ -60,7 +58,6 @@ describe('Videos list', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let state = 'RENDERING';
     const calls = mockApi({
-      'GET /auth/me': me,
       'GET /videos': () => ({
         body: { items: [video({ state, title: 'The stapler story' }), video({ id: 'v2', theme: 'Glue', state: 'FAILED', failureReason: 'token_expired' })], total: 2, page: 1, pageSize: 20 },
       }),
@@ -86,7 +83,7 @@ describe('Videos list', () => {
 
 describe('Video detail', () => {
   it('names the outlier a video was modelled on', async () => {
-    mockApi({ 'GET /auth/me': me, [`GET /videos/${VIDEO_ID}`]: { body: video({ source: { title: 'Obsession never stops', url: 'https://www.youtube.com/watch?v=yt1', views: 1000, ratio: 12, channelTitle: 'Other channel' }, jobs: [] }) } });
+    mockApi({ [`GET /videos/${VIDEO_ID}`]: { body: video({ source: { title: 'Obsession never stops', url: 'https://www.youtube.com/watch?v=yt1', views: 1000, ratio: 12, channelTitle: 'Other channel' }, jobs: [] }) } });
     renderApp(`/videos/${VIDEO_ID}`);
     expect(await screen.findByRole('link', { name: 'Obsession never stops' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=yt1');
     expect(screen.getByText('Modelled on')).toBeInTheDocument();
@@ -94,7 +91,6 @@ describe('Video detail', () => {
 
   it('shows the script, search terms and the YouTube link of an uploaded video', async () => {
     mockApi({
-      'GET /auth/me': me,
       'GET /videos/:id': {
         body: video({ state: 'UPLOADED', title: 'The stapler story', script: 'Once upon a time…', searchTerms: ['stapler', 'office'], youtubeVideoId: 'yt123', uploadedAt: '2026-11-30T11:00:00Z', jobs: [{ step: 'SCRIPT', status: 'DONE', attempts: 1, runAfter: '', lastError: null }] }),
       },
@@ -112,7 +108,6 @@ describe('Video detail', () => {
     let retried = false;
     const current = () => (retried ? video({ state: 'QUEUED', jobs: [] }) : video({ state: 'FAILED', failedStep: 'RENDER', failureReason: 'stock_key_missing', jobs: [] }));
     const calls = mockApi({
-      'GET /auth/me': me,
       'GET /videos/:id': () => ({ body: current() }),
       'POST /videos/:id/retry': () => {
         retried = true;
@@ -131,7 +126,6 @@ describe('Video detail', () => {
     let fail = true;
     let state = 'QUEUED';
     mockApi({
-      'GET /auth/me': me,
       'GET /videos/:id': () => ({ body: video({ state, jobs: [] }) }),
       'POST /videos/:id/cancel': () => {
         if (fail) return { status: 409, body: { error: 'invalid_state' } };

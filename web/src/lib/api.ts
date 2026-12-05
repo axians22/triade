@@ -13,14 +13,10 @@ export class ApiError extends Error {
   }
 }
 
-/** Fired on any 401: the session is gone, the AuthProvider signs the screen out. */
-export const UNAUTHENTICATED_EVENT = 'triade:unauthenticated';
-
 /** Codes for failures that never reached the API's error filter. */
 export const CLIENT_CODES = { NETWORK: 'network', BAD_RESPONSE: 'bad_response', UNAVAILABLE: 'service_unavailable' } as const;
 
 function codeForStatus(status: number): string {
-  if (status === 401) return 'unauthenticated';
   if (status === 403) return 'forbidden';
   if (status === 404) return 'not_found';
   if (status === 409) return 'conflict';
@@ -59,11 +55,7 @@ export async function api<T>(method: Method, path: string, body?: unknown, signa
     if (signal?.aborted) throw err;
     throw new ApiError(0, CLIENT_CODES.NETWORK, err instanceof Error ? err.message : 'Network error');
   }
-  if (!res.ok) {
-    const err = await toApiError(res);
-    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHENTICATED_EVENT));
-    throw err;
-  }
+  if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   try {
     return (await res.json()) as T;
@@ -75,7 +67,6 @@ export async function api<T>(method: Method, path: string, body?: unknown, signa
 /** Plain-English text for each API error code. The panel never shows the server's raw message for these. */
 const MESSAGES: Record<string, string> = {
   validation_failed: 'Some values are not valid. Check the highlighted fields and try again.',
-  unauthenticated: 'Your session ended. Sign in again.',
   forbidden: "You don't have access to this.",
   origin_not_allowed: 'This page is not allowed to talk to the API (check APP_ORIGINS).',
   not_found: 'Not found. It may have been removed.',
@@ -84,17 +75,12 @@ const MESSAGES: Record<string, string> = {
   conflict: 'This changed meanwhile. Reload the page and try again.',
   rate_limited: 'Too many attempts. Wait a minute and try again.',
   database_unavailable: 'The database is not answering. Try again in a moment.',
-  google_not_configured: 'The Google OAuth client is not set. An admin sets it in Settings › Google sign-in & YouTube.',
-  invalid_google_token: 'Google sign-in failed. Try again.',
-  google_unavailable: 'Google could not be reached to check the sign-in. Try again in a moment.',
-  setup_code_invalid: 'The setup code is not valid. Copy it again from the API log.',
-  setup_closed: 'An admin already exists, so the setup code is no longer accepted.',
-  last_admin: 'There must always be at least one admin. Promote someone else first.',
+  google_not_configured: 'The Google OAuth client is not set. Set it in Settings › Google.',
   slug_taken: 'Another channel already uses this name or address.',
   niche_in_use: 'This channel still has a YouTube connection or videos, so it cannot be deleted.',
   channel_exists: 'This channel already has a connected YouTube account.',
   channel_inactive: 'This channel is disconnected. Reconnect it first.',
-  north_missing: 'The channel has no content yet. An admin must write it first (channel settings).',
+  north_missing: 'The channel has no content yet. Write it first in the channel settings.',
   invalid_state: 'The current state does not allow this. Reload and try again.',
   ai_key_missing: 'No AI provider has a key. Add one under Settings › API keys.',
   ai_key_invalid: 'The AI provider rejected the key.',
@@ -111,6 +97,8 @@ export const GENERIC_ERROR = 'Something went wrong. Try again, and check the API
 
 /** The sentence to show for a failure. */
 export function errorMessage(err: unknown): string {
+  // The one message that carries what to do: the address to open the panel at (from the server configuration).
+  if (err instanceof ApiError && err.code === 'wrong_address') return `${err.message}.`;
   if (err instanceof ApiError) return MESSAGES[err.code] ?? GENERIC_ERROR;
   return GENERIC_ERROR;
 }

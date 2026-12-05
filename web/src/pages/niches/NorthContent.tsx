@@ -156,14 +156,14 @@ export function NorthForm({ nicheId, initial, language: known = '', onSaved }: {
   );
 }
 
-/** The content rules of a channel (the north: admins edit it, each save is a new version) and the version history. */
-export function ContentCards({ niche, versions, canEdit, language, onSaved }: { niche: Niche; versions: North[]; canEdit: boolean; language?: string; onSaved: (n: North) => void }) {
+/** The content rules of a channel (the north: each save is a new version) and the version history. */
+export function ContentCards({ niche, versions, language, onSaved }: { niche: Niche; versions: North[]; language?: string; onSaved: (n: North) => void }) {
   const [viewing, setViewing] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const current = niche.north;
   const shown = viewing !== null ? versions.find((v) => v.version === viewing) : null;
-  const showForm = canEdit && (editing || !current);
+  const showForm = editing || !current;
 
   return (
     <>
@@ -173,7 +173,7 @@ export function ContentCards({ niche, versions, canEdit, language, onSaved }: { 
           <p className="basis-full text-sm text-muted">What this channel talks about and how. Every script follows these rules.</p>
           {current ? <Badge tone="ok">Current version: v{current.version}</Badge> : <Badge tone="warn">No content yet</Badge>}
           {current && <span className="text-xs text-muted">saved {formatDateTime(current.createdAt)}</span>}
-          {canEdit && current && !editing && (
+          {current && !editing && (
             <Button
               className="ml-auto"
               onClick={() => {
@@ -184,7 +184,7 @@ export function ContentCards({ niche, versions, canEdit, language, onSaved }: { 
               Edit content
             </Button>
           )}
-          {canEdit && current && editing && (
+          {current && editing && (
             <Button variant="ghost" className="ml-auto" onClick={() => setEditing(false)}>
               Close editor
             </Button>
@@ -195,7 +195,6 @@ export function ContentCards({ niche, versions, canEdit, language, onSaved }: { 
             <Notice tone="ok">Content saved as version {savedVersion}.</Notice>
           </div>
         )}
-        {!current && !canEdit && <p className="text-sm text-muted">An admin has not written this channel’s content yet. Videos need it.</p>}
         {showForm && (
           <NorthForm
             key={current?.version ?? 0}

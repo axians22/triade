@@ -10,7 +10,7 @@ import { SettingsService } from '../../src/settings/settings.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { addChannel, fakeYoutubeData, type FakeYoutubeData, unitsOf, youtubeDataHandlers } from '../fakes/youtube-data.js';
 import { seedChannel } from '../fixtures/channel.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN } from '../helpers/app.js';
 
 const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS = 'https://api.groq.com/openai/v1/models';
@@ -39,8 +39,6 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
   let app: INestApplication;
   let prisma: PrismaService;
   let discovery: DiscoveryService;
-  let admin: string;
-  let mod: string;
   let yt: FakeYoutubeData;
   let aiCalls: number;
 
@@ -55,8 +53,6 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     app.get(SettingsService).invalidate();
     // The seeds of Settings are not searched by a niche search: only the typed term is.
     await app.get(SettingsService).update({ aiProviderOrder: ['groq'], discoverySeeds: ['stoicism', 'space'], discoveryLanguages: ['en', 'pt'], discoveryQuotaUnits: 3000 });
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
     yt = fakeYoutubeData();
     seedYoutube(yt);
     aiCalls = 0;
@@ -82,8 +78,8 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
   });
 
   const api = () => request(app.getHttpServer());
-  const post = (path: string, body: unknown, cookie = admin) => api().post(`/api${path}`).set('Origin', ORIGIN).set('Cookie', cookie).send(body as object);
-  const get = (path: string, cookie = admin) => api().get(`/api${path}`).set('Cookie', cookie);
+  const post = (path: string, body: unknown) => api().post(`/api${path}`).set('Origin', ORIGIN).send(body as object);
+  const get = (path: string) => api().get(`/api${path}`);
   const handMade = async (name = 'Lost empires') => (await post('/niches', { name })).body.id as string;
   const references = async (nicheId: string) => (await get(`/niches/${nicheId}`)).body.references as { sources: { seed: string; language: string }[]; videos: number };
   const searchedTerms = () => yt.calls.filter((c) => c.endpoint === 'search').map((c) => `${c.query.get('q')}|${c.query.get('relevanceLanguage')}`);
@@ -127,14 +123,14 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect(await search(nicheId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
     expect(await references(nicheId)).toEqual({ sources: [{ seed: 'history', language: 'en' }, { seed: 'history', language: 'pt' }], videos: 3 });
     // Staff read it; another niche is not touched.
-    expect((await get(`/niches/${nicheId}`, mod)).body.references.videos).toBe(3);
+    expect((await get(`/niches/${nicheId}`)).body.references.videos).toBe(3);
     expect(await references(await handMade('Untouched'))).toEqual({ sources: [], videos: 0 });
     expect(aiCalls).toBe(0);
   });
 
   it('lists the reference videos to watch, best ratio first, a page at a time', async () => {
     const nicheId = await handMade();
-    const list = async (query = '', cookie = mod) => get(`/niches/${nicheId}/reference-videos${query}`, cookie);
+    const list = async (query = '') => get(`/niches/${nicheId}/reference-videos${query}`);
     expect((await list()).body).toEqual({ items: [], total: 0, page: 1, pageSize: 10 });
     await search(nicheId, 'history', 'pt');
 
@@ -146,13 +142,12 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect((await list('?page=2&pageSize=1')).body).toMatchObject({ items: [{ videoId: 'p2' }], total: 2, page: 2, pageSize: 1 });
     expect((await list('?pageSize=51')).status).toBe(400);
     expect((await get(`/niches/${UNKNOWN}/reference-videos`)).status).toBe(404);
-    expect((await api().get(`/api/niches/${nicheId}/reference-videos`)).status).toBe(401);
   });
 
   it('gives the channels of the niche outliers, so “Generate new video” no longer answers no_outliers', async () => {
     // seedChannel makes its niche straight in the database: a niche no Discovery candidate points to.
     const seeded = await seedChannel(app, { language: 'pt-BR' });
-    const next = async () => (await get(`/channels/${seeded.channelId}/next-video`, mod)).body;
+    const next = async () => (await get(`/channels/${seeded.channelId}/next-video`)).body;
     expect(await next()).toEqual({ blocked: 'no_outliers', outliersLeft: 0 });
 
     expect(await search(seeded.nicheId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
@@ -208,8 +203,6 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     const nicheId = await handMade();
     const path = `/niches/${nicheId}/reference-search`;
     const ok = { seed: 'history', language: 'en' };
-    expect((await post(path, ok, mod)).status).toBe(403);
-    expect((await post(path, ok, '')).status).toBe(401);
 
     for (const body of [{ seed: 'a', language: 'en' }, { seed: 'x'.repeat(61), language: 'en' }, { seed: 'his<tory', language: 'en' }, { seed: 'his{tory}', language: 'en' }, { seed: 'history', language: 'de' }, { seed: 'history' }, { language: 'en' }, { ...ok, nicheId }]) {
       // The body is in the failure message, to tell which one was accepted.
@@ -229,7 +222,7 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect((await post(path, ok)).status).toBe(202);
     await discovery.whenIdle();
     // And a niche search blocks a full run the same way: the niche run above is over, so this one starts.
-    expect((await api().post('/api/discovery/runs').set('Origin', ORIGIN).set('Cookie', admin)).status).toBe(202);
+    expect((await api().post('/api/discovery/runs').set('Origin', ORIGIN)).status).toBe(202);
     await discovery.whenIdle();
   });
 });

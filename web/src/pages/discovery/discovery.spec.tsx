@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi } from '../../test/api-mock.ts';
 import { renderApp } from '../../test/render.tsx';
 import type { DiscoveryRun, NicheCandidate } from '../../lib/types.ts';
 
@@ -30,7 +30,6 @@ const candidate = (over: Partial<NicheCandidate> = {}): NicheCandidate => ({
 describe('Discovery page', () => {
   it('shows the latest run and the candidates ranked, with the draft north and the outlier videos', async () => {
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
       'GET /discovery/candidates': { body: [candidate(), candidate({ id: 'c2', seed: 'space', language: 'pt', score: 12, draft: null, draftStatus: 'missing' })] },
     });
@@ -54,7 +53,6 @@ describe('Discovery page', () => {
 
   it('words a search made from a channel: its run and its candidate without a draft', async () => {
     mockApi({
-      'GET /auth/me': { body: { user: MODERATOR } },
       'GET /discovery/runs': { body: { latest: run({ trigger: 'niche', note: 'budget_reached' }), recent: [] } },
       'GET /discovery/candidates': { body: [candidate({ draft: null, draftStatus: 'skipped', status: 'CREATED' })] },
     });
@@ -68,7 +66,6 @@ describe('Discovery page', () => {
   it('runs now and shows the progress', async () => {
     let started = false;
     mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': () => ({ body: { latest: started ? run({ status: 'RUNNING', pairsDone: 3, unitsUsed: 330 }) : null, recent: [] } }),
       'POST /discovery/runs': () => {
         started = true;
@@ -85,7 +82,6 @@ describe('Discovery page', () => {
 
   it('creates a channel from a candidate and links to it; dismisses another', async () => {
     const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
       'GET /discovery/candidates': { body: [candidate(), candidate({ id: 'c2', draft: null, draftStatus: 'failed', seed: 'space' })] },
       'POST /discovery/candidates/:id/create-niche': (_req, p) => ({ status: 201, body: { nicheId: NICHE_ID, candidate: candidate({ id: p.id, status: 'CREATED', createdNicheId: NICHE_ID }) } }),
@@ -105,7 +101,6 @@ describe('Discovery page', () => {
 
   it('explains how to add the YouTube key when there is nothing yet, and shows a missing-key failure', async () => {
     mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run({ status: 'FAILED', error: 'youtube_key_missing', unitsUsed: 0, candidates: 0 }), recent: [] } },
       'GET /discovery/candidates': { body: [] },
     });
@@ -115,22 +110,8 @@ describe('Discovery page', () => {
     expect(screen.getByText(/restricted to the YouTube Data API v3/)).toBeInTheDocument();
   });
 
-  it('lets a moderator read but not run, create or dismiss', async () => {
-    mockApi({
-      'GET /auth/me': { body: { user: MODERATOR } },
-      'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
-      'GET /discovery/candidates': { body: [candidate()] },
-    });
-    renderApp('/discovery');
-    await screen.findByRole('heading', { name: 'Forgotten empires explained' });
-    expect(screen.queryByRole('button', { name: 'Run now' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create channel' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
-  });
-
   it('lists every theme by default and only the picked one after the Theme select', async () => {
     const calls = mockApi({
-      'GET /auth/me': { body: { user: MODERATOR } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
       'GET /discovery/seeds': { body: ['history', 'space'] },
       'GET /discovery/candidates': (req) => ({ body: req.query.get('seed') === 'space' ? [candidate({ id: 'c2', seed: 'space', draft: null, draftStatus: 'missing' })] : [candidate(), candidate({ id: 'c2', seed: 'space', draft: null, draftStatus: 'missing' })] }),
@@ -156,7 +137,6 @@ describe('Discovery page', () => {
 
   it('a theme with nothing under the filters says so, without the first-time setup steps', async () => {
     mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
       'GET /discovery/seeds': { body: ['history', 'space'] },
       'GET /discovery/candidates': (req) => ({ body: req.query.get('seed') ? [] : [candidate()] }),
@@ -176,7 +156,6 @@ describe('Discovery page', () => {
     let releaseSlow: (() => void) | undefined;
     const slow = new Promise<void>((resolve) => (releaseSlow = resolve));
     mockApi({
-      'GET /auth/me': { body: { user: MODERATOR } },
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
       'GET /discovery/seeds': { body: ['history', 'space'] },
       'GET /discovery/candidates': async (req) => {

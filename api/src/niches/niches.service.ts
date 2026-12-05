@@ -14,7 +14,6 @@ export interface NorthView extends Omit<NorthInput, 'variations'> {
   nicheId: string;
   version: number;
   variations: NorthVariations;
-  createdById: string | null;
   createdAt: string;
 }
 
@@ -157,17 +156,17 @@ export class NichesService {
     return this.prisma.nicheNorth.findFirst({ where: { nicheId }, orderBy: { version: 'desc' } });
   }
 
-  async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput }): Promise<NicheView> {
+  async create(input: { name: string; slug?: string; north?: NorthInput }): Promise<NicheView> {
     // A name in another alphabet has letters but nothing to build a slug from: it gets a made-up one.
     const slug = input.slug ?? (slugify(input.name) || (/[\p{L}\p{N}]/u.test(input.name) ? `channel-${randomUUID().slice(0, 8)}` : ''));
     if (!slug) throw AppException.validation([{ path: 'slug', message: 'Give a slug: the name has no letters or digits to build one from' }]);
     const niche = await this.uniqueSlug(() =>
       this.prisma.niche.create({
-        data: { name: input.name, slug, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1, createdById: actorId } } } : {}) },
+        data: { name: input.name, slug, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1 } } } : {}) },
         include: { norths: latestNorth },
       }),
     );
-    this.logger.log(`Niche ${niche.id} created by ${actorId}`);
+    this.logger.log(`Niche ${niche.id} created`);
     // A niche just made has no candidate attached yet.
     return toNicheView(niche, niche.norths[0] ?? null, NO_REFERENCES);
   }
@@ -197,15 +196,15 @@ export class NichesService {
   }
 
   /** Writes a new version of the niche's north; the previous ones stay for the videos that used them. */
-  async saveNorth(actorId: string, id: string, north: NorthInput): Promise<NorthView> {
+  async saveNorth(id: string, north: NorthInput): Promise<NorthView> {
     const row = await this.prisma.$transaction(async (tx) => {
       // Locks the niche row: two edits at once get consecutive versions instead of a unique violation.
       const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
       if (locked.length === 0) throw nicheNotFound();
       const latest = await tx.nicheNorth.findFirst({ where: { nicheId: id }, orderBy: { version: 'desc' }, select: { version: true } });
-      return tx.nicheNorth.create({ data: { ...northData(north), nicheId: id, version: nextNorthVersion(latest?.version), createdById: actorId } });
+      return tx.nicheNorth.create({ data: { ...northData(north), nicheId: id, version: nextNorthVersion(latest?.version) } });
     });
-    this.logger.log(`North v${row.version} of niche ${id} saved by ${actorId}`);
+    this.logger.log(`North v${row.version} of niche ${id} saved`);
     return toNorthView(row);
   }
 
@@ -270,7 +269,6 @@ export function toNorthView(r: NicheNorth): NorthView {
     closingCall: r.closingCall,
     variations: parseVariations(r.variations),
     prompt: r.prompt,
-    createdById: r.createdById,
     createdAt: r.createdAt.toISOString(),
   };
 }

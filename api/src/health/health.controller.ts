@@ -1,6 +1,5 @@
 import { Controller, Get, HttpStatus, Logger, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { Public } from '../auth/decorators.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { factoryReachable } from '../factory/money-printer.client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -24,7 +23,6 @@ export class HealthController {
     private readonly config: AppConfig,
   ) {}
 
-  @Public()
   @Get()
   async check(@Res({ passthrough: true }) res: Pick<Response, 'status'>): Promise<HealthStatus> {
     const [database, factory] = await Promise.all([this.database(), this.factory()]);

@@ -17,8 +17,3 @@ export function parseCookies(header: string | undefined): Record<string, string>
   }
   return out;
 }
-
-/** `__Host-` requires Secure, so it is used only over HTTPS (production). */
-export function sessionCookieName(secure: boolean): string {
-  return secure ? '__Host-triade_session' : 'triade_session';
-}

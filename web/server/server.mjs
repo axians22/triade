@@ -21,18 +21,15 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/**
- * Content Security Policy: only this origin, plus Google Identity Services for "Sign in with Google"
- * (its script, button iframe and styles). Avatars come from Google's image hosts.
- */
+/** Content Security Policy: only this origin, plus the image hosts the pages show. */
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://accounts.google.com/gsi/client",
-  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
-  'frame-src https://accounts.google.com/gsi/',
-  "connect-src 'self' https://accounts.google.com/gsi/",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "frame-src 'none'",
+  "connect-src 'self'",
   // i.ytimg.com: the thumbnails of the outlier videos; Pexels and Pixabay: the photos offered for a channel identity.
-  "img-src 'self' data: https://*.googleusercontent.com https://i.ytimg.com https://images.pexels.com https://pixabay.com https://cdn.pixabay.com",
+  "img-src 'self' data: https://i.ytimg.com https://images.pexels.com https://pixabay.com https://cdn.pixabay.com",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -44,8 +41,7 @@ export const SECURITY_HEADERS = {
   'Content-Security-Policy': CSP,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  // GIS opens its pop-up with window.opener: same-origin-allow-popups keeps that working.
-  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Cross-Origin-Opener-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'X-Frame-Options': 'DENY',
 };

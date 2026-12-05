@@ -11,7 +11,7 @@ import { SettingsService } from '../../src/settings/settings.service.js';
 import { resetDatabase } from '../db/reset.js';
 import { addChannel, fakeYoutubeData, type FakeYoutubeData, unitsOf, youtubeDataHandlers } from '../fakes/youtube-data.js';
 import { DRAFT } from '../fixtures/discovery.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN } from '../helpers/app.js';
 
 const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS = 'https://api.groq.com/openai/v1/models';
@@ -46,8 +46,6 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let discovery: DiscoveryService;
-  let admin: string;
-  let mod: string;
   let yt: FakeYoutubeData;
   let aiBodies: { messages: { role: string; content: string }[] }[];
 
@@ -61,8 +59,6 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     await resetDatabase(prisma);
     app.get(SettingsService).invalidate();
     await app.get(SettingsService).update({ aiProviderOrder: ['groq'], discoverySeeds: ['history', 'space'], discoveryLanguages: ['en', 'pt'], discoveryQuotaUnits: 3000 });
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
     yt = fakeYoutubeData();
     seedYoutube(yt);
     aiBodies = [];
@@ -83,8 +79,8 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
   });
 
   const api = () => request(app.getHttpServer());
-  const post = (path: string, cookie = admin) => api().post(`/api${path}`).set('Origin', ORIGIN).set('Cookie', cookie);
-  const get = (path: string, cookie = admin) => api().get(`/api${path}`).set('Cookie', cookie);
+  const post = (path: string) => api().post(`/api${path}`).set('Origin', ORIGIN);
+  const get = (path: string) => api().get(`/api${path}`);
   const withKeys = async (ai = true) => {
     await app.get(ApiKeysService).set('youtube', yt.key);
     if (ai) await app.get(ApiKeysService).set('groq', 'gsk_test-groq-key-1234');
@@ -220,7 +216,7 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     expect(niche.north).toMatchObject({ version: 1, narrator: DRAFT.north.narrator, centralTheme: DRAFT.north.theme, forbiddenTopics: DRAFT.north.forbidden, durationMinMinutes: 8, durationMaxMinutes: 25 });
 
     // Editable afterwards: a new north version.
-    expect((await api().put(`/api/niches/${niche.id}/north`).set('Origin', ORIGIN).set('Cookie', admin).send({ ...niche.north, id: undefined, nicheId: undefined, version: undefined, createdById: undefined, createdAt: undefined, promise: 'Edited' })).status).toBe(200);
+    expect((await api().put(`/api/niches/${niche.id}/north`).set('Origin', ORIGIN).send({ ...niche.north, id: undefined, nicheId: undefined, version: undefined, createdById: undefined, createdAt: undefined, promise: 'Edited' })).status).toBe(200);
 
     expect((await post(`/discovery/candidates/${first.id}/create-niche`)).status).toBe(409);
     expect((await post(`/discovery/candidates/${first.id}/dismiss`)).status).toBe(409);
@@ -233,18 +229,10 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     expect((await post('/discovery/candidates/00000000-0000-4000-8000-000000000000/dismiss')).status).toBe(404);
   });
 
-  it('lets staff read, only admins run, create and dismiss; plain users see nothing', async () => {
-    const user = await loginAs(app, 'user@example.com', 'user');
-    expect((await get('/discovery/runs', mod)).status).toBe(200);
-    expect((await get('/discovery/candidates', mod)).status).toBe(200);
-    expect((await post('/discovery/runs', mod)).status).toBe(403);
-    expect((await post('/discovery/candidates/00000000-0000-4000-8000-000000000000/create-niche', mod)).status).toBe(403);
-    expect((await post('/discovery/candidates/00000000-0000-4000-8000-000000000000/dismiss', mod)).status).toBe(403);
-    expect((await get('/discovery/seeds', mod)).status).toBe(200);
-    expect((await get('/discovery/seeds', user)).status).toBe(403);
-    expect((await get('/discovery/seeds', '')).status).toBe(401);
-    expect((await get('/discovery/runs', user)).status).toBe(403);
-    expect((await get('/discovery/runs', '')).status).toBe(401);
+  it('reading starts no run', async () => {
+    expect((await get('/discovery/runs')).status).toBe(200);
+    expect((await get('/discovery/candidates')).status).toBe(200);
+    expect((await get('/discovery/seeds')).status).toBe(200);
     expect(await prisma.discoveryRun.count()).toBe(0);
   });
 

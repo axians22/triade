@@ -8,7 +8,7 @@ import { AiService } from '../../src/ai/ai.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { SettingsService } from '../../src/settings/settings.service.js';
 import { resetDatabase } from '../db/reset.js';
-import { createTestApp, loginAs, ORIGIN } from '../helpers/app.js';
+import { createTestApp, ORIGIN } from '../helpers/app.js';
 
 const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
 const GEMINI_CHAT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
@@ -28,8 +28,6 @@ const server = setupServer();
 describe('AI providers and third-party keys (real database, faked provider HTTP)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let admin: string;
-  let mod: string;
   const seen: { url: string; auth: string | null }[] = [];
 
   beforeAll(async () => {
@@ -41,8 +39,6 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
     await resetDatabase(prisma);
     app.get(SettingsService).invalidate();
     seen.length = 0;
-    admin = await loginAs(app, 'owner@example.com', 'admin');
-    mod = await loginAs(app, 'mod@example.com', 'moderator');
   });
   afterEach(() => server.resetHandlers());
   afterAll(async () => {
@@ -51,8 +47,8 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
   });
 
   const api = () => request(app.getHttpServer());
-  const putKey = (slot: string, key: string, cookie = admin) => api().put(`/api/admin/keys/${slot}`).set('Origin', ORIGIN).set('Cookie', cookie).send({ key });
-  const testKey = (slot: string, cookie = admin) => api().post(`/api/admin/keys/${slot}/test`).set('Origin', ORIGIN).set('Cookie', cookie);
+  const putKey = (slot: string, key: string) => api().put(`/api/admin/keys/${slot}`).set('Origin', ORIGIN).send({ key });
+  const testKey = (slot: string) => api().post(`/api/admin/keys/${slot}/test`).set('Origin', ORIGIN);
   const chat = (url: string, answer: () => Response) =>
     http.post(url, ({ request: r }) => {
       seen.push({ url, auth: r.headers.get('authorization') });
@@ -69,7 +65,7 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
     expect(row.last4).toBe('9876');
 
     await putKey('pexels', 'pexels-secret-key-1111');
-    const list = await api().get('/api/admin/keys').set('Cookie', admin);
+    const list = await api().get('/api/admin/keys');
     expect(list.status).toBe(200);
     expect(list.body.map((k: { slot: string }) => k.slot)).toEqual(['gemini', 'groq', 'cerebras', 'openrouter', 'zai', 'nvidia', 'cloudflare', 'pexels', 'pixabay', 'youtube']);
     expect(list.body).toContainEqual({ slot: 'groq', kind: 'ai', configured: true, masked: '••••9876' });
@@ -81,7 +77,7 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
 
   it('deletes a key', async () => {
     await putKey('gemini', 'gemini-secret-key-2222');
-    expect((await api().delete('/api/admin/keys/gemini').set('Origin', ORIGIN).set('Cookie', admin)).status).toBe(204);
+    expect((await api().delete('/api/admin/keys/gemini').set('Origin', ORIGIN)).status).toBe(204);
     expect(await prisma.apiKey.count()).toBe(0);
   });
 
@@ -92,13 +88,6 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
     expect((await putKey('groq', 'has spaces inside it')).status).toBe(400);
     expect((await putKey('cloudflare', 'just-a-token-12345')).status).toBe(400);
     expect((await putKey('cloudflare', '0123456789abcdef0123456789abcdef:tok_abc-123')).status).toBe(200);
-  });
-
-  it('is admin only', async () => {
-    expect((await api().get('/api/admin/keys').set('Cookie', mod)).status).toBe(403);
-    expect((await putKey('groq', 'gsk_secret-groq-key-9876', mod)).status).toBe(403);
-    expect((await testKey('groq', mod)).status).toBe(403);
-    expect((await api().get('/api/admin/ai-models/groq').set('Cookie', mod)).status).toBe(403);
   });
 
   it('tests an AI key with one call to the configured model: ok, missing, rejected, wrong answer', async () => {
@@ -171,12 +160,12 @@ describe('AI providers and third-party keys (real database, faked provider HTTP)
   });
 
   it('lists a provider models with the saved key', async () => {
-    expect((await api().get('/api/admin/ai-models/groq').set('Cookie', admin)).body).toEqual({ provider: 'groq', default: 'openai/gpt-oss-120b', models: [] });
+    expect((await api().get('/api/admin/ai-models/groq')).body).toEqual({ provider: 'groq', default: 'openai/gpt-oss-120b', models: [] });
     await putKey('groq', 'gsk_secret-groq-key-9876');
     server.use(http.get('https://api.groq.com/openai/v1/models', () => HttpResponse.json({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'whisper-large-v3' }, { id: 'qwen/qwen3-32b' }] })));
-    const res = await api().get('/api/admin/ai-models/groq').set('Cookie', admin);
+    const res = await api().get('/api/admin/ai-models/groq');
     expect(res.body.models).toEqual([{ id: 'openai/gpt-oss-120b' }, { id: 'qwen/qwen3-32b' }]);
-    expect((await api().get('/api/admin/ai-models/claude').set('Cookie', admin)).status).toBe(400);
+    expect((await api().get('/api/admin/ai-models/claude')).status).toBe(400);
   });
 
   it('generateJson walks the Settings order: Gemini at its limit, Groq answers', async () => {

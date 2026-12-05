@@ -2,8 +2,6 @@ import { pipeline } from 'node:stream/promises';
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import type { AuthUser } from '../auth/auth.types.js';
-import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { byteRange } from './byte-range.js';
 import { VideosService } from './videos.service.js';
@@ -21,15 +19,14 @@ const pageQuery = z.strictObject({
   channelId: z.uuid().optional(),
 });
 
-/** The video queue: staff ask for videos, follow them, retry and cancel (docs/08-aplicacao.md section 3). */
-@StaffOnly()
+/** The video queue: ask for videos, follow them, retry and cancel (docs/08-aplicacao.md section 3). */
 @Controller('videos')
 export class VideosController {
   constructor(private readonly videos: VideosService) {}
 
   @Post()
-  create(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(createBody)) body: z.output<typeof createBody>) {
-    return this.videos.create(actor.id, body);
+  create(@Body(new ZodValidationPipe(createBody)) body: z.output<typeof createBody>) {
+    return this.videos.create(body);
   }
 
   /** Newest first. */
@@ -43,7 +40,7 @@ export class VideosController {
     return this.videos.get(id);
   }
 
-  /** The rendered MP4, for staff to watch in the panel; byte ranges let the player seek. */
+  /** The rendered MP4, to watch in the panel; byte ranges let the player seek. */
   @Get(':id/file')
   async file(@Param('id', idParam) id: string, @Req() req: Request, @Res() res: Response): Promise<void> {
     const { handle, bytes } = await this.videos.openFile(id);
@@ -86,10 +83,9 @@ export class VideosController {
   }
 
   /** Deletes the video here; the copy on YouTube stays. */
-  @AdminOnly()
   @Delete(':id')
   @HttpCode(204)
-  async remove(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string): Promise<void> {
-    await this.videos.remove(actor.id, id);
+  async remove(@Param('id', idParam) id: string): Promise<void> {
+    await this.videos.remove(id);
   }
 }

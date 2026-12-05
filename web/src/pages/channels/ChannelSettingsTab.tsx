@@ -1,6 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
 import { Button, Card, Notice, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { handleOf } from '../../lib/handle.ts';
@@ -61,7 +60,6 @@ function NameCard({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'
 /** The settings tab: name, the YouTube account and identity, references and content. */
 export function ChannelSettingsTab() {
   const { niche, setNiche, youtube, others, reload } = useChannel();
-  const user = useUser();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // Google's redirect lands here with ?result=; the message stays after the address is cleaned.
@@ -111,12 +109,12 @@ export function ChannelSettingsTab() {
         </Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
-      {user.isAdmin && <NameCard niche={niche} setNiche={setNiche} />}
+      <NameCard niche={niche} setNiche={setNiche} />
       <Card>
         <h2 className="text-lg font-semibold">YouTube</h2>
         {youtube && (
           <ul>
-            <ChannelRow channel={youtube} admin={user.isAdmin} onChanged={reload} />
+            <ChannelRow channel={youtube} onChanged={reload} />
           </ul>
         )}
         {others.length > 0 && (
@@ -124,13 +122,12 @@ export function ChannelSettingsTab() {
             <Notice tone="warn">A channel takes one YouTube account. Disconnect these others.</Notice>
             <ul>
               {others.map((o) => (
-                <ChannelRow key={o.id} channel={o} admin={user.isAdmin} onChanged={reload} />
+                <ChannelRow key={o.id} channel={o} onChanged={reload} />
               ))}
             </ul>
           </div>
         )}
-        {!connected && !user.isAdmin && <p className="mt-2 text-sm text-muted">An admin connects the YouTube account here.</p>}
-        {!connected && user.isAdmin && (
+        {!connected && (
           <div className="mt-3">
             <p className="mb-3 text-sm text-muted">
               Create the channel on YouTube with the name <strong>{niche.name}</strong> <span className="break-all font-mono text-xs">@{handleOf(niche.name)}</span>, then sign in to Google with the account that owns it.
@@ -142,21 +139,18 @@ export function ChannelSettingsTab() {
       <ContentCards
         niche={niche}
         versions={versions}
-        canEdit={user.isAdmin}
         language={youtube?.language}
         onSaved={(saved) => {
           setNiche((n) => ({ ...n, north: saved }));
           setVersions((v) => [saved, ...v.filter((x) => x.version !== saved.version)]);
         }}
       />
-      <ReferenceVideosCard niche={niche} canEdit={user.isAdmin} onChanged={referencesChanged} />
-      {user.isAdmin && (
-        <div>
-          <Button variant="danger" onClick={() => void remove()}>
-            Delete channel
-          </Button>
-        </div>
-      )}
+      <ReferenceVideosCard niche={niche} onChanged={referencesChanged} />
+      <div>
+        <Button variant="danger" onClick={() => void remove()}>
+          Delete channel
+        </Button>
+      </div>
     </>
   );
 }

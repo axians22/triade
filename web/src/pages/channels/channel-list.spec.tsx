@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, mockApi, type MockHandler, MODERATOR } from '../../test/api-mock.ts';
+import { mockApi, type MockHandler } from '../../test/api-mock.ts';
 import { channel, channelScreen, NICHE_ID, niche, NORTH_INPUT, north } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 
@@ -9,8 +9,7 @@ const NICHE = { name: 'Rapid Motivation Shorts' };
 const quiet = {
   'GET /videos': { body: { items: [], total: 0, page: 1, pageSize: 10 } },
 };
-const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
-  'GET /auth/me': { body: { user } },
+const routes = (over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
   ...quiet,
   ...channelScreen(NICHE),
   'GET /channels': { body: [mine()] },
@@ -28,7 +27,7 @@ const ROWS = [
 
 describe('Channels', () => {
   it('lists every channel with where it publishes, and resumes the ones without content', async () => {
-    const calls = mockApi(routes(ADMIN, { 'GET /niches/lines': { body: lines(ROWS) } }));
+    const calls = mockApi(routes({ 'GET /niches/lines': { body: lines(ROWS) } }));
     renderApp('/');
     const list = within(await screen.findByRole('list', { name: 'Channels' }));
     expect(list.getByRole('link', { name: 'Cruzeiro' })).toHaveAttribute('href', '/channels/n1');
@@ -41,20 +40,18 @@ describe('Channels', () => {
     expect(screen.queryByRole('heading', { name: 'Needs you' })).not.toBeInTheDocument();
   });
 
-  it('pages the list on the server, and only an admin adds a channel', async () => {
-    const calls = mockApi(routes(MODERATOR, { 'GET /niches/lines': (req) => ({ body: lines(ROWS, 60, Number(req.query.get('page'))) }) }));
+  it('pages the list on the server', async () => {
+    const calls = mockApi(routes({ 'GET /niches/lines': (req) => ({ body: lines(ROWS, 60, Number(req.query.get('page'))) }) }));
     renderApp('/channels');
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
     await waitFor(() => expect(calls.at(-1)?.path).toBe('/niches/lines?page=2&pageSize=50'));
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '+ New' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Continue setup: Volei' })).not.toBeInTheDocument();
   });
 });
 
 describe('Screen of a channel', () => {
   it('keeps old addresses working', async () => {
-    mockApi(routes(ADMIN, { 'GET /niches/lines': { body: lines([]) } }));
+    mockApi(routes({ 'GET /niches/lines': { body: lines([]) } }));
     for (const old of ['/niches', '/themes']) {
       const view = renderApp(old);
       expect(await screen.findByRole('heading', { name: 'Channels', level: 1 })).toBeInTheDocument();
@@ -68,14 +65,14 @@ describe('Screen of a channel', () => {
   });
 
   it('takes an address with the id of the YouTube connection to the channel, keeping the tab', async () => {
-    const calls = mockApi(routes(ADMIN, { 'GET /niches/:id': (_req, p) => (p.id === NICHE_ID ? { body: niche(NICHE) } : { status: 404, body: { error: 'not_found' } }) }));
+    const calls = mockApi(routes({ 'GET /niches/:id': (_req, p) => (p.id === NICHE_ID ? { body: niche(NICHE) } : { status: 404, body: { error: 'not_found' } }) }));
     renderApp(`/channels/${channel().id}/settings`);
     expect(await screen.findByRole('button', { name: 'Delete channel' })).toBeInTheDocument();
     expect(calls.map((c) => c.path)).toContain(`/niches/${NICHE_ID}`);
   });
 
   it('shows the channel in the trail, and the two tabs', async () => {
-    mockApi(routes(ADMIN));
+    mockApi(routes());
     renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('heading', { name: 'Rapid Motivation Shorts', level: 1 })).toBeInTheDocument();
     expect(await trail()).toEqual(['Channels', 'Rapid Motivation Shortschannel']);
@@ -84,13 +81,13 @@ describe('Screen of a channel', () => {
   });
 
   it('asks to connect YouTube before videos exist', async () => {
-    mockApi(routes(ADMIN, { 'GET /channels': { body: [] } }));
+    mockApi(routes({ 'GET /channels': { body: [] } }));
     renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('link', { name: 'Connect YouTube' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
   });
 
   it('shows the other accounts a channel from before still has, to be disconnected', async () => {
-    mockApi(routes(ADMIN, { 'GET /channels': { body: [mine(), mine({ id: 'old', title: 'Velho', language: 'es', connectedAt: '2026-11-01T00:00:00.000Z' })] } }));
+    mockApi(routes({ 'GET /channels': { body: [mine(), mine({ id: 'old', title: 'Velho', language: 'es', connectedAt: '2026-11-01T00:00:00.000Z' })] } }));
     renderApp(`/channels/${NICHE_ID}/settings`);
     expect(await screen.findByRole('heading', { name: 'Velho on YouTube' })).toBeInTheDocument();
     expect(screen.getByText(/A channel takes one YouTube account/)).toBeInTheDocument();
@@ -103,7 +100,7 @@ describe('Registration in steps', () => {
     let current = niche({ name: 'Cruzeiro' });
     let aiDown = true;
     const calls = mockApi(
-      routes(ADMIN, {
+      routes({
         'GET /channels': { body: [] },
         'POST /niches': { status: 201, body: current },
         'GET /niches/:id': () => ({ body: current }),
@@ -150,7 +147,7 @@ describe('Registration in steps', () => {
   });
 
   it('resumes an existing channel and renames it', async () => {
-    const calls = mockApi(routes(ADMIN, { 'PATCH /niches/:id': { body: niche(NICHE) } }));
+    const calls = mockApi(routes({ 'PATCH /niches/:id': { body: niche(NICHE) } }));
     renderApp(`/channels/new?channel=${NICHE_ID}&step=channel`);
     const name = await screen.findByLabelText('Name of the channel');
     expect(name).toHaveValue('Rapid Motivation Shorts');
@@ -161,14 +158,9 @@ describe('Registration in steps', () => {
   });
 
   it('does not open later steps without a channel, and is for admins only', async () => {
-    mockApi(routes(ADMIN));
-    const first = renderApp('/channels/new?step=youtube');
+    mockApi(routes());
+    renderApp('/channels/new?step=youtube');
     expect(await screen.findByLabelText('Name of the channel')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '4. YouTube' })).not.toBeInTheDocument();
-    first.unmount();
-    mockApi(routes(MODERATOR));
-    renderApp('/channels/new');
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save and continue' })).not.toBeInTheDocument());
-    expect(await screen.findByText(/admin/i)).toBeInTheDocument();
   });
 });

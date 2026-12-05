@@ -1,7 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { z } from 'zod';
-import type { AuthUser } from '../auth/auth.types.js';
-import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
 import { languageSchema } from '../channels/channels.domain.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { nicheNameSchema, PROMPT_MAX, northSchema, type NorthInput, slugSchema } from './niches.domain.js';
@@ -21,8 +19,7 @@ const pageQuery = z.strictObject({
 });
 const draftBody = z.strictObject({ language: languageSchema, prompt: z.string().trim().min(1).max(PROMPT_MAX) });
 
-/** Niches and their north: staff read, admins write (docs/08-aplicacao.md section 3). */
-@StaffOnly()
+/** Niches and their north (docs/08-aplicacao.md section 3). */
 @Controller('niches')
 export class NichesController {
   constructor(
@@ -63,34 +60,29 @@ export class NichesController {
     return this.niches.version(id, version);
   }
 
-  @AdminOnly()
   @Post()
-  create(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(createBody)) body: z.output<typeof createBody>) {
-    return this.niches.create(actor.id, body);
+  create(@Body(new ZodValidationPipe(createBody)) body: z.output<typeof createBody>) {
+    return this.niches.create(body);
   }
 
-  @AdminOnly()
   @Patch(':id')
   rename(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(patchBody)) body: z.output<typeof patchBody>) {
     return this.niches.rename(id, body);
   }
 
   /** Saves the north as a new version (the previous ones are kept). */
-  @AdminOnly()
   @Put(':id/north')
-  saveNorth(@CurrentUser() actor: AuthUser, @Param('id', idParam) id: string, @Body(new ZodValidationPipe(northSchema)) north: NorthInput) {
-    return this.niches.saveNorth(actor.id, id, north);
+  saveNorth(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(northSchema)) north: NorthInput) {
+    return this.niches.saveNorth(id, north);
   }
 
   /** The AI writes the content (north) from the admin's description; nothing is saved. */
-  @AdminOnly()
   @Post(':id/content-draft')
   @HttpCode(200)
   contentDraft(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(draftBody)) body: z.output<typeof draftBody>) {
     return this.niches.contentDraft(id, body.language, body.prompt);
   }
 
-  @AdminOnly()
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id', idParam) id: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from './settings.defaults.js';
-import { checkRanges, settingsUpdateSchema, videoSettingsUpdateSchema } from './settings.schema.js';
+import { checkRanges, settingsUpdateSchema } from './settings.schema.js';
 
 const bad = (patch: unknown) => settingsUpdateSchema.safeParse(patch).success === false;
 
@@ -19,7 +19,6 @@ describe('settingsUpdateSchema', () => {
     expect(bad({ longMaxMinutes: 181 })).toBe(true);
     expect(bad({ longMinMinutes: 8.5 })).toBe(true);
     expect(bad({ dailyUploadCap: 0 })).toBe(true);
-    expect(bad({ loginSessionDays: 0 })).toBe(true);
     expect(bad({ aiTimeoutSeconds: 5 })).toBe(true);
     expect(bad({ geminiModel: 'bad model id!' })).toBe(true);
   });
@@ -50,19 +49,6 @@ describe('settingsUpdateSchema', () => {
     expect(bad({ discoveryQuotaUnits: 9001 })).toBe(true);
     expect(bad({ discoveryQuotaUnits: 100 })).toBe(true);
     expect(bad({ discoveryWeekly: 'yes' })).toBe(true);
-  });
-});
-
-describe('videoSettingsUpdateSchema (moderators)', () => {
-  it('accepts only format, durations and voice', () => {
-    expect(videoSettingsUpdateSchema.parse({ videoFormat: 'short', voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' })).toEqual({
-      videoFormat: 'short',
-      voiceProvider: 'edge',
-      voiceName: 'en-US-AriaNeural',
-    });
-    expect(videoSettingsUpdateSchema.safeParse({ automationMode: 'auto' }).success).toBe(false);
-    expect(videoSettingsUpdateSchema.safeParse({ aiProviderOrder: ['gemini'] }).success).toBe(false);
-    expect(videoSettingsUpdateSchema.safeParse({ longMinMinutes: 0 }).success).toBe(false);
   });
 });
 

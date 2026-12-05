@@ -38,7 +38,7 @@ export function useIdentityPhoto(channel: Pick<Channel, 'id' | 'identityPhoto'>)
   return { url: current?.url, loading: key !== null && !current, error: current && !current.url ? 'The photo could not be loaded. Reload the page.' : null };
 }
 
-/** An admin searches the photo sites and picks the photo behind the avatar and the banner, or goes back to colours only. */
+/** Searches the photo sites and picks the photo behind the avatar and the banner, or goes back to colours only. */
 export function PhotoPicker({ channel, onChanged }: { channel: Channel; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState(channel.identityPhoto?.query ?? '');

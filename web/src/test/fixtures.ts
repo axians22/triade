@@ -1,7 +1,6 @@
 import type { Settings } from '../lib/types.ts';
 
 export const SETTINGS: Settings = {
-  loginSessionDays: 30,
   videoFormat: 'long_with_shorts',
   longMinMinutes: 8,
   longMaxMinutes: 25,
@@ -44,7 +43,7 @@ export const NORTH_INPUT = {
 export const NICHE_ID = '11111111-1111-4111-8111-111111111111';
 
 export function north(version: number) {
-  return { ...NORTH_INPUT, id: `n-${version}`, nicheId: NICHE_ID, version, createdById: null, createdAt: '2026-11-29T12:00:00.000Z' };
+  return { ...NORTH_INPUT, id: `n-${version}`, nicheId: NICHE_ID, version, createdAt: '2026-11-29T12:00:00.000Z' };
 }
 
 export function channel(over: Record<string, unknown> = {}) {
@@ -110,7 +109,7 @@ export function video(over: Record<string, unknown> = {}) {
     youtubeVideoId: null,
     uploadedAt: null,
     source: null,
-    createdById: 'u-mod',
+   
     createdAt: '2026-11-30T10:00:00.000Z',
     updatedAt: '2026-11-30T10:00:00.000Z',
     ...over,

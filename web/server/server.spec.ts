@@ -53,7 +53,7 @@ describe('web server', () => {
       const res = await fetch(base + p);
       expect(res.status).toBe(200);
       expect(await res.text()).toContain('<title>Tríade</title>');
-      expect(res.headers.get('content-security-policy')).toContain('https://accounts.google.com/gsi/client');
+      expect(res.headers.get('content-security-policy')).toContain("script-src 'self';");
       expect(res.headers.get('x-content-type-options')).toBe('nosniff');
       expect(res.headers.get('cache-control')).toBe('no-cache');
     }

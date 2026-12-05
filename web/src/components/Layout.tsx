@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { useUser, useAuth } from '../auth/AuthContext.tsx';
 import { type Theme, useTheme } from '../lib/theme.ts';
-import { Badge, Button } from './ui.tsx';
+import { Button } from './ui.tsx';
 
 export interface NavItem {
   to: string;
@@ -14,9 +13,9 @@ export interface NavItem {
 /** The panel's sections, in menu order: the pages follow channel › video, all under Channels. */
 export const NAV: readonly NavItem[] = [{ to: '/channels', label: 'Channels', match: /^\/($|channels|videos|discovery)/ }];
 
-/** Set up once, then rarely opened: icons on the right of the menu. Users is a tab of Settings. */
+/** Set up once, then rarely opened: icons on the right of the menu. */
 export const SIDE_NAV: readonly (NavItem & { icon: string })[] = [
-  { to: '/settings', label: 'Settings', icon: '⚙', match: /^\/(settings|users)/ },
+  { to: '/settings', label: 'Settings', icon: '⚙', match: /^\/settings/ },
 ];
 
 const THEMES: { id: Theme; label: string }[] = [
@@ -28,8 +27,6 @@ const THEMES: { id: Theme; label: string }[] = [
 const linkClass = (active: boolean) => `block rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}`;
 
 export function Layout() {
-  const user = useUser();
-  const { logout, localMode } = useAuth();
   const { theme, choose } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
@@ -84,21 +81,6 @@ export function Layout() {
                 </option>
               ))}
             </select>
-            <div className="hidden text-right text-xs leading-tight lg:block">
-              <div className="font-medium">{user.name ?? user.email}</div>
-              <div className="text-muted">{user.email}</div>
-            </div>
-            {localMode && (
-              <span title="LOCAL_MODE is on: no sign-in, every request is the local admin. Never expose this server.">
-                <Badge tone="warn">Local mode</Badge>
-              </span>
-            )}
-            <Badge tone={user.isAdmin ? 'info' : 'neutral'}>{user.role}</Badge>
-            {!localMode && (
-              <Button variant="ghost" className="hidden md:inline-flex" onClick={() => void logout()}>
-                Sign out
-              </Button>
-            )}
             <Button variant="secondary" className="md:hidden" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((o) => !o)}>
               Menu
             </Button>
@@ -110,7 +92,6 @@ export function Layout() {
               <ul className="flex flex-col gap-1">{links([...NAV, ...SIDE_NAV])}</ul>
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
-              <p className="text-xs text-muted">{user.email}</p>
               <label className="flex items-center justify-between gap-2 text-sm">
                 Color theme
                 <select value={theme} onChange={(e) => choose(e.target.value as Theme)} className="rounded-md border border-line bg-surface px-2 py-1.5 text-sm">
@@ -121,11 +102,6 @@ export function Layout() {
                   ))}
                 </select>
               </label>
-              {!localMode && (
-                <Button variant="secondary" onClick={() => void logout()}>
-                  Sign out
-                </Button>
-              )}
             </div>
           </div>
         )}
@@ -135,9 +111,4 @@ export function Layout() {
       </main>
     </div>
   );
-}
-
-/** Shown to a moderator who opens an admin-only page by its address. */
-export function AdminOnlyNotice() {
-  return <p className="text-sm text-muted">Only admins can open this page.</p>;
 }

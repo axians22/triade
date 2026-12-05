@@ -4,7 +4,7 @@ import { GoogleRegistration, validateGoogleClient } from '../../google/google-cl
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { GoogleClientStatus } from '../../lib/types.ts';
 
-/** The Google OAuth client for sign-in and the YouTube connection (admins). The secret is never shown again. */
+/** The Google OAuth client of the YouTube connection. The secret is never shown again. */
 export function GoogleClientSection() {
   const [status, setStatus] = useState<GoogleClientStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export function GoogleClientSection() {
   };
 
   const remove = async () => {
-    if (!window.confirm('Remove the Google OAuth client? Google sign-in and new channel connections stop working until it is set again.')) return;
+    if (!window.confirm('Remove the Google OAuth client? New channel connections stop working until it is set again.')) return;
     setBusy('delete');
     setFormError(null);
     setSaved(false);
@@ -67,10 +67,10 @@ export function GoogleClientSection() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Google sign-in &amp; YouTube</h2>
+      <h2 className="text-lg font-semibold">YouTube connection</h2>
       <p className="mt-1 text-sm text-muted">
-        The OAuth client (type “Web application”) of your Google Cloud project, with the YouTube Data API v3 enabled. It is used to sign in with Google and to
-        connect YouTube channels. The secret is stored encrypted and never shown again; only its last 4 characters are.
+        The OAuth client (type “Web application”) of your Google Cloud project, with the YouTube Data API v3 enabled. It is used to connect
+        YouTube channels. The secret is stored encrypted and never shown again; only its last 4 characters are.
       </p>
       {loadError && (
         <div className="mt-4">
@@ -93,7 +93,7 @@ export function GoogleClientSection() {
               <Badge>Not set</Badge>
             )}
           </div>
-          <GoogleRegistration javascriptOrigins={status.javascriptOrigins} redirectUri={status.redirectUri} />
+          <GoogleRegistration redirectUri={status.redirectUri} />
           <form onSubmit={save} noValidate className="flex flex-col gap-3">
             <TextField
               label="Client ID"

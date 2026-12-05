@@ -6,7 +6,6 @@ import { DEFAULT_DISCOVERY_SEEDS } from '../discovery/discovery-languages.js';
  * Admin edits are never overwritten by a new seed. Per-channel values start as these global defaults.
  */
 export const DEFAULT_SETTINGS = {
-  loginSessionDays: 30,
   /** D4: Longo + Shorts de apoio. */
   videoFormat: 'long_with_shorts',
   longMinMinutes: 8,

@@ -85,9 +85,9 @@ function EditForm({ channel, identity, onSaved, onCancel }: { channel: Channel; 
 
 /**
  * What makes the channel recognisable (ADR 0018): the same voice, a sign-off that closes every video, a tagline, the
- * About text and the avatar and banner to upload in YouTube Studio. Admins create and edit; staff read.
+ * About text and the avatar and banner to upload in YouTube Studio. Created by the AI, edited by hand.
  */
-export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
+export function ChannelIdentity({ channel, onChanged }: { channel: Channel; onChanged: () => void }) {
   const [busy, setBusy] = useState<'create' | 'voice' | 'avatar' | 'banner' | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,24 +117,22 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
   return (
     <section aria-label={`Identity of ${channel.name}`} className="flex flex-col gap-3 rounded-md border border-line p-3">
       <h4 className="text-sm font-semibold">Identity</h4>
-      {(admin || channel.voiceName) && (
-        <SelectField
-          label="Channel voice"
-          name={`voice-${channel.id}`}
-          value={channel.voiceName ?? ''}
-          disabled={!admin || busy !== null}
-          onChange={(e) => void act('voice', () => api('PATCH', `/channels/${channel.id}`, { voiceName: e.target.value || null }))}
-          hint="Every video of this channel is narrated by this voice."
-        >
-          <option value="">Same as Settings › Video</option>
-          {channel.voiceName && !voices.some((v) => v.id === channel.voiceName) && <option value={channel.voiceName}>{channel.voiceName}</option>}
-          {voices.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.label}
-            </option>
-          ))}
-        </SelectField>
-      )}
+      <SelectField
+        label="Channel voice"
+        name={`voice-${channel.id}`}
+        value={channel.voiceName ?? ''}
+        disabled={busy !== null}
+        onChange={(e) => void act('voice', () => api('PATCH', `/channels/${channel.id}`, { voiceName: e.target.value || null }))}
+        hint="Every video of this channel is narrated by this voice."
+      >
+        <option value="">Same as Settings › Video</option>
+        {channel.voiceName && !voices.some((v) => v.id === channel.voiceName) && <option value={channel.voiceName}>{channel.voiceName}</option>}
+        {voices.map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.label}
+          </option>
+        ))}
+      </SelectField>
       {!identity && <p className="text-sm text-muted">No identity yet: a tagline, the About text, the sentence that closes every video, and an avatar and a banner in the channel’s colours.</p>}
       {identity && editing && (
         <EditForm
@@ -161,7 +159,7 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
             </p>
           )}
           {photo.error && <Notice tone="danger">{photo.error}</Notice>}
-          {admin && <PhotoPicker channel={channel} onChanged={onChanged} />}
+          <PhotoPicker channel={channel} onChanged={onChanged} />
           <dl className="flex flex-col gap-2 text-sm">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Tagline</dt>
@@ -185,18 +183,16 @@ export function ChannelIdentity({ channel, admin, onChanged }: { channel: Channe
             <Button onClick={() => void act('banner', () => downloadImage(bannerSvg(channel.name, identity, photo.url), BANNER.width, BANNER.height, `${fileBase(channel.name)}-banner.${extension}`), false)} busy={busy === 'banner'} disabled={busy !== null || photo.loading}>
               Download banner
             </Button>
-            {admin && (
-              <Button onClick={() => setEditing(true)} disabled={busy !== null}>
-                Edit identity
-              </Button>
-            )}
+            <Button onClick={() => setEditing(true)} disabled={busy !== null}>
+              Edit identity
+            </Button>
           </div>
           <p className="text-xs text-muted">
             In YouTube Studio › Customisation, upload the avatar as the picture and the banner as the banner image, and paste the About text as the description. The sign-off and the tagline go into every new video by themselves.
           </p>
         </>
       )}
-      {admin && !editing && (
+      {!editing && (
         <div>
           <Button variant={identity ? 'secondary' : 'primary'} onClick={create} busy={busy === 'create'} disabled={busy !== null}>
             {identity ? 'Write a new identity' : 'Create identity'}

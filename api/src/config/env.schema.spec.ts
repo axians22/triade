@@ -7,7 +7,7 @@ function envWith(overrides: Record<string, string | undefined>): Record<string, 
 }
 
 function local(o: Record<string, string | undefined> = {}): Record<string, string | undefined> {
-  return envWith({ NODE_ENV: 'development', LOCAL_MODE: 'true', ...o });
+  return envWith({ NODE_ENV: 'development', ...o });
 }
 
 function errorOf(raw: Record<string, string | undefined>): EnvValidationError {
@@ -41,21 +41,17 @@ describe('parseEnv', () => {
     expect(env.HOST).toBe('127.0.0.1');
     expect(env.LOG_LEVEL).toBe('info');
     expect(env.APP_ORIGINS).toEqual(['http://127.0.0.1:5180', 'http://localhost:5180']);
-    expect(env.LOCAL_MODE).toBe(false);
-    expect(env.ADMIN_EMAILS).toEqual([]);
   });
 
   it('treats blank values as unset', () => {
-    const env = parseEnv(envWith({ LOCAL_MODE: '', ADMIN_EMAILS: '   ', PUBLIC_URL: '' }));
-    expect(env.LOCAL_MODE).toBe(false);
-    expect(env.ADMIN_EMAILS).toEqual([]);
+    const env = parseEnv(envWith({ PUBLIC_URL: '', LOG_LEVEL: '   ' }));
+    expect(env.LOG_LEVEL).toBe('info');
     expect(env.PUBLIC_URL).toBe('http://127.0.0.1:5180');
   });
 
-  it('ignores leftover GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (the Google client lives in the database now)', () => {
-    const env = parseEnv(envWith({ GOOGLE_CLIENT_ID: 'old-client.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'x' }));
-    expect(env).not.toHaveProperty('GOOGLE_CLIENT_ID');
-    expect(env).not.toHaveProperty('GOOGLE_CLIENT_SECRET');
+  it('ignores leftovers of older setups (the Google client lives in the database; there is no sign-in)', () => {
+    const env = parseEnv(envWith({ GOOGLE_CLIENT_ID: 'old-client.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'x', LOCAL_MODE: 'false', ADMIN_EMAILS: 'a@example.com' }));
+    for (const name of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'LOCAL_MODE', 'ADMIN_EMAILS']) expect(env).not.toHaveProperty(name);
   });
 
   it('names every missing required variable', () => {
@@ -89,17 +85,10 @@ describe('parseEnv', () => {
     expect(errorOf(envWith({ APP_ORIGINS: 'http://x.com/path' })).issues[0]!.variable).toBe('APP_ORIGINS');
   });
 
-  it('requires APP_ORIGINS in production', () => {
-    const err = errorOf(envWith({ NODE_ENV: 'production', APP_ORIGINS: undefined }));
-    expect(err.issues.map((i) => i.variable)).toContain('APP_ORIGINS');
-  });
-
-  it('PUBLIC_URL defaults to the first origin, must be an exact origin and is required in production', () => {
+  it('PUBLIC_URL defaults to the first origin and must be an exact origin', () => {
     expect(parseEnv(validTestEnv()).PUBLIC_URL).toBe('http://127.0.0.1:5180');
-    expect(parseEnv(envWith({ PUBLIC_URL: 'https://triade.example.com' })).PUBLIC_URL).toBe('https://triade.example.com');
-    expect(errorOf(envWith({ PUBLIC_URL: 'https://triade.example.com/' })).issues[0]!.variable).toBe('PUBLIC_URL');
-    const err = errorOf(envWith({ NODE_ENV: 'production', PUBLIC_URL: undefined }));
-    expect(err.issues.map((i) => i.variable)).toContain('PUBLIC_URL');
+    expect(parseEnv(envWith({ PUBLIC_URL: 'http://localhost:8180' })).PUBLIC_URL).toBe('http://localhost:8180');
+    expect(errorOf(envWith({ PUBLIC_URL: 'http://localhost:8180/' })).issues[0]!.variable).toBe('PUBLIC_URL');
   });
 
   it('the worker is on by default except in tests, and polls every 5 s unless told otherwise', () => {
@@ -125,35 +114,24 @@ describe('parseEnv', () => {
     expect(env.FACTORY_API_KEY).toBeUndefined();
   });
 
-  it('ADMIN_EMAILS: a lowercase, trimmed list of e-mails without duplicates', () => {
-    expect(parseEnv(envWith({ ADMIN_EMAILS: ' Owner@Example.com , ops@example.com,owner@example.com' })).ADMIN_EMAILS).toEqual(['owner@example.com', 'ops@example.com']);
-    const err = errorOf(envWith({ ADMIN_EMAILS: 'owner@example.com,not-an-email' }));
-    expect(err.issues[0]!.variable).toBe('ADMIN_EMAILS');
-    expect(err.message).not.toContain('not-an-email');
-  });
-
-  describe('LOCAL_MODE', () => {
+  describe('without a sign-in, the panel runs on this machine only', () => {
     it('accepts an https Cloudflare quick tunnel, but not plain http or another domain', () => {
-      const t = 'https://abc-def.trycloudflare.com';
-      expect(parseEnv(local({ APP_ORIGINS: `${t},http://127.0.0.1:8180`, PUBLIC_URL: t })).LOCAL_MODE).toBe(true);
+      const tunnel = 'https://abc-def.trycloudflare.com';
+      expect(parseEnv(local({ APP_ORIGINS: `${tunnel},http://127.0.0.1:8180`, PUBLIC_URL: tunnel })).PUBLIC_URL).toBe(tunnel);
       expect(errorOf(local({ APP_ORIGINS: 'http://abc-def.trycloudflare.com' })).issues[0]!.variable).toBe('APP_ORIGINS');
       expect(errorOf(local({ APP_ORIGINS: 'https://trycloudflare.com.evil.example' })).issues[0]!.variable).toBe('APP_ORIGINS');
       expect(errorOf(local({ PUBLIC_URL: 'https://panel.example.com' })).issues[0]!.variable).toBe('PUBLIC_URL');
     });
-    it('is accepted on loopback origins and URLs (127.0.0.1, localhost, ::1)', () => {
-      expect(parseEnv(local()).LOCAL_MODE).toBe(true);
-      expect(parseEnv(local({ APP_ORIGINS: 'http://127.0.0.1:8180,http://localhost:8180,http://[::1]:8180', PUBLIC_URL: 'http://[::1]:8180' })).LOCAL_MODE).toBe(true);
-      expect(parseEnv(local({ APP_ORIGINS: undefined, PUBLIC_URL: undefined })).LOCAL_MODE).toBe(true);
-    });
 
-    it('must be true or false', () => {
-      expect(errorOf(local({ LOCAL_MODE: 'yes' })).issues[0]!.variable).toBe('LOCAL_MODE');
+    it('accepts loopback origins and URLs (127.0.0.1, localhost, ::1)', () => {
+      expect(parseEnv(local({ APP_ORIGINS: 'http://127.0.0.1:8180,http://localhost:8180,http://[::1]:8180', PUBLIC_URL: 'http://[::1]:8180' })).PUBLIC_URL).toBe('http://[::1]:8180');
+      expect(parseEnv(local({ APP_ORIGINS: undefined, PUBLIC_URL: undefined })).PUBLIC_URL).toBe('http://127.0.0.1:5180');
     });
 
     it('refuses production', () => {
-      const err = errorOf(local({ NODE_ENV: 'production', PUBLIC_URL: 'http://127.0.0.1:8180' }));
-      expect(err.issues.map((i) => i.variable)).toEqual(['LOCAL_MODE']);
-      expect(err.message).toMatch(/LOCAL_MODE: must not be true in production/);
+      const err = errorOf(local({ NODE_ENV: 'production' }));
+      expect(err.issues.map((i) => i.variable)).toEqual(['NODE_ENV']);
+      expect(err.message).toMatch(/NODE_ENV: must not be production/);
     });
 
     it('refuses a non-loopback origin or public URL, naming the variable but not the value', () => {
@@ -163,10 +141,6 @@ describe('parseEnv', () => {
       const url = errorOf(local({ PUBLIC_URL: 'http://192.168.0.10:8180' }));
       expect(url.issues.map((i) => i.variable)).toEqual(['PUBLIC_URL']);
       expect(url.message).not.toContain('192.168');
-    });
-
-    it('a public setup without LOCAL_MODE is untouched', () => {
-      expect(parseEnv(envWith({ LOCAL_MODE: 'false', APP_ORIGINS: 'https://triade.example.com', PUBLIC_URL: 'https://triade.example.com' })).LOCAL_MODE).toBe(false);
     });
   });
 });

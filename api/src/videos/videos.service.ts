@@ -44,7 +44,6 @@ export interface VideoView {
   uploadedAt: string | null;
   /** The outlier video the theme was modelled on, for a video made from a reference video (ADR 0017). */
   source: { title: string; url: string; views: number; ratio: number; channelTitle: string } | null;
-  createdById: string | null;
   createdAt: string;
   updatedAt: string;
   jobs?: VideoJobView[];
@@ -67,7 +66,7 @@ export interface VideoPage {
 export const VIDEO_RELATIONS = { channel: { include: { niche: { select: { name: true } } } }, north: { select: { version: true } }, idea: { select: { source: true } } } as const;
 type VideoRow = Video & { channel: YoutubeChannel & { niche: { name: string } }; north: Pick<NicheNorth, 'version'>; idea: Pick<VideoIdea, 'source'> | null };
 
-/** Videos asked for by staff, and their retry and cancel (plan section 2). */
+/** Videos asked for, and their retry and cancel (plan section 2). */
 @Injectable()
 export class VideosService {
   private readonly logger = new Logger(VideosService.name);
@@ -79,23 +78,23 @@ export class VideosService {
   ) {}
 
   /** Queues a video with the north version current now and its SCRIPT job. */
-  async create(actorId: string, input: NewVideo): Promise<VideoView> {
-    const id = await this.prisma.$transaction((tx) => this.createIn(tx, actorId, input));
+  async create(input: NewVideo): Promise<VideoView> {
+    const id = await this.prisma.$transaction((tx) => this.createIn(tx, input));
     return this.get(id);
   }
 
   /** The same inside a caller's transaction. */
-  async createIn(tx: Prisma.TransactionClient, actorId: string, input: NewVideo): Promise<string> {
+  async createIn(tx: Prisma.TransactionClient, input: NewVideo): Promise<string> {
     const channel = await tx.youtubeChannel.findUnique({ where: { id: input.channelId } });
     if (!channel) throw AppException.notFound('Channel not found');
     if (!channel.active) throw new AppException(ErrorCode.CHANNEL_INACTIVE, 'This channel is disconnected', HttpStatus.CONFLICT);
     const north = await tx.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' }, select: { id: true } });
     if (!north) throw new AppException(ErrorCode.NORTH_MISSING, 'Write the niche north before asking for videos', HttpStatus.CONFLICT);
     const v = await tx.video.create({
-      data: { channelId: channel.id, nicheNorthVersionId: north.id, theme: input.theme, howItShouldBe: input.howItShouldBe, createdById: actorId },
+      data: { channelId: channel.id, nicheNorthVersionId: north.id, theme: input.theme, howItShouldBe: input.howItShouldBe },
     });
     await this.queue.enqueue(tx, v.id, 'SCRIPT');
-    this.logger.log(`Video ${v.id} queued by ${actorId}`);
+    this.logger.log(`Video ${v.id} queued`);
     return v.id;
   }
 
@@ -169,7 +168,7 @@ export class VideosService {
    * Removes a video that is not being made, with its jobs. Only here: the copy on YouTube stays (the channel token
    * cannot delete), and so does the idea it came from, so its outlier is not offered to the channel again.
    */
-  async remove(actorId: string, id: string): Promise<void> {
+  async remove(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM video_jobs WHERE video_id = ${id}::uuid FOR UPDATE`;
       const video = await tx.video.findUnique({ where: { id }, select: { state: true } });
@@ -177,7 +176,7 @@ export class VideosService {
       if (isInProgress(video.state)) throw invalidState(`A ${video.state} video cannot be deleted; cancel it first`);
       await tx.video.delete({ where: { id } });
     });
-    this.logger.log(`Video ${id} deleted by ${actorId}`);
+    this.logger.log(`Video ${id} deleted`);
   }
 }
 
@@ -222,7 +221,6 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
     youtubeVideoId: r.youtubeVideoId,
     uploadedAt: r.uploadedAt?.toISOString() ?? null,
     source: sourceOf(r.idea),
-    createdById: r.createdById,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
     ...(jobs ? { jobs: jobs.map((j) => ({ step: j.step, status: j.status, attempts: j.attempts, runAfter: j.runAfter.toISOString(), lastError: j.lastError })) } : {}),

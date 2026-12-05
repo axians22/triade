@@ -15,10 +15,6 @@ export class AppConfig {
     return this.get('NODE_ENV');
   }
 
-  get isProduction(): boolean {
-    return this.nodeEnv === 'production';
-  }
-
   get port(): number {
     return this.get('PORT');
   }
@@ -59,21 +55,6 @@ export class AppConfig {
 
   get databaseUrl(): string {
     return this.get('DATABASE_URL');
-  }
-
-  /** Local mode (ADR 0014): no sign-in; every request is the built-in local admin. Loopback only, never production. */
-  get localMode(): boolean {
-    return this.get('LOCAL_MODE');
-  }
-
-  /** Lowercase e-mails that become admin when they sign in with Google (ADMIN_EMAILS); may be empty. */
-  get adminEmails(): readonly string[] {
-    return this.get('ADMIN_EMAILS');
-  }
-
-  /** The session cookie is Secure (and __Host- prefixed) in production, which always runs behind HTTPS. */
-  get cookieSecure(): boolean {
-    return this.isProduction;
   }
 
   /** HMAC secret. Never log it. */

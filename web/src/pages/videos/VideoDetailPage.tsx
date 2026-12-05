@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Video } from '../../lib/types.ts';
@@ -43,7 +42,6 @@ function Player({ id, title }: { id: string; title: string }) {
 /** One video: what was asked, what the AI wrote, the video itself, where it is, and Retry / Cancel. */
 export function VideoDetailPage() {
   const { id = '' } = useParams();
-  const user = useUser();
   const navigate = useNavigate();
   const [video, setVideo] = useState<Video | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +121,7 @@ export function VideoDetailPage() {
                 Cancel video
               </Button>
             )}
-            {user.isAdmin && !inProgress && (
+            {!inProgress && (
               <Button variant="danger" busy={busy === 'delete'} disabled={busy !== null} onClick={() => void remove()}>
                 Delete video
               </Button>

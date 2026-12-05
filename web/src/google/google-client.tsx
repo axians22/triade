@@ -36,23 +36,13 @@ function CopyValue({ value }: { value: string }) {
 }
 
 /** What to register on the OAuth client in Google Cloud (APIs & Services › Credentials). */
-export function GoogleRegistration({ javascriptOrigins, redirectUri }: { javascriptOrigins: readonly string[]; redirectUri: string }) {
+export function GoogleRegistration({ redirectUri }: { redirectUri: string }) {
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <div>
-        <h3 className="font-medium">Authorized JavaScript origins</h3>
-        <ul className="mt-1 flex flex-col gap-1" aria-label="Authorized JavaScript origins">
-          {javascriptOrigins.map((o) => (
-            <CopyValue key={o} value={o} />
-          ))}
-        </ul>
-      </div>
-      <div>
-        <h3 className="font-medium">Authorized redirect URI</h3>
-        <ul className="mt-1" aria-label="Authorized redirect URI">
-          <CopyValue value={redirectUri} />
-        </ul>
-      </div>
+    <div className="text-sm">
+      <h3 className="font-medium">Authorized redirect URI</h3>
+      <ul className="mt-1" aria-label="Authorized redirect URI">
+        <CopyValue value={redirectUri} />
+      </ul>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
-import { AdminOnly } from '../auth/decorators.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { DISCOVERY_LANGUAGE_IDS } from './discovery-languages.js';
 import { discoverySeedSchema } from './discovery.domain.js';
@@ -13,7 +12,6 @@ const searchBody = z.strictObject({ seed: discoverySeedSchema, language: z.enum(
  * Reference videos for one niche. The route is under /niches, but it lives here: it starts a Discovery run, and the
  * Discovery module already depends on the niches one (the other way round would be a circle).
  */
-@AdminOnly()
 @Controller('niches')
 export class NicheReferencesController {
   constructor(private readonly discovery: DiscoveryService) {}
