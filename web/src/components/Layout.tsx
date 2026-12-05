@@ -11,8 +11,8 @@ export interface NavItem {
   match: RegExp;
 }
 
-/** The panel's sections, in menu order: the pages follow theme › channel › video, all under Themes. */
-export const NAV: readonly NavItem[] = [{ to: '/themes', label: 'Themes', match: /^\/($|themes|channels|videos|discovery)/ }];
+/** The panel's sections, in menu order: the pages follow channel › video, all under Channels. */
+export const NAV: readonly NavItem[] = [{ to: '/channels', label: 'Channels', match: /^\/($|channels|videos|discovery)/ }];
 
 /** Set up once, then rarely opened: icons on the right of the menu. Users is a tab of Settings. */
 export const SIDE_NAV: readonly (NavItem & { icon: string })[] = [
@@ -50,7 +50,7 @@ export function Layout() {
       </a>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-          <Link to="/themes" className="text-lg font-semibold">
+          <Link to="/channels" className="text-lg font-semibold">
             Tríade
           </Link>
           <nav aria-label="Main" className="hidden flex-1 md:block">

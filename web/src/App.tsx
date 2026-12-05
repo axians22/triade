@@ -6,8 +6,8 @@ import { ChannelScreen } from './pages/channels/ChannelScreen.tsx';
 import { ChannelSettingsTab } from './pages/channels/ChannelSettingsTab.tsx';
 import { ChannelVideosTab } from './pages/channels/ChannelVideosTab.tsx';
 import { DiscoveryPage } from './pages/discovery/DiscoveryPage.tsx';
-import { NewChannelPage } from './pages/themes/NewChannelPage.tsx';
-import { ThemesPage } from './pages/themes/ThemesPage.tsx';
+import { ChannelsPage } from './pages/channels/ChannelsPage.tsx';
+import { NewChannelPage } from './pages/channels/NewChannelPage.tsx';
 import { NewVideoPage } from './pages/videos/NewVideoPage.tsx';
 import { VideoDetailPage } from './pages/videos/VideoDetailPage.tsx';
 import { VideosPage } from './pages/videos/VideosPage.tsx';
@@ -27,14 +27,15 @@ function PanelRoutes() {
       <AuthGate>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Moved to={() => '/themes'} />} />
-            <Route path="themes" element={<ThemesPage />} />
-            <Route path="themes/new" element={<NewChannelPage />} />
-            {/* What was a niche is a channel now. */}
+            <Route index element={<Moved to={() => '/channels'} />} />
+            <Route path="channels" element={<ChannelsPage />} />
+            <Route path="channels/new" element={<NewChannelPage />} />
+            {/* Old addresses: a channel was a niche, listed under themes. */}
+            <Route path="themes" element={<Moved to={() => '/channels'} />} />
+            <Route path="themes/new" element={<Moved to={() => '/channels/new'} />} />
             <Route path="themes/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
-            <Route path="niches" element={<Moved to={() => '/themes'} />} />
+            <Route path="niches" element={<Moved to={() => '/channels'} />} />
             <Route path="niches/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
-            <Route path="channels" element={<Moved to={() => '/themes'} />} />
             <Route path="channels/:id" element={<ChannelScreen />}>
               <Route index element={<ChannelVideosTab />} />
               <Route path="settings" element={<ChannelSettingsTab />} />

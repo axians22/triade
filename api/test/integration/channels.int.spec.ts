@@ -103,7 +103,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
     const back = await loc({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
     expect(back).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
-    expect((await api().get('/api/channels').set('Cookie', mod)).body[0]).toMatchObject({ name: 'Calm', title: 'Calma', themeId: null, themeName: null });
+    expect((await api().get('/api/channels').set('Cookie', mod)).body[0]).toMatchObject({ name: 'Calm', title: 'Calma' });
     expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
   });
 
@@ -172,7 +172,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     for (const params of [{ code: 'code-1', state: tampered }, { code: 'code-1' }, { code: 'code-1', state: 'garbage' }] as Record<string, string>[]) {
       const res = await callback(params);
       expect(res.status).toBe(302);
-      expect(res.headers.location).toBe('http://127.0.0.1:5180/themes?result=error&reason=invalid_state');
+      expect(res.headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=invalid_state');
     }
     expect(google.tokenRequests).toHaveLength(0);
     expect(await prisma.youtubeChannel.count()).toBe(0);

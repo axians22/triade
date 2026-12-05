@@ -26,7 +26,7 @@ describe('north form', () => {
 });
 
 const SETTINGS_TAB = `/channels/${NICHE_ID}/settings`;
-const shared = { 'GET /channels': { body: [] }, 'GET /themes': { body: [] } };
+const shared = { 'GET /channels': { body: [] } };
 
 describe('Settings of a channel', () => {
   it('shows the current north and history, and saves an edit as a new version', async () => {
@@ -121,32 +121,6 @@ describe('Settings of a channel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete channel' }));
     await waitFor(() => expect(screen.getByText(/still has/)).toBeInTheDocument());
     expect(within(document.body).getByRole('heading', { name: 'Inventions' })).toBeInTheDocument();
-  });
-
-  it('moves the channel to a theme and takes it out of one', async () => {
-    let current = niche({ north: north(1) });
-    const calls = mockApi({
-      'GET /auth/me': { body: { user: ADMIN } },
-      'GET /channels': { body: [] },
-      'GET /themes': { body: [{ id: 't1', name: 'Sport' }] },
-      'GET /niches/:id': { body: current },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'PATCH /niches/:id': (req) => {
-        const themeId = (req.body as { themeId: string | null }).themeId;
-        current = niche({ north: north(1), themeId, themeName: themeId ? 'Sport' : null });
-        return { body: current };
-      },
-    });
-    renderApp(SETTINGS_TAB);
-    await screen.findByRole('option', { name: 'Sport' });
-    await userEvent.selectOptions(screen.getByLabelText('Theme'), 't1');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
-    expect(await trail.findByRole('link', { name: 'Sport' })).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('Theme'), '');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(trail.queryByRole('link', { name: 'Sport' })).not.toBeInTheDocument());
-    expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ name: 'Inventions', themeId: 't1' }, { name: 'Inventions', themeId: null }]);
   });
 });
 

@@ -101,9 +101,8 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     await send('post', `/api/channels/${made.id}/reconnect`).expect(409);
     await send('delete', `/api/channels/${made.id}`).expect(409);
     expect(await app.get(ChannelsService).refreshTokenStates()).toBe(0);
-    const tree = (await get('/api/themes/tree?page=1&pageSize=50', mod)).body;
-    expect(tree.items[0].channel.youtube).toMatchObject({ connected: false, tokenState: null, active: true });
-    expect((await get('/api/overview', mod)).body.counts.channels).toBe(0);
+    const lines = (await get('/api/niches/lines', mod)).body;
+    expect(lines.items[0].youtube).toMatchObject({ connected: false, tokenState: null, active: true });
   });
 
   it('makes videos; the upload waits untouched, other steps do not', async () => {
@@ -116,7 +115,6 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     expect(await queue.claim()).toBeNull();
     const view = (await get(`/api/videos/${waiting}`)).body;
     expect(view).toMatchObject({ state: 'RENDERED', waitingForYoutube: true, jobs: [expect.objectContaining({ step: 'UPLOAD', status: 'PENDING', attempts: 0 })] });
-    expect((await get('/api/overview')).body.counts.videosInProgress).toBe(1);
     // It can be given up, then deleted.
     await send('delete', `/api/videos/${waiting}`).expect(409);
     await send('post', `/api/videos/${waiting}/cancel`, {}, mod).expect(200);

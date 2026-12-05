@@ -7,7 +7,8 @@ Pedido do dono: excluir o que não for preciso, conforme a proposta mostrada em 
 `~/.local/share/triade-backups/triade-antes-de-simplificar-2026-12-05.dump`, restauração conferida). Passos 1 e 2
 feitos juntos (F2.21), com a tela de Guia. Passo 3 feito (F2.22): saíram o agendamento e as sugestões de vídeo, as
 ideias de nome e os ajustes de automação, ritmo semanal e radar. Fica o **Generate new video**, sob demanda, a partir
-dos vídeos de referência (a tabela `video_ideas` registra as referências já usadas).
+dos vídeos de referência (a tabela `video_ideas` registra as referências já usadas). Temas e `overview` saíram
+(F2.23); a tela inicial é a lista de canais.
 
 ## O que fica
 

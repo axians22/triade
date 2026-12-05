@@ -51,6 +51,3 @@ export function accountState(channel: { youtubeChannelId: string | null; expires
   if (channel.youtubeChannelId === null || !channel.expiresAt) return null;
   return computeTokenState({ expiresAt: channel.expiresAt, tokenState: channel.tokenState }, now);
 }
-
-/** A name an admin gives (to a theme): one line of plain text. */
-export const channelNameSchema = z.string().trim().min(1).max(100).regex(/^[^<>\p{Cc}\p{Zl}\p{Zp}]+$/u, 'must be one line of plain text');

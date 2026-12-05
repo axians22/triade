@@ -107,7 +107,7 @@ export function VideoDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Crumbs items={[{ to: '/themes', label: 'Themes' }, { to: `/channels/${video.nicheId}`, label: video.nicheName }, { label: video.title ?? video.theme }]} />
+        <Crumbs items={[{ to: '/channels', label: 'Channels' }, { to: `/channels/${video.nicheId}`, label: video.nicheName }, { label: video.title ?? video.theme }]} />
       <PageHeader
         title={video.title ?? video.theme}
         description={`${video.language} · content v${video.northVersion}`}

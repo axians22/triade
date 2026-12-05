@@ -213,7 +213,6 @@ export interface NicheSummary {
   name: string;
   slug: string;
   createdAt: string;
-  themeId: string | null;
   northVersion: number | null;
   /** The languages of its channels or, while it has none, of the Discovery candidates it came from (pt-BR, en...). */
   languages: string[];
@@ -247,37 +246,16 @@ export interface Niche {
   name: string;
   slug: string;
   createdAt: string;
-  themeId: string | null;
-  themeName: string | null;
   north: North | null;
   references: NicheReferences;
 }
 
-/** A broad subject that groups channels (ADR 0025). */
-export interface Theme {
-  id: string;
-  name: string;
-}
-
-/** A channel (a niche) as the tree of themes lists it. */
-export interface TreeChannel {
+/** A channel (a niche) as the first screen lists it. */
+export interface ChannelLine {
   id: string;
   name: string;
   hasContent: boolean;
   youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: TokenState | null } | null;
-}
-
-/** One line of GET /themes/tree: a channel under its theme, or a theme with no channel yet. */
-export interface TreeRow {
-  theme: (Theme & { channels: number }) | null;
-  channel: TreeChannel | null;
-}
-
-export interface TreePage {
-  items: TreeRow[];
-  total: number;
-  page: number;
-  pageSize: number;
 }
 
 export type TokenState = 'connected' | 'expiring' | 'expired' | 'error';
@@ -302,8 +280,6 @@ export interface Channel {
   name: string;
   nicheId: string;
   nicheName: string;
-  themeId: string | null;
-  themeName: string | null;
   language: string;
   connectedAt: string | null;
   expiresAt: string | null;
@@ -370,12 +346,6 @@ export interface Video {
   jobs?: VideoJob[];
 }
 
-/** The home page (GET /overview). */
-export interface Overview {
-  counts: { niches: number; channels: number; videosInProgress: number };
-  latest: Video[];
-}
-
 export interface VideoPage {
   items: Video[];
   total: number;
@@ -392,4 +362,12 @@ export interface NextVideo {
 /** What "Generate new video" did (POST /channels/:id/next-video). */
 export interface MakeResult {
   result: 'video' | 'failed' | NonNullable<NextVideo['blocked']>;
+}
+
+/** GET /niches/lines: the channels of the first screen, a page at a time. */
+export interface ChannelLinePage {
+  items: ChannelLine[];
+  total: number;
+  page: number;
+  pageSize: number;
 }

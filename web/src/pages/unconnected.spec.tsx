@@ -13,7 +13,6 @@ const routes = (user: unknown, over: Record<string, MockHandler> = {}): Record<s
   'GET /channels': { body: [unconnected()] },
   'GET /channels/:id/next-video': { body: { blocked: null, outliersLeft: 2 } },
   'GET /videos': { body: empty },
-  'GET /overview': { body: { counts: { niches: 0, channels: 0, videosLive: 0, videosInProgress: 0 }, toPublish: { total: 0, items: [] }, latest: [] } },
   ...over,
 });
 
@@ -122,16 +121,16 @@ describe('A channel without a YouTube account', () => {
 
   it('still offers YouTube in the wizard', async () => {
     mockApi(routes(ADMIN));
-    renderApp(`/themes/new?channel=${NICHE_ID}&step=youtube`);
+    renderApp(`/channels/new?channel=${NICHE_ID}&step=youtube`);
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Leave for later' })).toBeInTheDocument();
     expect(screen.queryByText(/Connected to/)).not.toBeInTheDocument();
   });
 
-  it('says so in the tree of themes and asks for no reconnection', async () => {
-    const youtube = { id: 'y1', language: 'pt-BR', active: true, connected: false, tokenState: null, publicSlug: null };
-    mockApi(routes(ADMIN, { 'GET /themes/tree': { body: { items: [{ theme: { id: 't1', name: 'Sport', channels: 1 }, channel: { id: NICHE_ID, name: 'Cruzeiro', hasContent: true, youtube } }], total: 1, page: 1, pageSize: 50 } } }));
-    renderApp('/themes');
+  it('says so in the list of channels and asks for no reconnection', async () => {
+    const youtube = { id: 'y1', language: 'pt-BR', active: true, connected: false, tokenState: null };
+    mockApi(routes(ADMIN, { 'GET /niches/lines': { body: { items: [{ id: NICHE_ID, name: 'Cruzeiro', hasContent: true, youtube }], total: 1, page: 1, pageSize: 50 } } }));
+    renderApp('/channels');
     expect(await screen.findByText('pt-BR · not on YouTube yet')).toBeInTheDocument();
     expect(screen.getByText('Connect YouTube')).toBeInTheDocument();
     expect(screen.queryByText('Needs you')).not.toBeInTheDocument();

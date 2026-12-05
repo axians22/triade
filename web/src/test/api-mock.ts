@@ -23,6 +23,8 @@ export function mockApi(routes: Record<string, MockHandler>): MockRequest[] {
     const re = new RegExp(`^${pattern.replace(/:[a-zA-Z]+/g, (m) => (names.push(m.slice(1)), '([^/]+)'))}$`);
     return { method, re, names, handler };
   });
+  // Like the API: a literal route (/niches/lines) wins over one with a parameter (/niches/:id).
+  table.sort((a, b) => a.names.length - b.names.length);
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

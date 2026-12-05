@@ -160,7 +160,7 @@ function CandidateCard({ candidate, admin, onChanged }: { candidate: NicheCandid
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
           {c.status === 'CREATED' && c.createdNicheId && (
-            <Link to={admin ? `/themes/new?step=theme&channel=${c.createdNicheId}` : `/channels/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
+            <Link to={admin ? `/channels/new?step=content&channel=${c.createdNicheId}` : `/channels/${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
               {admin ? 'Set up channel' : 'Open channel'}
             </Link>
           )}

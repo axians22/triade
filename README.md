@@ -22,14 +22,14 @@ browser ──▶ web (SPA + /api proxy) ──▶ api (NestJS + in-process work
 
 | Folder | What it is |
 |---|---|
-| `api/` | NestJS 12 API under `/api`: Google sign-in and sessions, roles, settings, encrypted API keys, themes, channels (`niche` in the code) and their versioned content, their YouTube connections (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
+| `api/` | NestJS 12 API under `/api`: Google sign-in and sessions, roles, settings, encrypted API keys, channels (`niche` in the code) and their versioned content, their YouTube connections (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
 | `web/` | React 19 + Vite + React Router + Tailwind 4 panel, in English. `web/server/server.mjs` serves the build and proxies `/api` in the container. |
 | `factory/` | The MoneyPrinterTurbo image (tag `v1.3.11`, commit checked at build time), API only, non-root. |
 | `docker/` | Postgres init script (creates the `triade_test` database). |
 | `docs/claude-stack/` | Engineering docs in Portuguese: [architecture](docs/claude-stack/arquitetura.md), [ADRs](docs/claude-stack/adr/), [plan](docs/claude-stack/plano-2026-11-29-triade-fase1.md), [progress](docs/claude-stack/progresso.md), [BPMN of the application](docs/claude-stack/bpmn-2026-12-03/README.md). |
 
 Roles: **user** (signed in, waiting for access), **moderator** (videos; format, durations and voice settings) and
-**admin** (everything: settings, API keys, users, themes, channels and their content).
+**admin** (everything: settings, API keys, users, channels and their content).
 
 ## Requirements
 
@@ -122,11 +122,11 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    Settings > AI for scripts sets the provider order and models.
 3. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
-4. **Themes > + New** (admin) registers a channel in steps, each one saved: **Theme** (a broad subject, such as Sport),
-   **Channel** (its name), **Content** (the rules every script follows, called `north` in the code and the API; write a
-   prompt describing the channel and **Generate content** has the free AI fill every field, folded under **All fields**
-   to adjust, [ADR 0026](docs/claude-stack/adr/0026-conteudo-do-canal-por-prompt.md)), **References** (**Find reference
-   videos**, then **Watch videos** to see them, so that **Generate new video** has something to model,
+4. **Channels > + New** (admin) registers a channel in steps, each one saved: **Channel** (its name), **Content** (the
+   rules every script follows, called `north` in the code and the API; write a prompt describing the channel and
+   **Generate content** has the free AI fill every field, folded under **All fields** to adjust,
+   [ADR 0026](docs/claude-stack/adr/0026-conteudo-do-canal-por-prompt.md)), **References** (**Find reference videos**,
+   then **Watch videos** to see them, so that **Generate new video** has something to model,
    [ADR 0022](docs/claude-stack/adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)) and **YouTube**. **Continue
    setup** resumes a channel that has no content yet. **Find one for me** goes to Discovery, where **Create channel** and
    then **Set up channel** lead into the same steps.
@@ -135,19 +135,18 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    It can wait: **Start making videos** begins a channel with just a language
    ([ADR 0027](docs/claude-stack/adr/0027-pagina-e-videos-antes-de-conectar.md)). Videos stay as **Waiting for
    YouTube**; connecting uploads them, private, up to the daily cap.
-6. **The channel** (Themes, then its name), **Videos** tab (a rendered video plays on its own page, with **Download the
-   MP4**, before and after YouTube): **Generate new video** makes one from the next reference video, with nothing to type
-   (or "Write a topic by hand"). The list refreshes by itself until the video is uploaded as private, with a link to
-   YouTube. A failed video shows the reason; staff can Retry or Cancel it, and an admin can Delete it (only here: the
+6. **The channel** (Channels, then its name), **Videos** tab (a rendered video plays on its own page, with **Download
+   the MP4**, before and after YouTube): **Generate new video** makes one from the next reference video, with nothing to
+   type (or "Write a topic by hand"). The list refreshes by itself until the video is uploaded as private, with a link
+   to YouTube. A failed video shows the reason; staff can Retry or Cancel it, and an admin can Delete it (only here: the
    copy on YouTube stays).
 
-**Themes**, the first screen, shows the accounts to reconnect and every theme with its channels
-([ADR 0025](docs/claude-stack/adr/0025-tema-canal-e-pagina-em-menos-telas.md)). Each channel has two tabs: **Videos**
-and **Settings** (name and theme, YouTube account and identity, content and its versions, reference videos). When Google
-refuses the connection or it runs out, the **Settings** tab turns red on every tab of that channel and the tree shows
-**Connection failed**. A channel is what is called `niche` in the code, the API and the database; where it publishes is
-the `youtube_channels` row, with or without a YouTube account yet; the video's own subject (`theme` in the code) shows
-as **topic**. Settings is the icon on the right of the menu; Users is a tab of Settings.
+**Channels**, the first screen, shows the accounts to reconnect and every channel. Each one has two tabs: **Videos** and
+**Settings** (name, YouTube account and identity, content and its versions, reference videos). When Google refuses the
+connection or it runs out, the **Settings** tab turns red on every tab of that channel and the list shows **Connection
+failed**. A channel is what is called `niche` in the code, the API and the database; where it publishes is the
+`youtube_channels` row, with or without a YouTube account yet; the video's own subject (`theme` in the code) shows as
+**topic**. Settings is the icon on the right of the menu; Users is a tab of Settings.
 
 ## Discovery: find channel ideas
 
@@ -161,9 +160,9 @@ draft channel and content written by the free AI (it models the format, never co
    enable **YouTube Data API v3**; then APIs & Services > Credentials > Create credentials > **API key**. Edit the key
    and, under API restrictions, restrict it to **YouTube Data API v3**.
 2. **Settings > API keys > YouTube Data API** (admin): paste the key and press "Test key" (spends 1 unit).
-3. **Themes > + New > Find one for me > Run now.** The page shows progress and refreshes by itself. Turn a candidate
+3. **Channels > + New > Find one for me > Run now.** The page shows progress and refreshes by itself. Turn a candidate
    into a channel with **Create channel** (the channel and its first content version are created from the draft, and stay
-   editable), then **Set up channel** to put it in a theme; or **Dismiss** it. The **Topic** select lists the candidates
+   editable), then **Set up channel**; or **Dismiss** it. The **Topic** select lists the candidates
    of one searched seed, or of all of them, which is the default; it works together with the language and status filters.
 
 Quota: a Google Cloud project has 10,000 YouTube units a day, shared with video uploads (about 1,600 each). A search

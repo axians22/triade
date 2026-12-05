@@ -31,8 +31,6 @@ export interface NicheView {
   name: string;
   slug: string;
   createdAt: string;
-  themeId: string | null;
-  themeName: string | null;
   /** The current (latest) north, or null while none was written. */
   north: NorthView | null;
   references: NicheReferences;
@@ -61,7 +59,6 @@ export interface NicheSummary {
   name: string;
   slug: string;
   createdAt: string;
-  themeId: string | null;
   /** The current north version, or null. */
   northVersion: number | null;
   /**
@@ -72,7 +69,6 @@ export interface NicheSummary {
   languages: string[];
 }
 
-const THEME = { select: { id: true, name: true } } as const;
 const latestNorth = { orderBy: { version: 'desc' }, take: 1 } as const;
 
 /** Niches and their versioned north. A north row is never edited: each edit adds the next version. */
@@ -96,14 +92,13 @@ export class NichesService {
       name: n.name,
       slug: n.slug,
       createdAt: n.createdAt.toISOString(),
-      themeId: n.themeId,
       northVersion: n.norths[0]?.version ?? null,
       languages: [...new Set((n.channels.length > 0 ? n.channels : n.candidates).map((r) => r.language))].toSorted(),
     }));
   }
 
   async get(id: string): Promise<NicheView> {
-    const row = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth, theme: THEME } });
+    const row = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth } });
     if (!row) throw nicheNotFound();
     return toNicheView(row, row.norths[0] ?? null, await this.references(id));
   }
@@ -162,15 +157,14 @@ export class NichesService {
     return this.prisma.nicheNorth.findFirst({ where: { nicheId }, orderBy: { version: 'desc' } });
   }
 
-  async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput; themeId?: string | null }): Promise<NicheView> {
+  async create(actorId: string, input: { name: string; slug?: string; north?: NorthInput }): Promise<NicheView> {
     // A name in another alphabet has letters but nothing to build a slug from: it gets a made-up one.
     const slug = input.slug ?? (slugify(input.name) || (/[\p{L}\p{N}]/u.test(input.name) ? `channel-${randomUUID().slice(0, 8)}` : ''));
     if (!slug) throw AppException.validation([{ path: 'slug', message: 'Give a slug: the name has no letters or digits to build one from' }]);
-    if (input.themeId) await this.ensureTheme(input.themeId);
     const niche = await this.uniqueSlug(() =>
       this.prisma.niche.create({
-        data: { name: input.name, slug, themeId: input.themeId ?? null, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1, createdById: actorId } } } : {}) },
-        include: { norths: latestNorth, theme: THEME },
+        data: { name: input.name, slug, ...(input.north ? { norths: { create: { ...northData(input.north), version: 1, createdById: actorId } } } : {}) },
+        include: { norths: latestNorth },
       }),
     );
     this.logger.log(`Niche ${niche.id} created by ${actorId}`);
@@ -178,9 +172,8 @@ export class NichesService {
     return toNicheView(niche, niche.norths[0] ?? null, NO_REFERENCES);
   }
 
-  async rename(id: string, patch: { name?: string; slug?: string; themeId?: string | null }): Promise<NicheView> {
+  async rename(id: string, patch: { name?: string; slug?: string }): Promise<NicheView> {
     await this.ensureExists(id);
-    if (patch.themeId) await this.ensureTheme(patch.themeId);
     await this.uniqueSlug(() =>
       this.prisma.$transaction(async (tx) => {
         await tx.niche.update({ where: { id }, data: patch });
@@ -193,9 +186,9 @@ export class NichesService {
 
   /** The AI writes every field of a north from the admin's description, to review and save (ADR 0026). */
   async contentDraft(id: string, language: string, prompt: string): Promise<NorthInput> {
-    const niche = await this.prisma.niche.findUnique({ where: { id }, select: { name: true, theme: THEME } });
+    const niche = await this.prisma.niche.findUnique({ where: { id }, select: { name: true } });
     if (!niche) throw nicheNotFound();
-    const res = await this.ai.generateJson(contentDraftSchema, { instructions: contentDraftInstructions(), input: contentDraftInput(niche.name, niche.theme?.name ?? null, language, prompt), name: 'content_draft', maxOutputTokens: 3500 });
+    const res = await this.ai.generateJson(contentDraftSchema, { instructions: contentDraftInstructions(), input: contentDraftInput(niche.name, language, prompt), name: 'content_draft', maxOutputTokens: 3500 });
     const s = await this.settings.get();
     const fallback = s.videoFormat === 'short' ? { min: 1, max: 1 } : { min: s.longMinMinutes, max: s.longMaxMinutes };
     const draft = northSchema.safeParse(contentDraftToNorth(res.output, prompt, fallback));
@@ -236,10 +229,6 @@ export class NichesService {
 
   private async ensureExists(id: string): Promise<void> {
     if ((await this.prisma.niche.count({ where: { id } })) === 0) throw nicheNotFound();
-  }
-
-  private async ensureTheme(id: string): Promise<void> {
-    if ((await this.prisma.theme.count({ where: { id } })) === 0) throw AppException.notFound('Theme not found');
   }
 
   private async uniqueSlug<T>(write: () => Promise<T>): Promise<T> {
@@ -296,6 +285,6 @@ function thumbnailsById(samples: readonly unknown[]): Map<string, string> {
   return found;
 }
 
-function toNicheView(n: Niche & { theme: { id: string; name: string } | null }, north: NicheNorth | null, references: NicheReferences): NicheView {
-  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), themeId: n.theme?.id ?? null, themeName: n.theme?.name ?? null, north: north ? toNorthView(north) : null, references };
+function toNicheView(n: Niche, north: NicheNorth | null, references: NicheReferences): NicheView {
+  return { id: n.id, name: n.name, slug: n.slug, createdAt: n.createdAt.toISOString(), north: north ? toNorthView(north) : null, references };
 }

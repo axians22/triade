@@ -5,14 +5,16 @@ import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
 import { languageSchema } from '../channels/channels.domain.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { nicheNameSchema, PROMPT_MAX, northSchema, type NorthInput, slugSchema } from './niches.domain.js';
+import { ChannelLinesService } from './channel-lines.service.js';
 import { NichesService } from './niches.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
 const versionParam = new ZodValidationPipe(z.coerce.number().int().min(1).max(1_000_000));
-const createBody = z.strictObject({ name: nicheNameSchema, slug: slugSchema.optional(), north: northSchema.optional(), themeId: z.uuid().nullable().optional() });
+const createBody = z.strictObject({ name: nicheNameSchema, slug: slugSchema.optional(), north: northSchema.optional() });
 const patchBody = z
-  .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional(), themeId: z.uuid().nullable().optional() })
-  .refine((b) => b.name !== undefined || b.slug !== undefined || b.themeId !== undefined, 'give a name, a slug or a themeId');
+  .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional() })
+  .refine((b) => b.name !== undefined || b.slug !== undefined, 'give a name or a slug');
+const linesQuery = z.strictObject({ page: z.coerce.number().int().min(1).max(10_000).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(50) });
 const pageQuery = z.strictObject({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
@@ -23,11 +25,20 @@ const draftBody = z.strictObject({ language: languageSchema, prompt: z.string().
 @StaffOnly()
 @Controller('niches')
 export class NichesController {
-  constructor(private readonly niches: NichesService) {}
+  constructor(
+    private readonly niches: NichesService,
+    private readonly lines: ChannelLinesService,
+  ) {}
 
   @Get()
   list() {
     return this.niches.list();
+  }
+
+  /** The channels of the first screen, with where each one publishes. */
+  @Get('lines')
+  channelLines(@Query(new ZodValidationPipe(linesQuery)) q: z.output<typeof linesQuery>) {
+    return this.lines.page(q.page, q.pageSize);
   }
 
   @Get(':id')

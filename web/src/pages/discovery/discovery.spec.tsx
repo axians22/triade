@@ -94,7 +94,7 @@ describe('Discovery page', () => {
     renderApp('/discovery');
     const first = (await screen.findByRole('heading', { name: 'Forgotten empires explained' })).closest('li')!;
     await userEvent.click(within(first).getByRole('button', { name: 'Create channel' }));
-    expect(await within(first).findByRole('link', { name: 'Set up channel' })).toHaveAttribute('href', `/themes/new?step=theme&channel=${NICHE_ID}`);
+    expect(await within(first).findByRole('link', { name: 'Set up channel' })).toHaveAttribute('href', `/channels/new?step=content&channel=${NICHE_ID}`);
     expect(within(first).queryByRole('button', { name: 'Create channel' })).not.toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/discovery/candidates/c1/create-niche')).toBe(true);
 

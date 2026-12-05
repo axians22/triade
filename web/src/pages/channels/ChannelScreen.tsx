@@ -93,8 +93,7 @@ export function ChannelScreen() {
   const badge = channelState(youtube);
   const failed = connectionFailed(youtube);
   const crumbs = [
-    { to: '/themes', label: 'Themes' },
-    ...(niche.themeName ? [{ to: '/themes', label: niche.themeName, tag: 'theme' }] : []),
+    { to: '/channels', label: 'Channels' },
     { label: niche.name, tag: 'channel' },
   ];
 

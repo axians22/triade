@@ -8,7 +8,7 @@ import { REFRESH_MS } from './video-display.tsx';
 const me = { body: { user: MODERATOR } };
 
 describe('New video', () => {
-  it('creates a video on a channel shown with theme and language, then opens it', async () => {
+  it('creates a video on a channel shown with its language, then opens it', async () => {
     const calls = mockApi({
       'GET /auth/me': me,
       'GET /channels': { body: [channel(), channel({ id: 'c-off', title: 'Gone', active: false })] },
@@ -48,10 +48,10 @@ describe('New video', () => {
     expect(await screen.findByText(/has no content yet/)).toBeInTheDocument();
   });
 
-  it('points to Themes when none is connected', async () => {
+  it('points to Channels when none is connected', async () => {
     mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [] } });
     renderApp('/videos/new');
-    expect(await screen.findByRole('link', { name: 'Open a channel in Themes' })).toHaveAttribute('href', '/themes');
+    expect(await screen.findByRole('link', { name: 'Open a channel in Channels' })).toHaveAttribute('href', '/channels');
   });
 });
 

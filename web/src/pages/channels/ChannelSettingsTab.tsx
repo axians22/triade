@@ -1,30 +1,22 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Button, Card, Notice, SelectField, TextField } from '../../components/ui.tsx';
+import { Button, Card, Notice, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { handleOf } from '../../lib/handle.ts';
-import type { Niche, NicheReferences, North, Theme } from '../../lib/types.ts';
+import type { Niche, NicheReferences, North } from '../../lib/types.ts';
 import { ContentCards } from '../niches/NorthContent.tsx';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
 import { CONNECT_FAILURES, ChannelRow, ConnectForm } from './ChannelConnection.tsx';
 import { type ChannelContext, useChannel } from './ChannelScreen.tsx';
 
-/** The channel's name and the theme it is under. */
-function NameAndTheme({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'>) {
+/** The channel's name. */
+function NameCard({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'>) {
   const [name, setName] = useState(niche.name);
-  const [themeId, setThemeId] = useState(niche.themeId ?? '');
-  const [themes, setThemes] = useState<Theme[] | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    api<Theme[]>('GET', '/themes')
-      .then(setThemes)
-      .catch((e: unknown) => setError(errorMessage(e)));
-  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -34,7 +26,7 @@ function NameAndTheme({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNi
     setErrors({});
     setBusy(true);
     try {
-      const n = await api<Niche>('PATCH', `/niches/${niche.id}`, { name: name.trim(), themeId: themeId || null });
+      const n = await api<Niche>('PATCH', `/niches/${niche.id}`, { name: name.trim() });
       setNiche(() => n);
       setSaved(true);
     } catch (err) {
@@ -47,17 +39,9 @@ function NameAndTheme({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNi
 
   return (
     <Card>
-      <h2 className="mb-3 text-lg font-semibold">Name and theme</h2>
-      <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+      <h2 className="mb-3 text-lg font-semibold">Name</h2>
+      <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[minmax(0,24rem)_auto] sm:items-start">
         <TextField label="Name of the channel" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
-        <SelectField label="Theme" name="themeId" value={themeId} onChange={(e) => setThemeId(e.target.value)} error={errors.themeId} disabled={!themes}>
-          <option value="">No theme</option>
-          {themes?.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </SelectField>
         <div className="flex items-center gap-3 sm:pt-6">
           <Button type="submit" variant="primary" busy={busy}>
             Save
@@ -74,7 +58,7 @@ function NameAndTheme({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNi
   );
 }
 
-/** The settings tab: name and theme, the YouTube account and identity, references and content. */
+/** The settings tab: name, the YouTube account and identity, references and content. */
 export function ChannelSettingsTab() {
   const { niche, setNiche, youtube, others, reload } = useChannel();
   const user = useUser();
@@ -112,7 +96,7 @@ export function ChannelSettingsTab() {
     setError(null);
     try {
       await api('DELETE', `/niches/${niche.id}`);
-      navigate('/themes');
+      navigate('/channels');
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -127,7 +111,7 @@ export function ChannelSettingsTab() {
         </Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
-      {user.isAdmin && <NameAndTheme niche={niche} setNiche={setNiche} />}
+      {user.isAdmin && <NameCard niche={niche} setNiche={setNiche} />}
       <Card>
         <h2 className="text-lg font-semibold">YouTube</h2>
         {youtube && (

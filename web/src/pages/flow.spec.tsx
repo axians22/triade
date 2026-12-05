@@ -19,12 +19,12 @@ function routes(over: Record<string, MockHandler> = {}): Record<string, MockHand
   };
 }
 
-describe('Needs you, atop Themes', () => {
+describe('Needs you, atop Channels', () => {
   it('lists the connections to renew', async () => {
     mockApi(
       routes({
         'GET /channels': { body: [channel(), channel({ id: 'c2', name: 'Cosmos', nicheId: 'n2', tokenState: 'expired' })] },
-        'GET /themes/tree': { body: { items: [], total: 0, page: 1, pageSize: 50 } },
+        'GET /niches/lines': { body: { items: [], total: 0, page: 1, pageSize: 50 } },
       }),
     );
     renderApp('/');
@@ -48,7 +48,7 @@ describe('Channel page', () => {
     );
     renderApp(`/channels/${NICHE_ID}`);
     expect(await screen.findByRole('heading', { name: 'Inventions EN', level: 1 })).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').filter((l) => l.getAttribute('aria-current')).map((l) => l.textContent)).toEqual(['Themes']);
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').filter((l) => l.getAttribute('aria-current')).map((l) => l.textContent)).toEqual(['Channels']);
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(crumbs.getByText('Inventions EN')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('link', { name: 'The stapler story' })).toHaveAttribute('href', `/videos/${VIDEO_ID}`);
@@ -111,7 +111,7 @@ describe('Video page', () => {
     const calls = mockApi(routes({ 'GET /videos/:id': { body: video({ state: 'UPLOADED', title: 'The stapler story', jobs: [] }) }, 'DELETE /videos/:id': { status: 204 } }));
     renderApp(`/videos/${VIDEO_ID}`);
     const crumbs = within(await screen.findByRole('navigation', { name: 'Breadcrumb' }));
-    expect(crumbs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/themes', `/channels/${NICHE_ID}`]);
+    expect(crumbs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/channels', `/channels/${NICHE_ID}`]);
     await userEvent.click(screen.getByRole('button', { name: 'Delete video' }));
     expect(await screen.findByRole('heading', { name: 'Inventions EN', level: 1 })).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === `/videos/${VIDEO_ID}`)).toBe(true);

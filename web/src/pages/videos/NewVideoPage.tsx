@@ -68,8 +68,8 @@ export function NewVideoPage() {
         {channels.length === 0 ? (
           <p className="text-sm text-muted">
             No channel is ready for videos yet.{' '}
-            <Link to="/themes" className="text-brand underline">
-              Open a channel in Themes
+            <Link to="/channels" className="text-brand underline">
+              Open a channel in Channels
             </Link>{' '}
             to start its videos or connect YouTube.
           </p>

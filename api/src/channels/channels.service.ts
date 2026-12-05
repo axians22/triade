@@ -16,8 +16,8 @@ import { signOAuthState, verifyOAuthState } from './oauth-state.js';
 const PHOTO = { select: { provider: true, author: true, pageUrl: true, query: true, updatedAt: true } } as const;
 type PhotoRow = { provider: string; author: string; pageUrl: string; query: string; updatedAt: Date } | null;
 
-const NICHE = { select: { name: true, theme: { select: { id: true, name: true } } } } as const;
-type ChannelNiche = { name: string; theme: { id: string; name: string } | null };
+const NICHE = { select: { name: true } } as const;
+type ChannelNiche = { name: string };
 
 export interface ChannelView {
   /** The stock photo behind the avatar and the banner (GET /channels/:id/identity/photo); null when there is none. */
@@ -32,8 +32,6 @@ export interface ChannelView {
   name: string;
   nicheId: string;
   nicheName: string;
-  themeId: string | null;
-  themeName: string | null;
   language: string;
   connectedAt: string | null;
   expiresAt: string | null;
@@ -148,7 +146,7 @@ export class ChannelsService {
     const state = query.state ? verifyOAuthState(query.state, this.config.sessionSecret) : null;
     // With a valid state the admin lands on the settings of that channel; else on the list.
     const back = (result: 'connected' | 'error', reason?: ConnectFailure) =>
-      `${this.config.publicUrl}${state ? `/channels/${state.nicheId}/settings` : '/themes'}?result=${result}${reason ? `&reason=${reason}` : ''}`;
+      `${this.config.publicUrl}${state ? `/channels/${state.nicheId}/settings` : '/channels'}?result=${result}${reason ? `&reason=${reason}` : ''}`;
     if (!state) return back('error', 'invalid_state');
     if (sessionUserId !== state.userId) return back('error', 'session_mismatch');
     const starter = await this.prisma.user.findUnique({ where: { id: state.userId }, select: { role: true } });
@@ -411,8 +409,6 @@ export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date,
     name: niche.name,
     nicheId: r.nicheId,
     nicheName: niche.name,
-    themeId: niche.theme?.id ?? null,
-    themeName: niche.theme?.name ?? null,
     language: r.language,
     connectedAt: r.connectedAt?.toISOString() ?? null,
     expiresAt: r.expiresAt?.toISOString() ?? null,
