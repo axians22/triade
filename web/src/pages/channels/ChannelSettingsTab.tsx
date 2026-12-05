@@ -119,8 +119,13 @@ export function ChannelSettingsTab() {
     }
   };
 
+  const connected = Boolean(youtube?.connected && youtube.active);
+
   const remove = async () => {
-    if (!window.confirm(`Delete the channel “${niche.name}” and its content?`)) return;
+    // Without a YouTube account the API deletes what was already made for the channel too (ADR 0027).
+    const made = youtube && !youtube.connected ? [youtube.ebook && 'the e-book', youtube.product && 'the product', youtube.offers.length > 0 && 'the page cards', youtube.identity && 'the identity'].filter(Boolean) : [];
+    const also = made.length > 0 ? ` This also deletes ${made.join(', ')}.` : '';
+    if (!window.confirm(`Delete the channel “${niche.name}” and its content?${also}`)) return;
     setError(null);
     try {
       await api('DELETE', `/niches/${niche.id}`);
@@ -164,13 +169,13 @@ export function ChannelSettingsTab() {
             </ul>
           </div>
         )}
-        {!youtube?.active && !user.isAdmin && <p className="mt-2 text-sm text-muted">An admin connects the YouTube account here.</p>}
-        {!youtube?.active && user.isAdmin && (
+        {!connected && !user.isAdmin && <p className="mt-2 text-sm text-muted">An admin connects the YouTube account here.</p>}
+        {!connected && user.isAdmin && (
           <div className="mt-3">
             <p className="mb-3 text-sm text-muted">
               Create the channel on YouTube with the name <strong>{niche.name}</strong> <span className="break-all font-mono text-xs">@{handleOf(niche.name)}</span>, then sign in to Google with the account that owns it.
             </p>
-            <ConnectForm nicheId={niche.id} />
+            <ConnectForm nicheId={niche.id} fixed={youtube && !youtube.connected ? youtube.language : undefined} />
           </div>
         )}
         <p className="mt-3 text-xs text-muted">

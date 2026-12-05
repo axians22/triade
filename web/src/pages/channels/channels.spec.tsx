@@ -27,10 +27,10 @@ describe('YouTube account of a channel', () => {
 
   it('says the state of a connection in two words', () => {
     expect(channelState(null).label).toBe('Connect YouTube');
-    expect(channelState({ active: false, tokenState: 'connected' }).label).toBe('Disconnected');
-    expect(channelState({ active: true, tokenState: 'connected' }).label).toBe('Connected');
-    expect(channelState({ active: true, tokenState: 'expiring' }).label).toBe('Reconnect');
-    for (const tokenState of ['expired', 'error'] as const) expect(channelState({ active: true, tokenState })).toEqual({ tone: 'danger', label: 'Connection failed' });
+    expect(channelState({ connected: true, active: false, tokenState: 'connected' }).label).toBe('Disconnected');
+    expect(channelState({ connected: true, active: true, tokenState: 'connected' }).label).toBe('Connected');
+    expect(channelState({ connected: true, active: true, tokenState: 'expiring' }).label).toBe('Reconnect');
+    for (const tokenState of ['expired', 'error'] as const) expect(channelState({ connected: true, active: true, tokenState })).toEqual({ tone: 'danger', label: 'Connection failed' });
   });
 
   it.each(['expired', 'error'])('warns in red on the Settings tab when the connection is %s, from any tab', async (tokenState) => {

@@ -125,7 +125,7 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
     const before = new Date();
     await worker.runOnce();
     const v = await videoOf(id);
-    expect(v.state).toBe('UPLOADING');
+    expect(v.state).toBe('RENDERED');
     expect(v.jobs[0]).toMatchObject({ status: 'PENDING', attempts: 0 });
     expect(v.jobs[0]!.runAfter.getTime()).toBe(nextPacificMidnight(before).getTime());
   });
@@ -137,7 +137,7 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
     const before = new Date();
     await worker.runOnce();
     const v = await videoOf(id);
-    expect(v.state).toBe('UPLOADING');
+    expect(v.state).toBe('RENDERED');
     expect(v.jobs[0]).toMatchObject({ status: 'PENDING', attempts: 0 });
     expect(v.jobs[0]!.runAfter.getTime()).toBe(nextPacificMidnight(before).getTime());
   });

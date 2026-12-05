@@ -2,7 +2,8 @@ import { type FormEvent, useState } from 'react';
 import { Badge, Button, Card, formatDateTime, Notice, TextArea, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
 import type { Niche, North, NorthInput } from '../../lib/types.ts';
-import { apiPathToKey, draftToNorth, emptyNorthDraft, LANGUAGE_ERROR, LANGUAGE_TAG, LIST_FIELDS, NORTH_MAX_TEXT, NORTH_TEXT_FIELDS, PROMPT_MAX, type NorthDraft, northTextLength, northToDraft, validateNorth } from './north-form.ts';
+import { LANGUAGE_ERROR, LANGUAGE_TAG } from '../../lib/languages.ts';
+import { apiPathToKey, draftToNorth, emptyNorthDraft, LIST_FIELDS, NORTH_MAX_TEXT, NORTH_TEXT_FIELDS, PROMPT_MAX, type NorthDraft, northTextLength, northToDraft, validateNorth } from './north-form.ts';
 function NorthView({ north }: { north: North }) {
   const rows: [string, string][] = [
     ...(north.prompt ? [['Prompt', north.prompt] as [string, string]] : []),
@@ -37,6 +38,12 @@ export function NorthForm({ nicheId, initial, language: known = '', onSaved }: {
   const [saved, setSaved] = useState<number | null>(null);
   const [busy, setBusy] = useState<'generate' | 'save' | null>(null);
   const [language, setLanguage] = useState(known);
+  // The channel's language may change on the same screen: the field follows it (adjusted during render).
+  const [seen, setSeen] = useState(known);
+  if (seen !== known) {
+    setSeen(known);
+    setLanguage(known);
+  }
   const [languageError, setLanguageError] = useState<string | undefined>();
   const [generated, setGenerated] = useState(false);
   const [open, setOpen] = useState(false);

@@ -4,7 +4,7 @@ import { Button, buttonClass, Card, formatDateTime, Notice, PageHeader, Spinner 
 import { api, errorMessage } from '../../lib/api.ts';
 import type { VideoPage } from '../../lib/types.ts';
 import { AutomationCard } from './AutomationCard.tsx';
-import { failureText, IN_PROGRESS, REFRESH_MS, StateBadge } from './video-display.tsx';
+import { failureText, isMoving, REFRESH_MS, StateBadge } from './video-display.tsx';
 
 const PAGE_SIZE = 20;
 
@@ -16,7 +16,7 @@ export function VideosPage() {
   const setPage = (next: (p: number) => number) => setQuery((q) => ({ page: next(q.page) }));
   const [data, setData] = useState<VideoPage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const busy = data?.items.some((v) => IN_PROGRESS.includes(v.state)) ?? false;
+  const busy = data?.items.some(isMoving) ?? false;
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +75,7 @@ export function VideosPage() {
                   </p>
                   {v.state === 'FAILED' && <p className="text-sm text-danger">{failureText(v.failureReason)}</p>}
                 </div>
-                <StateBadge state={v.state} />
+                <StateBadge state={v.state} waiting={v.waitingForYoutube} />
               </li>
             ))}
           </ul>

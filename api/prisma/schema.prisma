@@ -240,11 +240,13 @@ enum ChannelTokenState {
   @@map("channel_token_state")
 }
 
-/// A YouTube channel connected by an admin (ADR 0007): one per niche and language. Tokens are AES-256-GCM
+/// Where a channel publishes: its YouTube account (ADR 0007), connected by an admin, or none yet (ADR 0027), in
+/// which case it already holds the page and the videos, and uploads wait. One per niche and language. Tokens are AES-256-GCM
 /// encrypted with TOKEN_ENCRYPTION_KEY, bound to the row id; they never leave the server.
 model YoutubeChannel {
   id                String            @id @db.Uuid
-  youtubeChannelId  String            @unique @map("youtube_channel_id") @db.VarChar(64)
+  /// Null until an account is connected (ADR 0027); connectedAt and expiresAt are null with it.
+  youtubeChannelId  String?           @unique @map("youtube_channel_id") @db.VarChar(64)
   title             String            @db.VarChar(200)
   /// The name of the channel's public page; null uses the YouTube title.
   offers   Json    @default("[]")
@@ -261,9 +263,9 @@ model YoutubeChannel {
   refreshIv         Bytes?            @map("refresh_iv")
   refreshAuthTag    Bytes?            @map("refresh_auth_tag")
   keyVersion        Int               @default(1) @map("key_version")
-  connectedAt       DateTime          @map("connected_at") @db.Timestamptz(3)
+  connectedAt       DateTime?         @map("connected_at") @db.Timestamptz(3)
   /// connectedAt + 7 days: refresh tokens of an OAuth app in Testing mode stop working then.
-  expiresAt         DateTime          @map("expires_at") @db.Timestamptz(3)
+  expiresAt         DateTime?         @map("expires_at") @db.Timestamptz(3)
   /// Refreshed hourly and whenever Google refuses the token; the API recomputes it on every read.
   tokenState        ChannelTokenState @default(connected) @map("token_state")
   lastError         String?           @map("last_error") @db.VarChar(500)

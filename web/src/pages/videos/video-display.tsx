@@ -18,8 +18,11 @@ export const IN_PROGRESS: readonly VideoState[] = ['QUEUED', 'SCRIPTING', 'SCRIP
 
 export const REFRESH_MS = 5000;
 
-export function StateBadge({ state }: { state: VideoState }) {
-  const s = STATES[state];
+/** Still moved on by the worker: a video waiting for a YouTube account (ADR 0027) is not. */
+export const isMoving = (video: { state: VideoState; waitingForYoutube: boolean }) => IN_PROGRESS.includes(video.state) && !video.waitingForYoutube;
+
+export function StateBadge({ state, waiting = false }: { state: VideoState; waiting?: boolean }) {
+  const s = waiting ? { label: 'Waiting for YouTube', tone: 'warn' as const } : STATES[state];
   return <Badge tone={s.tone}>{s.label}</Badge>;
 }
 
@@ -32,8 +35,8 @@ export function PrivacyBadge({ privacy }: { privacy: string | null }) {
 }
 
 /** The badge of a video in a list: its place on YouTube once uploaded, its state until then. */
-export function VideoBadge({ video }: { video: { state: VideoState; youtubePrivacy: string | null } }) {
-  return video.state === 'UPLOADED' ? <PrivacyBadge privacy={video.youtubePrivacy} /> : <StateBadge state={video.state} />;
+export function VideoBadge({ video }: { video: { state: VideoState; youtubePrivacy: string | null; waitingForYoutube: boolean } }) {
+  return video.state === 'UPLOADED' ? <PrivacyBadge privacy={video.youtubePrivacy} /> : <StateBadge state={video.state} waiting={video.waitingForYoutube} />;
 }
 
 /** Why a video failed (api: PermanentStepError / RetryableStepError reasons). */

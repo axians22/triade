@@ -51,7 +51,7 @@ describe('New video', () => {
   it('points to Themes when none is connected', async () => {
     mockApi({ 'GET /auth/me': me, 'GET /channels': { body: [] } });
     renderApp('/videos/new');
-    expect(await screen.findByRole('link', { name: 'Connect one in a channel’s settings' })).toHaveAttribute('href', '/themes');
+    expect(await screen.findByRole('link', { name: 'Open a channel in Themes' })).toHaveAttribute('href', '/themes');
   });
 });
 

@@ -1,17 +1,19 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
+import { LanguageSelect } from '../../components/LanguageSelect.tsx';
 import { AdminOnlyNotice } from '../../components/Layout.tsx';
 import { Button, buttonClass, Card, Crumbs, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { LANGUAGE_MISSING } from '../../lib/languages.ts';
 import type { Channel, Niche, NicheReferences, Theme } from '../../lib/types.ts';
 import { ConnectForm } from '../channels/ChannelConnection.tsx';
 import { ChannelPublicPage } from '../channels/ChannelPublicPage.tsx';
 import { youtubeOf } from '../channels/ChannelScreen.tsx';
 import { PageNameForm } from '../channels/ChannelSitePage.tsx';
+import { StartChannelForm } from '../channels/StartChannelForm.tsx';
 import { handleOf } from '../niches/ChannelNames.tsx';
 import { NorthForm } from '../niches/NorthContent.tsx';
-import { LANGUAGE_ERROR, LANGUAGE_TAG } from '../niches/north-form.ts';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
 import { themeError } from './ThemesPage.tsx';
 
@@ -123,11 +125,11 @@ function ChannelStep({ themeId, channel, language, setLanguage, go }: { themeId:
 
   const suggest = async () => {
     setError(null);
-    if (!LANGUAGE_TAG.test(language.trim())) return setErrors({ language: LANGUAGE_ERROR });
+    if (!language) return setErrors({ language: LANGUAGE_MISSING });
     setErrors({});
     setBusy('ideas');
     try {
-      setIdeas((await api<{ names: { name: string; why: string }[] }>('POST', `/themes/${theme}/channel-names`, { language: language.trim() })).names);
+      setIdeas((await api<{ names: { name: string; why: string }[] }>('POST', `/themes/${theme}/channel-names`, { language })).names);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -161,7 +163,7 @@ function ChannelStep({ themeId, channel, language, setLanguage, go }: { themeId:
         <TextField label="Name of the channel" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
         {theme && (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-start">
-            <TextField label="Language for name ideas" name="language" value={language} onChange={(e) => setLanguage(e.target.value)} error={errors.language} hint="Such as en, es or pt-BR." maxLength={12} />
+            <LanguageSelect label="Language for name ideas" name="language" value={language} onChange={setLanguage} error={errors.language} />
             <div className="sm:pt-6">
               <Button busy={busy === 'ideas'} disabled={busy !== null} onClick={() => void suggest()}>
                 Suggest names
@@ -244,8 +246,8 @@ export function NewChannelPage() {
   const [data, setData] = useState<{ id: string; niche: Niche; youtube: Channel | null; read: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
-  // The language typed for name ideas comes already typed on the content step.
-  const [audience, setAudience] = useState('');
+  // The language chosen for name ideas comes already filled on the later steps; null while nothing was chosen here.
+  const [audience, setAudience] = useState<string | null>(null);
 
   useEffect(() => {
     if (!channelId) return;
@@ -276,6 +278,10 @@ export function NewChannelPage() {
   const waiting = channelId && !loaded;
   const channel = loaded?.niche ?? null;
   const youtube = loaded?.youtube ?? null;
+  const connected = Boolean(youtube?.connected && youtube.active);
+  const stored = channel?.channelNameIdeas[0]?.language ?? '';
+  // What the channel already has was made in its own language.
+  const language = audience ?? youtube?.language ?? stored;
 
   return (
     <div className="flex flex-col gap-6">
@@ -308,8 +314,8 @@ export function NewChannelPage() {
       {error && <Notice tone="danger">{error}</Notice>}
       {waiting && !error && <Spinner label="Loading channel…" />}
       {!waiting && step === 'theme' && <ThemeStep themeId={themeId} channel={channel} go={go} />}
-      {!waiting && step === 'channel' && <ChannelStep themeId={themeId} channel={channel} language={audience} setLanguage={setAudience} go={go} />}
-      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language ?? (audience.trim() || (channel.channelNameIdeas[0]?.language ?? ''))} onSaved={reload} go={go} />}
+      {!waiting && step === 'channel' && <ChannelStep themeId={themeId} channel={channel} language={language} setLanguage={setAudience} go={go} />}
+      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language ?? (audience || stored)} onSaved={reload} go={go} />}
       {channel && step === 'references' && (
         <>
           <ReferenceVideosCard niche={channel} canEdit onChanged={referencesChanged} />
@@ -320,7 +326,7 @@ export function NewChannelPage() {
         <>
           <Card>
             <h2 className="text-lg font-semibold">Connect YouTube</h2>
-            {youtube?.active ? (
+            {youtube && connected ? (
               <p className="mt-2 text-sm">
                 Connected to <strong>{youtube.title}</strong> ({youtube.language}).
               </p>
@@ -329,18 +335,33 @@ export function NewChannelPage() {
                 <p className="my-3 text-sm text-muted">
                   First create the channel on YouTube with the name <strong>{channel.name}</strong> <span className="font-mono text-xs">@{handleOf(channel.name)}</span>. Then sign in to Google with the account that owns it. You can leave this for later.
                 </p>
-                <ConnectForm nicheId={channel.id} />
+                <ConnectForm nicheId={channel.id} fixed={youtube && !youtube.connected ? youtube.language : undefined} />
               </>
             )}
           </Card>
-          <Continue onClick={() => go('page')} label={youtube?.active ? 'Continue' : 'Leave for later'} />
+          <Continue onClick={() => go('page')} label={connected ? 'Continue' : 'Leave for later'} />
         </>
       )}
       {channel && step === 'page' && (
         <>
           <Card>
             <h2 className="text-lg font-semibold">Channel page (optional)</h2>
-            {youtube?.active ? (
+            {!youtube && (
+              <div className="mt-2 flex flex-col gap-4">
+                <p className="text-sm text-muted">The page can be made now, before YouTube is connected.</p>
+                <StartChannelForm nicheId={channel.id} language={language} label="Create the page" onStarted={reload} />
+              </div>
+            )}
+            {youtube && !youtube.active && (
+              <p className="mt-2 text-sm text-muted">
+                This channel is disconnected. Reconnect it on the{' '}
+                <Link to={`/channels/${channel.id}/settings`} className="text-brand underline">
+                  settings tab
+                </Link>
+                .
+              </p>
+            )}
+            {youtube?.active && (
               <div className="mt-3 flex flex-col gap-4">
                 <PageNameForm key={youtube.id} channel={youtube} onChanged={reload} />
                 <ChannelPublicPage channel={youtube} admin onChanged={reload} />
@@ -352,8 +373,6 @@ export function NewChannelPage() {
                   .
                 </p>
               </div>
-            ) : (
-              <p className="mt-2 text-sm text-muted">The page is set up after the channel is connected to YouTube, on its sales page tab.</p>
             )}
           </Card>
           <Continue onClick={() => navigate(`/channels/${channel.id}`)} label="Finish" />

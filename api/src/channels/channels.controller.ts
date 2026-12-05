@@ -17,14 +17,14 @@ import { ChannelsService } from './channels.service.js';
 const idParam = new ZodValidationPipe(z.uuid());
 const connectBody = z.strictObject({ nicheId: z.uuid(), language: languageSchema });
 const patchBody = z
-  .strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable().optional(), voiceName: channelVoiceSchema.nullable().optional(), publicSlug: publicSlugSchema.nullable().optional(), pageName: channelNameSchema.nullable().optional() })
-  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send dailyUploadCap, voiceName, publicSlug or pageName');
+  .strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable().optional(), voiceName: channelVoiceSchema.nullable().optional(), publicSlug: publicSlugSchema.nullable().optional(), pageName: channelNameSchema.nullable().optional(), language: languageSchema.optional() })
+  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send dailyUploadCap, voiceName, publicSlug, pageName or language');
 const offersBody = z.strictObject({ offers: offersSchema });
 const identityBody = z.strictObject(identitySchema.shape);
 // Anything Google sends back; every value is checked before use (the state by its HMAC).
 const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z.string().max(2048).optional(), error: z.string().max(200).optional() });
 
-/** YouTube channels: staff list them; admins connect, reconnect, change and disconnect (docs/08-aplicacao.md section 4). */
+/** Channels and their YouTube accounts: staff list them; admins start, connect, reconnect, change and disconnect (docs/08-aplicacao.md section 4). */
 @StaffOnly()
 @Controller('channels')
 export class ChannelsController {
@@ -60,6 +60,13 @@ export class ChannelsController {
     const token = parseCookies(req.headers.cookie)[sessionCookieName(this.config.cookieSecure)];
     const session = token ? await this.sessions.validate(token) : null;
     return session?.userId ?? null;
+  }
+
+  /** A channel without a YouTube account yet, to make its page and videos first (ADR 0027). */
+  @AdminOnly()
+  @Post()
+  create(@CurrentUser() actor: AuthUser, @Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
+    return this.channels.createUnconnected(actor.id, body);
   }
 
   @AdminOnly()

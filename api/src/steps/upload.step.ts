@@ -112,6 +112,8 @@ export class UploadStep implements StepHandler, OnModuleInit {
 
   private async upload(video: WorkVideo, file: FileHandle): Promise<VideoStepResult> {
     const channel = video.channel;
+    // The queue holds these back; this keeps an account that never existed from being marked expired.
+    if (channel.youtubeChannelId === null) throw new DeferStepError(new Date(Date.now() + 3_600_000), 'No YouTube account is connected yet');
     if (!channel.active) throw new PermanentStepError('channel_inactive', 'The channel was disconnected');
     await this.checkDailyCap(channel.id, channel.dailyUploadCap);
 

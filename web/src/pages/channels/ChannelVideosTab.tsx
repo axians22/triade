@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
-import { Button, buttonClass, Card, formatDateTime, Notice, Spinner } from '../../components/ui.tsx';
+import { Button, Card, formatDateTime, Notice, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Automation, Channel, MakeResult, Video, VideoPage } from '../../lib/types.ts';
 import { BLOCKED, channelText, IdeaRow } from '../videos/AutomationCard.tsx';
-import { failureText, IN_PROGRESS, REFRESH_MS, VideoBadge } from '../videos/video-display.tsx';
+import { failureText, IN_PROGRESS, isMoving, REFRESH_MS, VideoBadge } from '../videos/video-display.tsx';
 import { useChannel } from './ChannelScreen.tsx';
+import { NotStarted } from './NotStarted.tsx';
 
 const PAGE_SIZE = 10;
 
@@ -62,19 +63,9 @@ function VideoRow({ video, admin, onDeleted }: { video: Video; admin: boolean; o
 
 /** The videos tab: generate a new one, approve topics, delete, and what the automation will do. */
 export function ChannelVideosTab() {
-  const { niche, youtube } = useChannel();
+  const { youtube } = useChannel();
   if (youtube) return <Videos channel={youtube} />;
-  return (
-    <Card>
-      <h2 className="text-lg font-semibold">Videos</h2>
-      <p className="mt-1 text-sm text-muted">Videos are made once the channel is connected to its YouTube account.</p>
-      <div className="mt-3">
-        <Link to={`/channels/${niche.id}/settings`} className={buttonClass('primary')}>
-          Connect YouTube
-        </Link>
-      </div>
-    </Card>
-  );
+  return <NotStarted title="Videos" text="Videos can be made now. They are posted (private) once YouTube is connected." label="Start making videos" />;
 }
 
 function Videos({ channel }: { channel: Channel }) {
@@ -87,7 +78,7 @@ function Videos({ channel }: { channel: Channel }) {
   const [videos, setVideos] = useState<VideoPage | null>(null);
   const [making, setMaking] = useState(false);
   const [made, setMade] = useState<ReturnType<typeof madeText> | null>(null);
-  const busy = videos?.items.some((v) => IN_PROGRESS.includes(v.state)) ?? false;
+  const busy = videos?.items.some(isMoving) ?? false;
 
   const loadAutomation = useCallback(() => {
     api<Automation>('GET', '/automation')
@@ -167,6 +158,20 @@ function Videos({ channel }: { channel: Channel }) {
           </div>
         )}
       </div>
+      {channel.active && !channel.connected && (
+        <div className="mt-3">
+          <Notice tone="info">
+            Videos are posted automatically (private) once YouTube is connected.{' '}
+            {user.isAdmin ? (
+              <Link to={`/channels/${channel.nicheId}/settings`} className="font-medium underline">
+                Connect it in Settings
+              </Link>
+            ) : (
+              'An admin connects it in Settings.'
+            )}
+          </Notice>
+        </div>
+      )}
       {made && (
         <div className="mt-3">
           <Notice tone={made.tone}>{made.text}</Notice>

@@ -141,7 +141,13 @@ export class NichesService {
   async rename(id: string, patch: { name?: string; slug?: string; themeId?: string | null }): Promise<NicheView> {
     await this.ensureExists(id);
     if (patch.themeId) await this.ensureTheme(patch.themeId);
-    await this.uniqueSlug(() => this.prisma.niche.update({ where: { id }, data: patch }));
+    await this.uniqueSlug(() =>
+      this.prisma.$transaction(async (tx) => {
+        await tx.niche.update({ where: { id }, data: patch });
+        // A row without a YouTube account (ADR 0027) has no title of its own: it follows the channel's name.
+        if (patch.name !== undefined) await tx.youtubeChannel.updateMany({ where: { nicheId: id, youtubeChannelId: null }, data: { title: patch.name } });
+      }),
+    );
     return this.get(id);
   }
 
@@ -175,7 +181,7 @@ export class NichesService {
    * niche in place of that language's previous ideas. An AI failure leaves what was stored.
    */
   async suggestChannelNames(actorId: string, id: string, language: string): Promise<NicheView> {
-    const niche = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth, channels: { select: { title: true } } } });
+    const niche = await this.prisma.niche.findUnique({ where: { id }, include: { norths: latestNorth, channels: { where: { youtubeChannelId: { not: null } }, select: { title: true } } } });
     if (!niche) throw nicheNotFound();
     const res = await this.ai.generateJson(channelNamesSchema, {
       instructions: channelNamesInstructions(),
@@ -218,7 +224,12 @@ export class NichesService {
   async remove(id: string): Promise<void> {
     await this.ensureExists(id);
     try {
-      await this.prisma.niche.delete({ where: { id } });
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM niches WHERE id = ${id}::uuid FOR UPDATE`;
+        // A row that never had an account, with no video and no public page, goes with the channel (ADR 0027).
+        await tx.youtubeChannel.deleteMany({ where: { nicheId: id, youtubeChannelId: null, publicSlug: null, videos: { none: {} } } });
+        await tx.niche.delete({ where: { id } });
+      });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
         throw new AppException(ErrorCode.NICHE_IN_USE, 'This niche still has channels or videos', HttpStatus.CONFLICT);

@@ -1,8 +1,10 @@
 import { type FormEvent, useState } from 'react';
+import { LanguageSelect } from '../../components/LanguageSelect.tsx';
 import { Badge, Button, formatDateTime, Notice, TextField } from '../../components/ui.tsx';
-import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
 import { browser } from '../../lib/browser.ts';
 import { ChannelIdentity } from './ChannelIdentity.tsx';
+import { LANGUAGE_ERROR, LANGUAGE_MISSING, LANGUAGE_TAG, LANGUAGES } from '../../lib/languages.ts';
 import type { Channel, TokenState } from '../../lib/types.ts';
 
 const DAY_MS = 86_400_000;
@@ -33,18 +35,19 @@ export function daysLeft(expiresAt: string, now = Date.now()): number {
 }
 
 function expiryText(c: Channel): string | null {
-  if (!c.active || c.tokenState === 'expired') return null;
+  if (!c.active || !c.expiresAt || c.tokenState === 'expired') return null;
   const d = daysLeft(c.expiresAt);
   if (d <= 0) return 'Expires today';
   return d === 1 ? 'Expires in 1 day' : `Expires in ${d} days`;
 }
 
-/** Common YouTube audience languages, suggested in the language field (any BCP-47 tag is accepted). */
-const LANGUAGES = ['en', 'es', 'pt-BR', 'pt-PT', 'fr', 'de', 'it', 'hi', 'ja', 'ko', 'id', 'ar', 'ru', 'tr', 'pl', 'nl'];
-
-/** Starts Google's consent for the YouTube account of a channel. */
-export function ConnectForm({ nicheId }: { nicheId: string }) {
-  const [language, setLanguage] = useState('');
+/**
+ * Starts Google's consent for the YouTube account of a channel. `fixed` is the language of a channel started without an
+ * account (ADR 0027): its page and videos are already in it.
+ */
+export function ConnectForm({ nicheId, fixed }: { nicheId: string; fixed?: string }) {
+  const [typed, setLanguage] = useState('');
+  const language = fixed ?? typed;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +55,7 @@ export function ConnectForm({ nicheId }: { nicheId: string }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const found: Record<string, string> = {};
-    if (!/^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|\d{3}))?$/.test(language.trim())) found.language = 'A language tag such as en, es or pt-BR.';
+    if (!LANGUAGE_TAG.test(language.trim())) found.language = LANGUAGE_ERROR;
     setErrors(found);
     setError(null);
     if (Object.keys(found).length) return;
@@ -69,14 +72,22 @@ export function ConnectForm({ nicheId }: { nicheId: string }) {
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-      <TextField label="Language" name="language" list="channel-languages" value={language} onChange={(e) => setLanguage(e.target.value)} error={errors.language} hint="The language of the channel’s videos." maxLength={12} />
-      <datalist id="channel-languages">
-        {LANGUAGES.map((l) => (
-          <option key={l} value={l}>
-            {l}
-          </option>
-        ))}
-      </datalist>
+      {fixed ? (
+        <p className="text-sm sm:self-center">
+          Language: <strong>{fixed}</strong>. What this channel already has was made in it.
+        </p>
+      ) : (
+        <div>
+          <TextField label="Language" name="language" list="channel-languages" value={language} onChange={(e) => setLanguage(e.target.value)} error={errors.language} hint="The language of the channel’s videos." maxLength={12} />
+          <datalist id="channel-languages">
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </datalist>
+        </div>
+      )}
       <div className="sm:pt-6">
         <Button type="submit" variant="primary" busy={busy}>
           Connect channel
@@ -91,13 +102,78 @@ export function ConnectForm({ nicheId }: { nicheId: string }) {
   );
 }
 
-/** The YouTube connection of a channel: its token state and its identity. */
-export function ChannelRow({ channel, admin, onChanged }: { channel: Channel; admin: boolean; onChanged: () => void }) {
+type RowProps = { channel: Channel; admin: boolean; onChanged: () => void };
+
+/** The language of a channel without an account; the API refuses once there is a video or an e-book. */
+function LanguageForm({ channel, onChanged }: Omit<RowProps, 'admin'>) {
+  const [language, setLanguage] = useState(channel.language);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!language) return setError(LANGUAGE_MISSING);
+    setBusy(true);
+    setError(null);
+    try {
+      await api('PATCH', `/channels/${channel.id}`, { language });
+      onChanged();
+    } catch (err) {
+      setError(err instanceof ApiError && err.code === 'invalid_state' ? 'The language can no longer change: the channel has a video or an e-book.' : errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_auto] sm:items-start">
+      <LanguageSelect
+        label="Language of the page and videos"
+        name={`language-${channel.id}`}
+        value={language}
+        onChange={setLanguage}
+        hint="It can change while there is no video and no e-book. Another language clears the voice and the identity."
+      />
+      <div className="sm:pt-6">
+        <Button type="submit" busy={busy} disabled={language === channel.language}>
+          Change language
+        </Button>
+      </div>
+      {error && (
+        <div className="sm:col-span-2">
+          <Notice tone="danger">{error}</Notice>
+        </div>
+      )}
+    </form>
+  );
+}
+
+/** A channel started without a YouTube account (ADR 0027): no token to show, but its identity and voice work. */
+function UnconnectedRow({ channel, admin, onChanged }: RowProps) {
+  return (
+    <li className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0">
+      <h3 className="font-medium">Not connected to YouTube yet</h3>
+      <p className="text-sm text-muted">
+        {channel.language} · the page and the videos can be made now; videos are posted (private) once YouTube is connected.
+      </p>
+      {admin && !channel.ebook && <LanguageForm key={`language:${channel.language}`} channel={channel} onChanged={onChanged} />}
+      {/* Another language clears the identity: an editor left open would have nothing to edit. */}
+      <ChannelIdentity key={`identity:${channel.language}`} channel={channel} admin={admin} onChanged={onChanged} />
+    </li>
+  );
+}
+
+/** Where a channel publishes: its YouTube account with the token state, or none yet; and its identity. */
+export function ChannelRow(props: RowProps) {
+  return props.channel.connected ? <AccountRow {...props} /> : <UnconnectedRow {...props} />;
+}
+
+function AccountRow({ channel, admin, onChanged }: RowProps) {
   const [busy, setBusy] = useState<'reconnect' | 'disconnect' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const badge = channel.active ? STATE_BADGE[channel.tokenState] : { tone: 'danger' as const, label: 'Disconnected' };
+  const badge = channel.active ? STATE_BADGE[channel.tokenState ?? 'expired'] : { tone: 'danger' as const, label: 'Disconnected' };
   const expiry = expiryText(channel);
-  const soon = channel.active && (channel.tokenState === 'expiring' || daysLeft(channel.expiresAt) <= 2);
+  const soon = channel.active && (channel.tokenState === 'expiring' || (channel.expiresAt !== null && daysLeft(channel.expiresAt) <= 2));
 
   const reconnect = async () => {
     setBusy('reconnect');

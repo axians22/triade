@@ -13,6 +13,7 @@ const MODE_TEXT: Record<Automation['mode'], string> = {
 
 export const BLOCKED: Record<NonNullable<AutomationChannel['reason']>, string> = {
   off: 'Automation is off (Direct mode).',
+  unconnected: 'Automatic videos start once YouTube is connected. Until then, videos are made when you ask for one.',
   token: 'The YouTube token expired or was refused: reconnect the channel.',
   no_north: 'The channel has no content yet.',
   pending: 'A topic is waiting for your approval.',
@@ -140,7 +141,7 @@ export function AutomationCard({ onVideoCreated }: { onVideoCreated: () => void 
       {error && <Notice tone="danger">{error}</Notice>}
       {data && data.mode !== 'direct' && (
         <>
-          {data.channels.length === 0 && <p className="mt-3 text-sm text-muted">No channel connected yet.</p>}
+          {data.channels.length === 0 && <p className="mt-3 text-sm text-muted">No channel is set up for videos yet.</p>}
           <ul className="mt-3 flex flex-col gap-2">
             {data.channels.map((c) => (
               <li key={c.channelId} className="text-sm">

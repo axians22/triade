@@ -267,7 +267,7 @@ export interface TreeChannel {
   id: string;
   name: string;
   hasContent: boolean;
-  youtube: { id: string; language: string; active: boolean; tokenState: TokenState; publicSlug: string | null } | null;
+  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: TokenState | null; publicSlug: string | null } | null;
 }
 
 /** One line of GET /themes/tree: a channel under its theme, or a theme with no channel yet. */
@@ -356,8 +356,10 @@ export interface Ebook extends EbookSummary {
 
 export interface Channel {
   id: string;
-  youtubeChannelId: string;
-  /** The title on YouTube. */
+  /** Null while no YouTube account was ever connected (ADR 0027), like connectedAt, expiresAt and tokenState. */
+  youtubeChannelId: string | null;
+  connected: boolean;
+  /** The title on YouTube; the channel's name while there is no account. */
   title: string;
   /** What the panel calls the channel: the niche's name. */
   name: string;
@@ -368,9 +370,9 @@ export interface Channel {
   themeId: string | null;
   themeName: string | null;
   language: string;
-  connectedAt: string;
-  expiresAt: string;
-  tokenState: TokenState;
+  connectedAt: string | null;
+  expiresAt: string | null;
+  tokenState: TokenState | null;
   lastError: string | null;
   dailyUploadCap: number | null;
   identity: ChannelIdentity | null;
@@ -424,7 +426,7 @@ export interface AutomationChannel {
   channelTitle: string;
   nicheName: string;
   state: 'due' | 'waiting' | 'blocked';
-  reason: 'off' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy' | null;
+  reason: 'off' | 'unconnected' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy' | null;
   nextAt: string | null;
   outliersLeft: number;
 }
@@ -446,6 +448,8 @@ export interface Video {
   theme: string;
   howItShouldBe: string;
   state: VideoState;
+  /** Rendered, and its upload waits for a YouTube account to be connected (ADR 0027). */
+  waitingForYoutube: boolean;
   failedStep: VideoStep | null;
   failureReason: string | null;
   title: string | null;
@@ -504,7 +508,7 @@ export interface BlogPostCard {
 }
 
 export interface BlogChannel extends BlogChannelCard {
-  youtubeChannelId: string;
+  youtubeChannelId: string | null;
   /** What the page sells; null when nothing. */
   product: PublicProduct | null;
   /** The other cards; the seller comes with them when one is paid. */
@@ -519,7 +523,7 @@ export interface BlogPost extends BlogPostCard {
   description: string;
   text: string;
   tags: string[];
-  channel: BlogChannelCard & { youtubeChannelId: string };
+  channel: BlogChannelCard & { youtubeChannelId: string | null };
   more: BlogPostCard[];
 }
 

@@ -2,7 +2,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AiService } from '../ai/ai.service.js';
 import { youtubeWatchUrl } from '../blog/blog.domain.js';
-import { computeTokenState } from '../channels/channels.domain.js';
+import { accountState } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { type AutomationMode, Prisma, type VideoIdea, type YoutubeChannel } from '../generated/prisma/client.js';
@@ -85,7 +85,8 @@ export class IdeasService {
     try {
       const s = await this.settings.get();
       if (s.automationMode === 'direct') return [];
-      const channels = await this.prisma.youtubeChannel.findMany({ where: { active: true }, include: { niche: { select: { name: true } } }, orderBy: { createdAt: 'asc' } });
+      // Not for channels without an account (ADR 0027): their videos are only made when someone asks.
+      const channels = await this.prisma.youtubeChannel.findMany({ where: { active: true, youtubeChannelId: { not: null } }, include: { niche: { select: { name: true } } }, orderBy: { createdAt: 'asc' } });
       const out: TickOutcome[] = [];
       for (const channel of channels) {
         const { plan, left } = await this.plan(channel, s, now);
@@ -119,7 +120,9 @@ export class IdeasService {
     const channels = await this.prisma.youtubeChannel.findMany({ where: { active: true }, include: { niche: { select: { name: true } } }, orderBy: { createdAt: 'asc' } });
     const views: ChannelAutomationView[] = [];
     for (const c of channels) {
-      const { plan, left } = await this.plan(c, s, now);
+      const planned = await this.plan(c, s, now);
+      const { left } = planned;
+      const plan: ChannelPlan = c.youtubeChannelId === null && s.automationMode !== 'direct' ? { state: 'blocked', reason: 'unconnected' } : planned.plan;
       views.push({
         channelId: c.id,
         channelTitle: c.niche.name,
@@ -164,17 +167,19 @@ export class IdeasService {
     const [north, ideas, inProgress, left] = await Promise.all([
       this.prisma.nicheNorth.count({ where: { nicheId: channel.nicheId } }),
       this.prisma.videoIdea.findMany({ where: { channelId: channel.id }, select: { sourceVideoId: true, status: true, createdAt: true } }),
-      this.prisma.video.count({ where: { channelId: channel.id, state: { in: [...IN_PROGRESS] } } }),
+      // Without an account a rendered video just waits: it does not keep the next one from being made.
+      this.prisma.video.count({ where: { channelId: channel.id, state: { in: IN_PROGRESS.filter((state) => channel.youtubeChannelId !== null || state !== 'RENDERED') } } }),
       this.outliers(channel.nicheId),
     ]);
     const used = new Set(ideas.map((i) => i.sourceVideoId));
     const kept = ideas.filter((i) => i.status !== 'DISMISSED').map((i) => i.createdAt.getTime());
     const unused = left.filter((o) => !used.has(o.videoId));
-    const tokenState = computeTokenState(channel, now);
+    const tokenState = accountState(channel, now);
     const plan = planChannel(
       {
         mode: s.automationMode,
-        uploadable: tokenState === 'connected' || tokenState === 'expiring',
+        // No account yet is fine for a video asked by hand: its upload waits (ADR 0027).
+        uploadable: channel.youtubeChannelId === null || tokenState === 'connected' || tokenState === 'expiring',
         hasNorth: north > 0,
         pendingIdea: ideas.some((i) => i.status === 'SUGGESTED'),
         videoInProgress: inProgress > 0,

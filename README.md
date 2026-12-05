@@ -131,6 +131,10 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    Discovery, where **Create channel** and then **Set up channel** lead into the same steps.
 5. **Connect the YouTube account** (admin), in the setup or in the channel's **Settings** tab: type the language, sign in
    to Google with the account that owns the YouTube channel and allow access. A channel takes one account at a time.
+   It can wait: **Create the page** or **Start making videos** begins a channel with just a language
+   ([ADR 0027](docs/claude-stack/adr/0027-pagina-e-videos-antes-de-conectar.md)). The page can go online and videos are
+   made (asked by hand; automatic ones start after connecting) and stay as **Waiting for YouTube**; connecting posts them,
+   private, up to the daily cap.
 6. **The channel** (Themes, then its name), **Videos** tab: **Generate new video** makes one right away from the next
    outlier video of its references, with nothing to type (or "Write a topic by hand"). The list refreshes by itself until
    the video is uploaded as private, with a link to YouTube. A failed video shows the reason; staff can Retry or
@@ -141,8 +145,8 @@ The panel follows theme › channel › page ([ADR 0025](docs/claude-stack/adr/0
 to reconnect) and every theme with its channels. Each channel has three tabs: **Videos**, **Sales page** and
 **Settings** (name and theme, YouTube account and identity, content and its versions, reference videos, name ideas). When Google refuses the connection or it runs out, the
 **Settings** tab turns red on every tab of that channel and the tree shows **Connection failed**. A
-channel is what is called `niche` in the code, the API and the database; its YouTube connection is the `youtube_channels`
-row; the video's own subject (`theme` in the code) shows as **topic**. Guide and Settings are the icons on the right of
+channel is what is called `niche` in the code, the API and the database; where it publishes is the `youtube_channels`
+row, with or without a YouTube account yet; the video's own subject (`theme` in the code) shows as **topic**. Guide and Settings are the icons on the right of
 the menu; Users is a tab of Settings.
 
 ## Discovery: find themes automatically

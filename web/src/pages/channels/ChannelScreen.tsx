@@ -9,7 +9,7 @@ export interface ChannelContext {
   /** The channel: its name, content and references. */
   niche: Niche;
   setNiche: (update: (old: Niche) => Niche) => void;
-  /** Its YouTube connection (the active one, else the latest), or null while it never had one. */
+  /** Where it publishes (the active row, else the latest), with or without a YouTube account; null while not started. */
   youtube: Channel | null;
   /** Other accounts still connected or with a page online: only channels from before ADR 0025 have them. */
   others: Channel[];
@@ -20,7 +20,7 @@ export const useChannel = () => useOutletContext<ChannelContext>();
 
 /** The YouTube connection a channel shows: the active one, else the one connected last. */
 export function youtubeOf(all: Channel[], nicheId: string): Channel | null {
-  const mine = all.filter((c) => c.nicheId === nicheId).toSorted((a, b) => Number(b.active) - Number(a.active) || b.connectedAt.localeCompare(a.connectedAt));
+  const mine = all.filter((c) => c.nicheId === nicheId).toSorted((a, b) => Number(b.active) - Number(a.active) || (b.connectedAt ?? '').localeCompare(a.connectedAt ?? ''));
   return mine[0] ?? null;
 }
 
@@ -79,7 +79,8 @@ export function ChannelScreen() {
         const niche = update(s.niche);
         // The connection carries the channel's name too: a rename made on this screen reaches it without another read.
         const renamed = niche.name !== s.niche.name && s.youtube;
-        return { ...s, niche, youtube: renamed ? { ...renamed, name: niche.name, nicheName: niche.name } : s.youtube };
+        // Without a YouTube account its title is the channel's name too.
+        return { ...s, niche, youtube: renamed ? { ...renamed, name: niche.name, nicheName: niche.name, title: renamed.connected ? renamed.title : niche.name } : s.youtube };
       }),
     [],
   );

@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
-import { computeTokenState, type ChannelTokenState } from '../channels/channels.domain.js';
+import { accountState, type ChannelTokenState } from '../channels/channels.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { type ChannelNameIdea, channelNamesInput, channelNamesInstructions, channelNamesSchema, pickChannelNames } from '../niches/channel-names.js';
@@ -20,8 +20,8 @@ export interface TreeChannel {
   name: string;
   /** False while no content (north) was written. */
   hasContent: boolean;
-  /** Its YouTube connection (the active one, else the latest), or null while it never had one. */
-  youtube: { id: string; language: string; active: boolean; tokenState: ChannelTokenState; publicSlug: string | null } | null;
+  /** Where it publishes (the active one, else the latest), with or without a YouTube account; null while not started. */
+  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: ChannelTokenState | null; publicSlug: string | null } | null;
 }
 
 /** One line of the tree: a channel under its theme, or a theme with no channel yet. */
@@ -73,13 +73,13 @@ export class ThemesService {
         id: true,
         name: true,
         _count: { select: { norths: true } },
-        channels: { select: { id: true, language: true, active: true, expiresAt: true, tokenState: true, publicSlug: true }, orderBy: [{ active: 'desc' }, { connectedAt: 'desc' }], take: 1 },
+        channels: { select: { id: true, language: true, active: true, youtubeChannelId: true, expiresAt: true, tokenState: true, publicSlug: true }, orderBy: [{ active: 'desc' }, { connectedAt: 'desc' }], take: 1 },
       },
     });
     const channels = new Map<string, TreeChannel>(
       rows.map((n) => {
         const y = n.channels[0];
-        return [n.id, { id: n.id, name: n.name, hasContent: n._count.norths > 0, youtube: y ? { id: y.id, language: y.language, active: y.active, tokenState: computeTokenState(y, now), publicSlug: y.publicSlug } : null }];
+        return [n.id, { id: n.id, name: n.name, hasContent: n._count.norths > 0, youtube: y ? { id: y.id, language: y.language, active: y.active, connected: y.youtubeChannelId !== null, tokenState: accountState(y, now), publicSlug: y.publicSlug } : null }];
       }),
     );
     return { items: shown.map((l) => ({ theme: l.theme, channel: (l.nicheId && channels.get(l.nicheId)) || null })), total: lines.length, page, pageSize };

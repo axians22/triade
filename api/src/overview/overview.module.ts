@@ -25,9 +25,10 @@ export class OverviewService {
     const newest = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
     const [niches, channels, videosLive, videosInProgress, total, items, latest] = await this.prisma.$transaction([
       this.prisma.niche.count(),
-      this.prisma.youtubeChannel.count({ where: { active: true } }),
+      this.prisma.youtubeChannel.count({ where: { active: true, youtubeChannelId: { not: null } } }),
       this.prisma.video.count({ where: { youtubePrivacy: 'public' } }),
-      this.prisma.video.count({ where: { state: { in: [...IN_PROGRESS_STATES] } } }),
+      // Not the ones waiting for an account to be connected: nothing is working on them.
+      this.prisma.video.count({ where: { state: { in: [...IN_PROGRESS_STATES] }, NOT: { state: 'RENDERED', channel: { youtubeChannelId: null } } } }),
       this.prisma.video.count({ where: waiting }),
       this.prisma.video.findMany({ where: waiting, include: VIDEO_RELATIONS, orderBy: newest, take: OVERVIEW_LIST }),
       this.prisma.video.findMany({ include: VIDEO_RELATIONS, orderBy: newest, take: OVERVIEW_LIST }),

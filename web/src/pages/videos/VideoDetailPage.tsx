@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useUser } from '../../auth/AuthContext.tsx';
 import { Badge, Button, Card, Crumbs, formatDateTime, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
 import type { Video } from '../../lib/types.ts';
 import { SourceLine } from './AutomationCard.tsx';
-import { failureText, IN_PROGRESS, REFRESH_MS, StateBadge, STEP_LABELS } from './video-display.tsx';
+import { failureText, IN_PROGRESS, isMoving, REFRESH_MS, StateBadge, STEP_LABELS } from './video-display.tsx';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -34,6 +34,7 @@ export function VideoDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'retry' | 'cancel' | 'delete' | null>(null);
   const inProgress = video ? IN_PROGRESS.includes(video.state) : false;
+  const moving = video ? isMoving(video) : false;
 
   useEffect(() => {
     let cancelled = false;
@@ -46,12 +47,12 @@ export function VideoDetailPage() {
         })
         .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
     void load();
-    const timer = inProgress ? window.setInterval(() => void load(), REFRESH_MS) : undefined;
+    const timer = moving ? window.setInterval(() => void load(), REFRESH_MS) : undefined;
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [id, inProgress]);
+  }, [id, moving]);
 
   const act = async (action: 'retry' | 'cancel') => {
     if (action === 'cancel' && !window.confirm('Cancel this video?')) return;
@@ -85,7 +86,7 @@ export function VideoDetailPage() {
   if (!video) return <Spinner label="Loading video…" />;
 
   const canRetry = video.state === 'FAILED';
-  const canCancel = video.state === 'QUEUED' || video.state === 'FAILED';
+  const canCancel = video.state === 'QUEUED' || video.state === 'RENDERED' || video.state === 'FAILED';
 
   return (
     <div className="flex flex-col gap-6">
@@ -118,9 +119,20 @@ export function VideoDetailPage() {
       {actionError && <Notice tone="danger">{actionError}</Notice>}
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <StateBadge state={video.state} />
-          {inProgress && <span className="text-sm text-muted">Refreshing every few seconds…</span>}
+          <StateBadge state={video.state} waiting={video.waitingForYoutube} />
+          {moving && <span className="text-sm text-muted">Refreshing every few seconds…</span>}
         </div>
+        {video.waitingForYoutube && (
+          <div className="mt-4">
+            <Notice tone="info">
+              This video is ready. It is posted automatically (private) once YouTube is connected, in the{' '}
+              <Link to={`/channels/${video.nicheId}/settings`} className="font-medium underline">
+                settings of the channel
+              </Link>
+              .
+            </Notice>
+          </div>
+        )}
         {video.state === 'FAILED' && (
           <div className="mt-4">
             <Notice tone="danger" title={`Failed at the ${STEP_LABELS[video.failedStep ?? ''] ?? 'unknown'} step`}>
@@ -181,7 +193,7 @@ export function VideoDetailPage() {
                 <Badge tone={j.status === 'DONE' ? 'ok' : j.status === 'DEAD' ? 'danger' : j.status === 'RUNNING' ? 'info' : 'neutral'}>{j.status.toLowerCase()}</Badge>
                 <span className="text-sm text-muted">
                   {j.attempts} attempt{j.attempts === 1 ? '' : 's'}
-                  {j.status === 'PENDING' && ` · next run ${formatDateTime(j.runAfter)}`}
+                  {j.status === 'PENDING' && (video.waitingForYoutube && j.step === 'UPLOAD' ? ' · waits for YouTube' : ` · next run ${formatDateTime(j.runAfter)}`)}
                 </span>
                 {j.lastError && <span className="min-w-0 break-words text-sm text-muted sm:flex-1">{j.lastError}</span>}
               </li>

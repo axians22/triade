@@ -17,6 +17,8 @@ const allowed: [VideoState, VideoState][] = [
   ['RENDERING', 'FAILED'],
   ['RENDERED', 'UPLOADING'],
   ['RENDERED', 'FAILED'],
+  ['RENDERED', 'CANCELLED'],
+  ['UPLOADING', 'RENDERED'],
   ['UPLOADING', 'UPLOADED'],
   ['UPLOADING', 'FAILED'],
   ['FAILED', 'QUEUED'],
@@ -35,8 +37,8 @@ describe('nextState', () => {
     expect(() => nextState(from, to)).toThrow(InvalidTransitionError);
   });
 
-  it('only FAILED can be retried; only QUEUED and FAILED can be cancelled', () => {
+  it('only FAILED can be retried; QUEUED, FAILED and a waiting RENDERED video can be cancelled', () => {
     expect(ALL.filter(canRetry)).toEqual(['FAILED']);
-    expect(ALL.filter(canCancel).toSorted()).toEqual(['FAILED', 'QUEUED']);
+    expect(ALL.filter(canCancel).toSorted()).toEqual(['FAILED', 'QUEUED', 'RENDERED']);
   });
 });

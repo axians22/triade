@@ -87,7 +87,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
 
     const row = await prisma.youtubeChannel.findFirstOrThrow();
     expect(row).toMatchObject({ youtubeChannelId: 'UC_calm_pt', title: 'Calma', nicheId, language: 'pt-BR', tokenState: 'connected', active: true });
-    expect(row.expiresAt.getTime() - row.connectedAt.getTime()).toBe(7 * DAY);
+    expect(row.expiresAt!.getTime() - row.connectedAt!.getTime()).toBe(7 * DAY);
     expect(Buffer.from(row.refreshCiphertext!).toString('utf8')).not.toContain('refresh-code-1');
     expect(Buffer.from(row.accessCiphertext!).toString('utf8')).not.toContain('access-code-1');
     const tokens = await app.get(ChannelsService).tokens(row.id);
@@ -220,7 +220,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect((await callback({ code: 'code-2', state: new URL(res.body.url).searchParams.get('state')! })).headers.location).toMatch(/result=connected$/);
     const renewed = await prisma.youtubeChannel.findUniqueOrThrow({ where: { id: row.id } });
     expect(renewed).toMatchObject({ title: 'A renamed', tokenState: 'connected', lastError: null });
-    expect(renewed.expiresAt.getTime()).toBeGreaterThan(Date.now() + 6 * DAY);
+    expect(renewed.expiresAt!.getTime()).toBeGreaterThan(Date.now() + 6 * DAY);
     expect((await app.get(ChannelsService).tokens(row.id))!.refreshToken).toBe('refresh-code-2');
   });
 
@@ -229,12 +229,12 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
     const row = await prisma.youtubeChannel.findFirstOrThrow();
     const service = app.get(ChannelsService);
-    expect(await service.refreshTokenStates(new Date(row.connectedAt.getTime() + DAY))).toBe(0);
-    expect(await service.refreshTokenStates(new Date(row.connectedAt.getTime() + 5.5 * DAY))).toBe(1);
+    expect(await service.refreshTokenStates(new Date(row.connectedAt!.getTime() + DAY))).toBe(0);
+    expect(await service.refreshTokenStates(new Date(row.connectedAt!.getTime() + 5.5 * DAY))).toBe(1);
     expect((await prisma.youtubeChannel.findFirstOrThrow()).tokenState).toBe('expiring');
-    expect(await service.refreshTokenStates(new Date(row.connectedAt.getTime() + 7 * DAY))).toBe(1);
+    expect(await service.refreshTokenStates(new Date(row.connectedAt!.getTime() + 7 * DAY))).toBe(1);
     expect((await prisma.youtubeChannel.findFirstOrThrow()).tokenState).toBe('expired');
-    expect((await service.list(new Date(row.connectedAt.getTime() + 8 * DAY)))[0]!.tokenState).toBe('expired');
+    expect((await service.list(new Date(row.connectedAt!.getTime() + 8 * DAY)))[0]!.tokenState).toBe('expired');
   });
 
   it('admin sets a daily upload cap and disconnects; the niche+language can then be connected again', async () => {

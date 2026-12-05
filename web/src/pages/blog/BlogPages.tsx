@@ -77,7 +77,7 @@ function SubscribeLink({ channel, youtubeChannelId }: { channel: BlogChannelCard
 }
 
 /** The top of every page of a channel, in the channel's colours. */
-function ChannelHeader({ channel, youtubeChannelId, compact = false }: { channel: BlogChannelCard; youtubeChannelId: string; compact?: boolean }) {
+function ChannelHeader({ channel, youtubeChannelId, compact = false }: { channel: BlogChannelCard; youtubeChannelId: string | null; compact?: boolean }) {
   const { background, primary } = colorsOf(channel);
   const ink = inkOn(background);
   const Name = compact ? 'p' : 'h1';
@@ -91,7 +91,7 @@ function ChannelHeader({ channel, youtubeChannelId, compact = false }: { channel
           </Name>
           {channel.identity && <p className={compact ? 'text-sm opacity-90' : 'mt-2 text-lg opacity-90 sm:text-xl'}>{channel.identity.tagline}</p>}
         </div>
-        <SubscribeLink channel={channel} youtubeChannelId={youtubeChannelId} />
+        {youtubeChannelId && <SubscribeLink channel={channel} youtubeChannelId={youtubeChannelId} />}
       </div>
     </header>
   );

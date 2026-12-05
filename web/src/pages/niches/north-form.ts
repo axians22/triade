@@ -3,8 +3,6 @@ import type { NorthInput } from '../../lib/types.ts';
 /** The same limits as api/src/niches/niches.domain.ts. */
 export const NORTH_MAX_TEXT = 10_000;
 export const PROMPT_MAX = 4000;
-export const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|\d{3}))?$/;
-export const LANGUAGE_ERROR = 'A language tag such as en, es or pt-BR.';
 
 export interface NorthTextField {
   key: 'narrator' | 'centralTheme' | 'promise' | 'structure' | 'toneAndVocabulary' | 'audience' | 'closingCall';

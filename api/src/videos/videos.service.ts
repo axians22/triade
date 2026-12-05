@@ -26,6 +26,8 @@ export interface VideoView {
   theme: string;
   howItShouldBe: string;
   state: Video['state'];
+  /** Rendered, and its upload waits for a YouTube account to be connected (ADR 0027). */
+  waitingForYoutube: boolean;
   failedStep: Video['failedStep'];
   failureReason: string | null;
   title: string | null;
@@ -135,7 +137,10 @@ export class VideosService {
       const video = await tx.video.findUnique({ where: { id }, select: { state: true } });
       if (!video) throw videoNotFound();
       if (!canCancel(video.state)) throw invalidState(`A ${video.state} video cannot be cancelled`);
-      await tx.video.update({ where: { id }, data: { state: 'CANCELLED' } });
+      // Only from the state just read: the jobs lock above misses a job queued meanwhile (RENDER finishing), and a
+      // worker may already have taken that upload.
+      const n = await tx.video.updateMany({ where: { id, state: video.state }, data: { state: 'CANCELLED' } });
+      if (n.count === 0) throw invalidState('The video moved on while it was being cancelled; reload and try again');
       await tx.videoJob.updateMany({ where: { videoId: id, status: { in: ['PENDING', 'RUNNING'] } }, data: { status: 'DEAD', lockedUntil: null, lockedBy: null, lastError: 'Cancelled' } });
     });
     this.logger.log(`Video ${id} cancelled`);
@@ -183,6 +188,7 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
     theme: r.theme,
     howItShouldBe: r.howItShouldBe,
     state: r.state,
+    waitingForYoutube: r.state === 'RENDERED' && r.channel.youtubeChannelId === null,
     failedStep: r.failedStep,
     failureReason: r.failureReason,
     title: r.title,

@@ -31,7 +31,8 @@ export interface BlogPostCard {
 type BlogChannelVideos = Omit<BlogChannel, 'product' | 'offers'>;
 
 export interface BlogChannel extends BlogChannelCard {
-  youtubeChannelId: string;
+  /** Null while the channel has no YouTube account yet (ADR 0027). */
+  youtubeChannelId: string | null;
   /** What the page sells (ADR 0021); null when nothing, or while the product cannot sell yet. */
   product: PublicProduct | null;
   /** The other cards of the page (ADR 0025). */
@@ -47,7 +48,7 @@ export interface BlogPost extends BlogPostCard {
   /** The narration, as the article of the post. */
   text: string;
   tags: string[];
-  channel: BlogChannelCard & { youtubeChannelId: string };
+  channel: BlogChannelCard & { youtubeChannelId: string | null };
   /** Other posts of the channel, newest first. */
   more: BlogPostCard[];
 }

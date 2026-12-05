@@ -17,7 +17,7 @@ function Todo({ tone, tag, to, action, children }: { tone: 'warn' | 'danger'; ta
 }
 
 /** The channels whose YouTube connection needs a click: expired, refused, or about to expire. */
-const needsReconnect = (c: Channel) => c.active && c.tokenState !== 'connected';
+const needsReconnect = (c: Channel) => c.connected && c.active && c.tokenState !== 'connected';
 
 /** What depends on the person: videos to watch and publish, topics to approve, accounts to reconnect. Nothing, no card. */
 export function NeedsYou() {

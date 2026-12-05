@@ -17,7 +17,7 @@ export function paceMs(weekly: { weeklyVideosMin: number; weeklyVideosMax: numbe
 }
 
 /** Why a channel gets no theme now. */
-export type Blocked = 'off' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy';
+export type Blocked = 'off' | 'unconnected' | 'token' | 'no_north' | 'pending' | 'no_outliers' | 'busy';
 export type ChannelPlan = { state: 'due' } | { state: 'waiting'; nextAt: Date } | { state: 'blocked'; reason: Blocked };
 
 export interface ChannelFacts {

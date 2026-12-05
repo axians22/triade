@@ -9,7 +9,7 @@ import { Prisma, type YoutubeChannel } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type ChannelProduct, parseProduct, type ProductInput, productMissing, type ProductRequirement } from './channel-product.js';
 import { type ChannelIdentity, identityInput, identityInstructions, identitySchema, type IdentityInput, parseIdentity } from './channel-identity.js';
-import { type ChannelTokenState, channelExpiresAt, computeTokenState, YOUTUBE_SCOPES } from './channels.domain.js';
+import { accountState, type ChannelTokenState, channelExpiresAt, YOUTUBE_SCOPES } from './channels.domain.js';
 import { GoogleOAuth } from './google-oauth.js';
 import { signOAuthState, verifyOAuthState } from './oauth-state.js';
 import { identifiedSeller, type Offer, parseOffers } from './channel-offers.js';
@@ -33,8 +33,10 @@ type ChannelNiche = { name: string; theme: { id: string; name: string } | null }
 
 export interface ChannelView {
   id: string;
-  youtubeChannelId: string;
-  /** The title of the channel on YouTube. */
+  /** Null while no YouTube account was ever connected (ADR 0027), like the three below it. */
+  youtubeChannelId: string | null;
+  connected: boolean;
+  /** The title of the channel on YouTube; the panel's name while there is no account. */
   title: string;
   /** What the panel calls the channel: the niche's name. */
   name: string;
@@ -45,9 +47,9 @@ export interface ChannelView {
   themeId: string | null;
   themeName: string | null;
   language: string;
-  connectedAt: string;
-  expiresAt: string;
-  tokenState: ChannelTokenState;
+  connectedAt: string | null;
+  expiresAt: string | null;
+  tokenState: ChannelTokenState | null;
   lastError: string | null;
   dailyUploadCap: number | null;
   /** Tagline, about, sign-off and colours (ADR 0018); null until an admin creates it. */
@@ -122,12 +124,31 @@ export class ChannelsService {
     return toChannelView(row, row.niche, now, row.ebook);
   }
 
-  /** The Google consent URL for a new channel of this niche and language. */
+  /**
+   * Starts a channel without a YouTube account (ADR 0027), so that its page and videos can be made before connecting.
+   * Only for a channel that has no row at all; connecting later fills this one.
+   */
+  async createUnconnected(actorId: string, input: { nicheId: string; language: string }): Promise<ChannelView> {
+    const id = randomUUID();
+    await this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ name: string }[]>`SELECT name FROM niches WHERE id = ${input.nicheId}::uuid FOR UPDATE`;
+      if (locked.length === 0) throw AppException.notFound('Niche not found');
+      if ((await tx.youtubeChannel.count({ where: { nicheId: input.nicheId } })) > 0) throw new AppException(ErrorCode.CHANNEL_EXISTS, 'This channel was already started', HttpStatus.CONFLICT);
+      await tx.youtubeChannel.create({ data: { id, nicheId: input.nicheId, language: input.language, title: locked[0]!.name, connectedAt: null, expiresAt: null } });
+    });
+    this.logger.log(`Channel ${id} (${input.language}) started without a YouTube account by ${actorId}`);
+    return this.get(id);
+  }
+
+  /** The Google consent URL for the YouTube account of this niche, in this language. */
   async connectUrl(userId: string, input: { nicheId: string; language: string }): Promise<{ url: string }> {
     const client = await this.google.client();
     if ((await this.prisma.niche.count({ where: { id: input.nicheId } })) === 0) throw AppException.notFound('Niche not found');
-    if ((await this.prisma.youtubeChannel.count({ where: { nicheId: input.nicheId, active: true } })) > 0) throw channelExists();
-    return { url: this.consentUrl(client, signOAuthState({ ...input, userId }, this.config.sessionSecret)) };
+    if ((await this.prisma.youtubeChannel.count({ where: { nicheId: input.nicheId, ...HAS_ACCOUNT } })) > 0) throw channelExists();
+    // What was made before connecting is in the language of its row: that one wins.
+    const started = await this.prisma.youtubeChannel.findFirst({ where: { nicheId: input.nicheId, youtubeChannelId: null }, select: { language: true } });
+    const state = { nicheId: input.nicheId, language: started?.language ?? input.language, userId };
+    return { url: this.consentUrl(client, signOAuthState(state, this.config.sessionSecret)) };
   }
 
   /** The Google consent URL to renew the tokens of a connected channel (weekly while the app is in Testing mode). */
@@ -135,6 +156,7 @@ export class ChannelsService {
     const client = await this.google.client();
     const row = await this.prisma.youtubeChannel.findUnique({ where: { id } });
     if (!row) throw channelNotFound();
+    if (row.youtubeChannelId === null) throw neverConnected();
     const state = signOAuthState({ nicheId: row.nicheId, language: row.language, userId, channelId: row.id }, this.config.sessionSecret);
     return { url: this.consentUrl(client, state) };
   }
@@ -188,10 +210,24 @@ export class ChannelsService {
     }
   }
 
-  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null; pageName?: string | null }): Promise<ChannelView> {
+  /** The language changes only while there is no account and nothing was written in it (no video, no e-book). */
+  async update(id: string, patch: { dailyUploadCap?: number | null; voiceName?: string | null; publicSlug?: string | null; pageName?: string | null; language?: string }): Promise<ChannelView> {
     try {
-      const n = await this.prisma.youtubeChannel.updateMany({ where: { id }, data: patch });
-      if (n.count === 0) throw channelNotFound();
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM youtube_channels WHERE id = ${id}::uuid FOR UPDATE`;
+        const row = await tx.youtubeChannel.findUnique({ where: { id }, include: { ebook: { select: { channelId: true } }, _count: { select: { videos: true } } } });
+        if (!row) throw channelNotFound();
+        const data: Prisma.YoutubeChannelUpdateInput = { ...patch };
+        if (patch.language !== undefined && patch.language !== row.language) {
+          if (row.youtubeChannelId !== null || row._count.videos > 0 || row.ebook) {
+            throw new AppException(ErrorCode.INVALID_STATE, 'The language can only change before connecting YouTube, while the channel has no video and no e-book', HttpStatus.CONFLICT);
+          }
+          if (primaryLanguage(patch.language) !== primaryLanguage(row.language)) Object.assign(data, { voiceName: null, identity: Prisma.DbNull });
+        }
+        // A page published before there is an account keeps its name when the YouTube title arrives.
+        if (patch.publicSlug && row.youtubeChannelId === null && row.pageName === null && patch.pageName === undefined) data.pageName = row.title;
+        await tx.youtubeChannel.update({ where: { id }, data });
+      });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         throw new AppException(ErrorCode.CONFLICT, 'Another channel already uses this address', HttpStatus.CONFLICT);
@@ -247,20 +283,20 @@ export class ChannelsService {
   /** Wipes the tokens and deactivates the channel; the row stays for the videos that used it. */
   async disconnect(id: string): Promise<void> {
     const n = await this.prisma.youtubeChannel.updateMany({
-      where: { id },
+      where: { id, youtubeChannelId: { not: null } },
       data: { active: false, ...emptyTokens, tokenState: 'expired', lastError: null },
     });
-    if (n.count === 0) throw channelNotFound();
+    if (n.count === 0) throw (await this.prisma.youtubeChannel.count({ where: { id } })) > 0 ? neverConnected() : channelNotFound();
     this.logger.log(`YouTube channel ${id} disconnected`);
   }
 
   /** Stores the token state computed now for every active channel (hourly job). Returns how many changed. */
   async refreshTokenStates(now = new Date()): Promise<number> {
-    const rows = await this.prisma.youtubeChannel.findMany({ where: { active: true }, select: { id: true, expiresAt: true, tokenState: true } });
+    const rows = await this.prisma.youtubeChannel.findMany({ where: HAS_ACCOUNT, select: { id: true, youtubeChannelId: true, expiresAt: true, tokenState: true } });
     let changed = 0;
     for (const row of rows) {
-      const next = computeTokenState(row, now);
-      if (next === row.tokenState) continue;
+      const next = accountState(row, now);
+      if (next === null || next === row.tokenState) continue;
       await this.prisma.youtubeChannel.update({ where: { id: row.id }, data: { tokenState: next } });
       changed++;
     }
@@ -316,22 +352,27 @@ export class ChannelsService {
           if (row.youtubeChannelId !== channel.id) throw new ConnectError('channel_mismatch');
           // A disconnected account does not come back while the channel has another one.
           await lockNiche(tx, row.nicheId);
-          if (!row.active && (await tx.youtubeChannel.count({ where: { nicheId: row.nicheId, active: true } })) > 0) throw new ConnectError('channel_exists');
+          if (!row.active && (await tx.youtubeChannel.count({ where: { nicheId: row.nicheId, ...HAS_ACCOUNT } })) > 0) throw new ConnectError('channel_exists');
           await tx.youtubeChannel.update({ where: { id: row.id }, data: { ...fresh, ...this.encryptTokens(row.id, tokens) } });
           return row.id;
         }
         await lockNiche(tx, state.nicheId);
-        if ((await tx.youtubeChannel.count({ where: { nicheId: state.nicheId, active: true } })) > 0) throw new ConnectError('channel_exists');
+        if ((await tx.youtubeChannel.count({ where: { nicheId: state.nicheId, ...HAS_ACCOUNT } })) > 0) throw new ConnectError('channel_exists');
         const sameYoutube = await tx.youtubeChannel.findUnique({ where: { youtubeChannelId: channel.id } });
         if (sameYoutube && sameYoutube.nicheId !== state.nicheId) throw new ConnectError('channel_taken');
+        // A change of language under way (update) finishes first, so that what is read here is not stale.
+        await tx.$queryRaw`SELECT id FROM youtube_channels WHERE niche_id = ${state.nicheId}::uuid FOR UPDATE`;
         // A channel keeps one row: connecting again takes over the disconnected one, with its page, product and videos,
-        // even in another language or with another YouTube account.
-        const rows = await tx.youtubeChannel.findMany({ where: { nicheId: state.nicheId }, orderBy: { connectedAt: 'desc' } });
-        const existing = rows.find((r) => r.id === sameYoutube?.id) ?? rows.find((r) => r.language === state.language) ?? rows[0];
+        // even in another language or with another YouTube account. A row that never had an account (ADR 0027) is
+        // the only one of its channel, and keeps the language its content was made in.
+        const rows = await tx.youtubeChannel.findMany({ where: { nicheId: state.nicheId }, orderBy: { connectedAt: { sort: 'desc', nulls: 'last' } } });
+        const started = rows.find((r) => r.youtubeChannelId === null);
+        const existing = started ?? rows.find((r) => r.id === sameYoutube?.id) ?? rows.find((r) => r.language === state.language) ?? rows[0];
         const id = existing?.id ?? randomUUID();
-        const data = { ...fresh, language: state.language, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
+        const language = started?.language ?? state.language;
+        const data = { ...fresh, language, youtubeChannelId: channel.id, connectedById: state.userId, ...this.encryptTokens(id, tokens) };
         // The voice and the identity are written in a language: another one starts without them.
-        const otherLanguage = existing && primaryLanguage(existing.language) !== primaryLanguage(state.language);
+        const otherLanguage = existing && primaryLanguage(existing.language) !== primaryLanguage(language);
         if (existing) await tx.youtubeChannel.update({ where: { id }, data: { ...data, ...(otherLanguage ? { voiceName: null, identity: Prisma.DbNull } : {}) } });
         else await tx.youtubeChannel.create({ data: { ...data, id, nicheId: state.nicheId } });
         return id;
@@ -366,6 +407,9 @@ async function lockNiche(tx: Prisma.TransactionClient, nicheId: string): Promise
 
 const primaryLanguage = (tag: string) => tag.split('-')[0]!.toLowerCase();
 
+/** A connected account: a row without one (ADR 0027) is active too, but is not an account. */
+const HAS_ACCOUNT = { active: true, youtubeChannelId: { not: null } } as const;
+
 const emptyTokens = {
   accessCiphertext: null,
   accessIv: null,
@@ -384,6 +428,10 @@ function channelNotFound(): AppException {
   return AppException.notFound('Channel not found');
 }
 
+function neverConnected(): AppException {
+  return new AppException(ErrorCode.INVALID_STATE, 'No YouTube account was ever connected to this channel', HttpStatus.CONFLICT);
+}
+
 function channelExists(): AppException {
   return new AppException(ErrorCode.CHANNEL_EXISTS, 'This channel already has a connected YouTube account', HttpStatus.CONFLICT);
 }
@@ -399,6 +447,7 @@ export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date,
   return {
     id: r.id,
     youtubeChannelId: r.youtubeChannelId,
+    connected: r.youtubeChannelId !== null,
     title: r.title,
     name: niche.name,
     pageName: r.pageName,
@@ -407,9 +456,9 @@ export function toChannelView(r: YoutubeChannel, niche: ChannelNiche, now: Date,
     themeId: niche.theme?.id ?? null,
     themeName: niche.theme?.name ?? null,
     language: r.language,
-    connectedAt: r.connectedAt.toISOString(),
-    expiresAt: r.expiresAt.toISOString(),
-    tokenState: r.active ? computeTokenState(r, now) : 'expired',
+    connectedAt: r.connectedAt?.toISOString() ?? null,
+    expiresAt: r.expiresAt?.toISOString() ?? null,
+    tokenState: r.youtubeChannelId === null ? null : r.active ? accountState(r, now) : 'expired',
     lastError: r.lastError,
     dailyUploadCap: r.dailyUploadCap,
     identity: parseIdentity(r.identity),

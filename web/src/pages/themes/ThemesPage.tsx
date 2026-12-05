@@ -21,7 +21,7 @@ function ChannelLine({ channel, admin }: { channel: TreeChannel; admin: boolean 
         <Link to={`/channels/${channel.id}`} className="break-words font-medium text-brand underline-offset-2 hover:underline">
           {channel.name}
         </Link>
-        <p className="text-sm text-muted">{channel.youtube ? channel.youtube.language : 'Not on YouTube yet'}</p>
+        <p className="text-sm text-muted">{!channel.youtube ? 'Not on YouTube yet' : channel.youtube.connected ? channel.youtube.language : `${channel.youtube.language} · not on YouTube yet`}</p>
       </div>
       {!channel.hasContent && admin && (
         <Link to={`/themes/new?channel=${channel.id}&step=content`} className="text-sm text-brand underline" aria-label={`Continue setup: ${channel.name}`}>

@@ -57,6 +57,7 @@ export function channel(over: Record<string, unknown> = {}) {
   return {
     id: '22222222-2222-4222-8222-222222222222',
     youtubeChannelId: 'UC123',
+    connected: true,
     title: 'Inventions EN',
     name: (over.name ?? over.title ?? 'Inventions EN') as string,
     themeId: null,
@@ -83,6 +84,11 @@ export function channel(over: Record<string, unknown> = {}) {
   };
 }
 
+/** A channel started without a YouTube account (ADR 0027), as GET /channels gives it. */
+export function unconnected(over: Record<string, unknown> = {}) {
+  return channel({ youtubeChannelId: null, connected: false, title: 'Inventions', connectedAt: null, expiresAt: null, tokenState: null, ...over });
+}
+
 /** One channel as GET /niches/:id gives it. */
 export function niche(over: Record<string, unknown> = {}) {
   return { id: NICHE_ID, name: 'Inventions', slug: 'inventions', themeId: null, themeName: null, createdAt: '2026-11-29T12:00:00.000Z', north: null, channelNameIdeas: [], references: { sources: [], videos: 0 }, ...over };
@@ -107,6 +113,7 @@ export function video(over: Record<string, unknown> = {}) {
     theme: 'The stapler',
     howItShouldBe: 'Funny',
     state: 'QUEUED',
+    waitingForYoutube: false,
     failedStep: null,
     failureReason: null,
     title: null,

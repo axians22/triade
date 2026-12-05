@@ -28,7 +28,7 @@ const comedy = { id: 't2', name: 'Comedy', channels: 0 };
 const treeChannel = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, hasContent: true, youtube: null, ...over });
 const tree = (items: unknown[], total = items.length, page = 1) => ({ items, total, page, pageSize: 50 });
 const ROWS = [
-  row(sport, treeChannel('n1', 'Cruzeiro', { youtube: { id: 'y1', language: 'pt-BR', active: true, tokenState: 'connected', publicSlug: null } })),
+  row(sport, treeChannel('n1', 'Cruzeiro', { youtube: { id: 'y1', language: 'pt-BR', active: true, connected: true, tokenState: 'connected', publicSlug: null } })),
   row(sport, treeChannel('n2', 'Volei', { hasContent: false })),
   row(comedy, null),
   row(null, treeChannel('n3', 'Trapalhoes')),
@@ -138,7 +138,7 @@ describe('Screen of a channel', () => {
     expect(await screen.findByRole('link', { name: 'Connect YouTube' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
     first.unmount();
     renderApp(`/channels/${NICHE_ID}/page`);
-    expect(await screen.findByText(/set up once the channel is connected/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Create the page' })).toBeInTheDocument();
   });
 
   it('renames the page; the new name stays and clearing it sends null', async () => {
@@ -247,7 +247,7 @@ describe('Registration in steps', () => {
     await userEvent.type(screen.getByLabelText('Name of the new theme'), 'Sport');
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
 
-    await userEvent.type(await screen.findByLabelText('Language for name ideas'), 'pt-BR');
+    await userEvent.selectOptions(await screen.findByLabelText('Language for name ideas'), 'pt-BR');
     await userEvent.click(screen.getByRole('button', { name: 'Suggest names' }));
     await userEvent.selectOptions(await screen.findByLabelText('Suggested names'), 'Cruzeiro Diário');
     const name = screen.getByLabelText('Name of the channel');
@@ -281,7 +281,8 @@ describe('Registration in steps', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Leave for later' }));
-    expect(await screen.findByText(/set up after the channel is connected/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Create the page' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Language of the channel')).toHaveValue('pt-BR');
     await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
     expect(await screen.findByRole('navigation', { name: 'Channel' })).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST' && c.path === '/themes')).toHaveLength(1);

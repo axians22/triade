@@ -76,13 +76,19 @@ export function ChannelPublicPage({ channel, admin, onChanged }: { channel: Chan
             <a href={`/blog/${live}`} target="_blank" rel="noreferrer" className="font-medium text-brand underline">
               /blog/{live}
             </a>{' '}
-            <span className="text-muted">Anyone with the address sees the identity and the videos that are public on YouTube. A new video appears after you make it public in YouTube Studio (checked every 30 minutes).</span>
+            <span className="text-muted">
+              {channel.connected
+                ? 'Anyone with the address sees the identity and the videos that are public on YouTube. A new video appears after you make it public in YouTube Studio (checked every 30 minutes).'
+                : 'Anyone with the address sees the page. Videos appear on it after they are posted: connect YouTube, then make them public in YouTube Studio.'}
+            </span>
           </p>
           {admin && (
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void sync()} busy={busy === 'sync'} disabled={busy !== null}>
-                Check YouTube now
-              </Button>
+              {channel.connected && (
+                <Button onClick={() => void sync()} busy={busy === 'sync'} disabled={busy !== null}>
+                  Check YouTube now
+                </Button>
+              )}
               <Button variant="danger" onClick={unpublish} busy={busy === 'save'} disabled={busy !== null}>
                 Take offline
               </Button>

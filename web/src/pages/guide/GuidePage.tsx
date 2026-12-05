@@ -181,7 +181,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           A <strong>theme</strong> is a broad subject, such as Sport or Comedy. Each theme holds channels, and each channel is one subject with its own content, YouTube account and page.
         </p>
         <p>
-          Press <Ui>+ New</Ui> to register one by hand, in steps: theme, channel, content, reference videos, YouTube and page. Each step is saved, so you can stop and come back with <Ui>Continue setup</Ui>. <Ui>Find one for me</Ui> goes to Discovery instead.
+          Press <Ui>+ New</Ui> to register one by hand, in steps: theme, channel, content, reference videos, YouTube and page. YouTube can be left for later: the page and the videos can be made before connecting. Each step is saved, so you can stop and come back with <Ui>Continue setup</Ui>. <Ui>Find one for me</Ui> goes to Discovery instead.
         </p>
       </>
     ),
@@ -236,12 +236,15 @@ export const GUIDE_STEPS: readonly Step[] = [
             Open the channel, go to the <strong>Settings</strong> tab and find <strong>YouTube</strong>.
           </li>
           <li>
-            In <strong>Language</strong>, type the language of the videos, such as <code>pt-BR</code>, <code>en</code> or <code>es</code>.
+            In <strong>Language</strong>, type the language of the videos, such as <code>pt-BR</code>, <code>en</code> or <code>es</code>. A channel already started without YouTube keeps its language.
           </li>
           <li>
             Press <Ui>Connect channel</Ui> and sign in to Google with the account that owns the channel. Allow upload access.
           </li>
         </ol>
+        <p>
+          Connecting can wait. In the <strong>Videos</strong> tab, <Ui>Start making videos</Ui> and, in the <strong>Sales page</strong> tab, <Ui>Create the page</Ui> start the channel without YouTube. Rendered videos show <strong>Waiting for YouTube</strong> and are posted, as private, once the account is connected.
+        </p>
         <p>A channel takes one YouTube account, and a YouTube account can be connected to one channel only. For another language, create another channel.</p>
         <Notice tone="warn">While the Google app is in Testing mode, the authorization lasts 7 days. Themes warns under Needs you when a connection is about to end; reconnect in the channel’s settings.</Notice>
       </>
@@ -255,7 +258,7 @@ export const GUIDE_STEPS: readonly Step[] = [
     body: (
       <>
         <p>
-          Each channel has one public page. In the <strong>Sales page</strong> tab, give it a name, set its address, register the main product and add up to 6 cards with other things you offer. Paid cards only show once the product has the seller’s identification.
+          Each channel has one public page, which can be online before YouTube is connected. In the <strong>Sales page</strong> tab, give it a name, set its address, register the main product and add up to 6 cards with other things you offer. Paid cards only show once the product has the seller’s identification.
         </p>
       </>
     ),
@@ -289,7 +292,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           ]}
         />
         <p>
-          Every video goes through three steps (script, render and upload), which you follow on the channel. It reaches YouTube as <strong>private</strong>: watch it, review it and publish it yourself in YouTube Studio.
+          Every video goes through three steps (script, render and upload), which you follow on the channel. It reaches YouTube as <strong>private</strong> (once the channel is connected): watch it, review it and publish it yourself in YouTube Studio.
         </p>
       </>
     ),
@@ -312,7 +315,7 @@ export function GuidePage() {
   return (
     <div>
       <PageHeader title="Guide" description="From an empty panel to the first video: find a channel idea with proof, put it in a theme, review its content, connect YouTube and ask for a video." />
-      <Notice>Steps 1 to 10 need an admin. A moderator can ask for videos (step 11) once a channel is connected.</Notice>
+      <Notice>Steps 1 to 10 need an admin. A moderator can ask for videos (step 11) once a channel is connected or started without YouTube.</Notice>
 
       <nav aria-label="Guide steps" className="mt-6">
         <ol className="flex flex-wrap gap-2">

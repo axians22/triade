@@ -63,22 +63,30 @@ export function NewVideoPage() {
 
   return (
     <div>
-      <PageHeader title="New video" description="The script follows the content of the channel. The video is uploaded to YouTube as private." />
+      <PageHeader title="New video" description="The script follows the content of the channel. The video is uploaded to YouTube as private, once the channel is connected." />
       <Card>
         {channels.length === 0 ? (
           <p className="text-sm text-muted">
-            There is no connected channel yet.{' '}
+            No channel is ready for videos yet.{' '}
             <Link to="/themes" className="text-brand underline">
-              Connect one in a channel’s settings
-            </Link>
-            .
+              Open a channel in Themes
+            </Link>{' '}
+            to start its videos or connect YouTube.
           </p>
         ) : (
           <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-            <SelectField label="Channel" name="channelId" value={channelId} onChange={(e) => setChannelId(e.target.value)} error={errors.channelId}>
+            <SelectField
+              label="Channel"
+              name="channelId"
+              value={channelId}
+              onChange={(e) => setChannelId(e.target.value)}
+              error={errors.channelId}
+              hint={channels.find((c) => c.id === channelId)?.connected === false ? 'Not connected to YouTube yet: the video is made now and posted once it is.' : undefined}
+            >
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} · {c.language}
+                  {c.connected ? '' : ' · not on YouTube yet'}
                 </option>
               ))}
             </SelectField>

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import type { Credentials } from 'google-auth-library';
-import { computeTokenState } from '../channels/channels.domain.js';
+import { accountState } from '../channels/channels.domain.js';
 import { ChannelsService } from '../channels/channels.service.js';
 import { GoogleOAuth } from '../channels/google-oauth.js';
 import { AppConfig } from '../config/app-config.service.js';
@@ -54,7 +54,7 @@ export class PublicationService {
     if (this.running) return { ...result, busy: true };
     this.running = true;
     try {
-      const channels = await this.prisma.youtubeChannel.findMany({ where: { active: true, ...(channelId ? { id: channelId } : {}) }, select: { id: true, expiresAt: true, tokenState: true } });
+      const channels = await this.prisma.youtubeChannel.findMany({ where: { active: true, youtubeChannelId: { not: null }, ...(channelId ? { id: channelId } : {}) }, select: { id: true, youtubeChannelId: true, expiresAt: true, tokenState: true } });
       for (const channel of channels) {
         const videos = await this.prisma.video.findMany({
           where: {
@@ -68,7 +68,7 @@ export class PublicationService {
         });
         if (videos.length === 0) continue;
         result.channels += 1;
-        const state = computeTokenState(channel, now);
+        const state = accountState(channel, now);
         const token = state === 'connected' || state === 'expiring' ? await this.accessToken(channel.id) : null;
         if (!token) {
           result.failed += 1;

@@ -46,8 +46,12 @@ export class JobQueue {
       const result = await this.prisma.$transaction(async (tx) => {
         const rows = await tx.$queryRaw<{ id: string; video_id: string; step: VideoStep; attempts: number }[]>`
           SELECT id, video_id, step, attempts FROM video_jobs
-          WHERE (status = 'PENDING' AND run_after <= ${now})
-             OR (status = 'RUNNING' AND locked_until < ${now})
+          WHERE ((status = 'PENDING' AND run_after <= ${now})
+             OR (status = 'RUNNING' AND locked_until < ${now}))
+            -- An upload waits, untouched, while its channel has no YouTube account (ADR 0027).
+            AND NOT (step = 'UPLOAD' AND EXISTS (
+              SELECT 1 FROM videos v JOIN youtube_channels c ON c.id = v.channel_id
+              WHERE v.id = video_jobs.video_id AND c.youtube_channel_id IS NULL))
           ORDER BY run_after, created_at
           LIMIT 1
           FOR UPDATE SKIP LOCKED`;
@@ -102,7 +106,10 @@ export class JobQueue {
         return true;
       }
       const attempts = outcome.kind === 'defer' ? job.attempt - 1 : job.attempt;
-      return this.release(tx, job, { status: 'PENDING', runAfter: outcome.runAfter, attempts, lastError: outcome.error });
+      if (!(await this.release(tx, job, { status: 'PENDING', runAfter: outcome.runAfter, attempts, lastError: outcome.error }))) return false;
+      // An upload put off to later (daily cap, quota) is a rendered video waiting, not one being uploaded.
+      if (outcome.kind === 'defer' && job.step === 'UPLOAD') await tx.video.update({ where: { id: job.videoId }, data: { state: 'RENDERED' } });
+      return true;
     });
   }
 

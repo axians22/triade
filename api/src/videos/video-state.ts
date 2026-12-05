@@ -7,8 +7,9 @@ export const TRANSITIONS: Readonly<Record<VideoState, readonly VideoState[]>> = 
   SCRIPTING: ['SCRIPTED', 'FAILED'],
   SCRIPTED: ['RENDERING', 'FAILED'],
   RENDERING: ['RENDERED', 'FAILED'],
-  RENDERED: ['UPLOADING', 'FAILED'],
-  UPLOADING: ['UPLOADED', 'FAILED'],
+  // A rendered video may wait long (no YouTube account yet, daily cap): it can be given up.
+  RENDERED: ['UPLOADING', 'FAILED', 'CANCELLED'],
+  UPLOADING: ['UPLOADED', 'FAILED', 'RENDERED'],
   UPLOADED: [],
   FAILED: ['QUEUED', 'CANCELLED'],
   CANCELLED: [],

@@ -46,6 +46,12 @@ export function computeTokenState(channel: { expiresAt: Date; tokenState: Channe
   return left <= EXPIRING_WITHIN_DAYS * DAY_MS ? 'expiring' : 'connected';
 }
 
+/** The state of the account of a channel; null while no account was ever connected (ADR 0027). */
+export function accountState(channel: { youtubeChannelId: string | null; expiresAt: Date | null; tokenState: ChannelTokenState }, now: Date): ChannelTokenState | null {
+  if (channel.youtubeChannelId === null || !channel.expiresAt) return null;
+  return computeTokenState({ expiresAt: channel.expiresAt, tokenState: channel.tokenState }, now);
+}
+
 /** A name an admin gives (to a theme or to a channel's page): one line of plain text. */
 export const channelNameSchema = z.string().trim().min(1).max(100).regex(/^[^<>\p{Cc}\p{Zl}\p{Zp}]+$/u, 'must be one line of plain text');
 

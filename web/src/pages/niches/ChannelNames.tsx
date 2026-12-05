@@ -1,11 +1,8 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { Badge, Button, Card, formatDateTime, Notice, SelectField, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { LANGUAGE_ERROR, LANGUAGE_TAG, LANGUAGES } from '../../lib/languages.ts';
 import type { ChannelNameIdeas, Niche } from '../../lib/types.ts';
-
-/** Common YouTube audience languages, suggested in the language field (any BCP-47 tag is accepted). */
-const LANGUAGES = ['en', 'es', 'pt-BR', 'pt-PT', 'fr', 'de', 'it', 'hi', 'ja', 'ko', 'id', 'ar', 'ru', 'tr', 'pl', 'nl'];
-const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|\d{3}))?$/;
 
 /** The handle a name would take on YouTube: ASCII letters and digits only, at most 30. */
 export function handleOf(name: string): string {
@@ -123,7 +120,7 @@ export function ChannelNamesCard({ niche, canEdit, onChanged, onChosen }: { nich
     e.preventDefault();
     setError(null);
     const tag = language.trim();
-    const bad = !tag ? 'Required.' : !LANGUAGE_TAG.test(tag) ? 'A language tag such as en, es or pt-BR.' : undefined;
+    const bad = !tag ? 'Required.' : !LANGUAGE_TAG.test(tag) ? LANGUAGE_ERROR : undefined;
     setFieldError(bad);
     if (bad) return;
     setBusy(true);
