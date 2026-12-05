@@ -257,18 +257,26 @@ describe('Registration in steps', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     expect(calls.find((c) => c.method === 'POST' && c.path === '/niches')?.body).toEqual({ name: 'Cruzeiro', themeId: 't9' });
 
-    await userEvent.type(await screen.findByLabelText('Language of the audience'), 'pt-BR');
+    const generate = await screen.findByRole('button', { name: 'Generate content' });
+    await userEvent.click(generate);
+    expect(screen.getByText('Describe the channel first.')).toBeInTheDocument();
+    // The language chosen for the name ideas comes already typed.
+    expect(screen.getByLabelText('Language of the audience')).toHaveValue('pt-BR');
+    await userEvent.type(screen.getByLabelText('Prompt'), 'Short mornings');
     await userEvent.type(screen.getByLabelText('Narrator'), 'Mine');
-    await userEvent.click(screen.getByRole('button', { name: 'Fill with AI' }));
+    await userEvent.click(generate);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     // A draft that failed leaves what was typed.
     expect(screen.getByLabelText('Narrator')).toHaveValue('Mine');
     aiDown = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Fill with AI' }));
-    expect(await screen.findByText(/Draft written by the AI/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Language of the audience'), '{Enter}');
+    expect(await screen.findByText(/The AI filled every field/)).toBeInTheDocument();
     expect(screen.getByLabelText('Narrator')).toHaveValue('A calm historian');
+    expect(screen.getByLabelText('Prompt')).toHaveValue('Short mornings');
+    expect(calls.filter((c) => c.path.endsWith('/content-draft')).at(-1)?.body).toEqual({ language: 'pt-BR', prompt: 'Short mornings' });
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ narrator: 'A calm historian', prompt: 'Short mornings' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();

@@ -197,7 +197,7 @@ export const GUIDE_STEPS: readonly Step[] = [
           The content of a channel is the editorial line every video of it follows: narrator, topic, promise, structure, tone, audience, duration and forbidden topics. An AI draft is a starting point, so read all of it before producing.
         </p>
         <p>
-          In the setup, <Ui>Fill with AI</Ui> writes a draft. Later, open the channel, go to the <strong>Settings</strong> tab and press <Ui>Edit content</Ui>. Each edit saves a new version, and the history stays on the same tab.
+          Describe the channel in the <strong>Prompt</strong> and press <Ui>Generate content</Ui>: the AI fills every field, and <strong>All fields</strong> lets you adjust them. Later, open the channel, go to the <strong>Settings</strong> tab and press <Ui>Edit content</Ui>. Each edit saves a new version, and the history stays on the same tab.
         </p>
       </>
     ),

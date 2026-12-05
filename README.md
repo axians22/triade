@@ -124,7 +124,8 @@ that, admins give roles in **Users**: new accounts wait as "user" until promoted
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
 4. **Themes > + New** (admin) registers a channel in steps, each one saved: **Theme** (a broad subject, such as Sport),
    **Channel** (its name; the AI can suggest one), **Content** (the rules every script follows, called `north` in the code
-   and the API; **Fill with AI** writes a draft to review), **References** (**Find reference videos**, so that automatic
+   and the API; write a prompt describing the channel and **Generate content** has the free AI fill every field, folded
+   under **All fields** to adjust, [ADR 0026](docs/claude-stack/adr/0026-conteudo-do-canal-por-prompt.md)), **References** (**Find reference videos**, so that automatic
    videos have something to model, [ADR 0022](docs/claude-stack/adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)),
    **YouTube** and **Page**. **Continue setup** resumes a channel that has no content yet. **Find one for me** goes to
    Discovery, where **Create channel** and then **Set up channel** lead into the same steps.

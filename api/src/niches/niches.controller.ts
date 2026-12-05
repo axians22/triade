@@ -5,7 +5,7 @@ import { AdminOnly, CurrentUser, StaffOnly } from '../auth/decorators.js';
 import { languageSchema } from '../channels/channels.domain.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { CHANNEL_NAME_MAX } from './channel-names.js';
-import { nicheNameSchema, northSchema, type NorthInput, slugSchema } from './niches.domain.js';
+import { nicheNameSchema, PROMPT_MAX, northSchema, type NorthInput, slugSchema } from './niches.domain.js';
 import { NichesService } from './niches.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
@@ -15,7 +15,7 @@ const patchBody = z
   .strictObject({ name: nicheNameSchema.optional(), slug: slugSchema.optional(), themeId: z.uuid().nullable().optional() })
   .refine((b) => b.name !== undefined || b.slug !== undefined || b.themeId !== undefined, 'give a name, a slug or a themeId');
 const channelNamesBody = z.strictObject({ language: languageSchema });
-const draftBody = z.strictObject({ language: languageSchema });
+const draftBody = z.strictObject({ language: languageSchema, prompt: z.string().trim().min(1).max(PROMPT_MAX) });
 const channelNameChoiceBody = z.strictObject({ language: languageSchema, name: z.string().min(1).max(CHANNEL_NAME_MAX).nullable() });
 
 /** Niches and their north: staff read, admins write (docs/08-aplicacao.md section 3). */
@@ -64,12 +64,12 @@ export class NichesController {
     return this.niches.saveNorth(actor.id, id, north);
   }
 
-  /** The AI drafts the content (north) from the channel's name and theme; nothing is saved. */
+  /** The AI writes the content (north) from the admin's description; nothing is saved. */
   @AdminOnly()
   @Post(':id/content-draft')
   @HttpCode(200)
   contentDraft(@Param('id', idParam) id: string, @Body(new ZodValidationPipe(draftBody)) body: z.output<typeof draftBody>) {
-    return this.niches.contentDraft(id, body.language);
+    return this.niches.contentDraft(id, body.language, body.prompt);
   }
 
   /** Asks the AI for channel names in one language and keeps them on the niche (ADR 0016). */

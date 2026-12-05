@@ -88,10 +88,10 @@ describe('themes and their channels (real database)', () => {
     const club = await niche('Cruzeiro', sport.id);
     await send('post', `/api/themes/${sport.id}/channel-names`, { language: 'pt-BR' }, mod).expect(403);
     await send('post', '/api/themes/00000000-0000-4000-8000-000000000000/channel-names', { language: 'pt-BR' }).expect(404);
-    await send('post', `/api/niches/${club.id}/content-draft`, { language: 'pt-BR' }, mod).expect(403);
+    await send('post', `/api/niches/${club.id}/content-draft`, { language: 'pt-BR', prompt: 'p' }, mod).expect(403);
     // No AI key: both say so and change nothing.
     await send('post', `/api/themes/${sport.id}/channel-names`, { language: 'pt-BR' }).expect(503);
-    await send('post', `/api/niches/${club.id}/content-draft`, { language: 'pt-BR' }).expect(503);
+    await send('post', `/api/niches/${club.id}/content-draft`, { language: 'pt-BR', prompt: 'p' }).expect(503);
     expect(await prisma.nicheNorth.count()).toBe(0);
   });
 });

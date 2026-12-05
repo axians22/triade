@@ -185,6 +185,7 @@ export function ChannelSettingsTab() {
         niche={niche}
         versions={versions}
         canEdit={user.isAdmin}
+        language={youtube?.language}
         onSaved={(saved) => {
           setNiche((n) => ({ ...n, north: saved }));
           setVersions((v) => [saved, ...v.filter((x) => x.version !== saved.version)]);

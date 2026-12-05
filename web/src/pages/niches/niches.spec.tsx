@@ -1,7 +1,7 @@
 import { fireEvent, act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ADMIN, mockApi, MODERATOR } from '../../test/api-mock.ts';
-import { niche, NICHE_ID, north } from '../../test/fixtures.ts';
+import { channel, niche, NICHE_ID, north } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import type { DiscoveryRun } from '../../lib/types.ts';
 import { POLL_MS } from '../discovery/DiscoveryPage.tsx';
@@ -61,6 +61,26 @@ describe('Settings of a channel', () => {
     expect(screen.getByText('Content saved as version 3.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ narrator: 'A curious engineer', forbiddenTopics: ['politics'], variations: { music: ['piano'] } });
     expect(screen.getByText('A curious engineer')).toBeInTheDocument();
+  });
+
+  it('rewrites an older version from a prompt, in the language of the YouTube channel', async () => {
+    const calls = mockApi({
+      ...shared,
+      'GET /channels': { body: [channel({ nicheId: NICHE_ID, language: 'es' })] },
+      'GET /auth/me': { body: { user: ADMIN } },
+      'GET /niches/:id': { body: niche({ north: north(1) }) },
+      'GET /niches/:id/norths': { body: [north(1)] },
+      'POST /niches/:id/content-draft': { body: { ...north(1), narrator: 'A new voice', prompt: 'Mornings' } },
+    });
+    renderApp(SETTINGS_TAB);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit content' }));
+    expect(screen.getByLabelText('Language of the audience')).toHaveValue('es');
+    await userEvent.type(screen.getByLabelText('Prompt'), 'Mornings');
+    await userEvent.click(screen.getByRole('button', { name: 'Generate content' }));
+    expect(await screen.findByText(/The AI filled every field/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Narrator')).toHaveValue('A new voice');
+    expect(calls.find((c) => c.path.endsWith('/content-draft'))?.body).toEqual({ language: 'es', prompt: 'Mornings' });
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
   });
 
   it('maps API field errors to the form', async () => {

@@ -39,6 +39,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | F2.14 | Escolher o nome do canal num select | ✅ 04/12: cartão **Channel name ideas** com um select por idioma; a escolha fica salva no nicho e aparece em **Connect a channel** ([plano](plano-2026-12-04-escolher-nome-do-canal.md), ADR 0016) |
 | F2.15 | Themes, nome do canal e página do canal (fase 1) | ✅ 04/12: **Themes** no lugar de Niches (endereços antigos redirecionam), trilha tema › canal › página, nome do canal e nome da página próprios, página do canal em `/channels/:id/page` ([plano](plano-2026-12-04-temas.md)) |
 | F2.16 | Tema › Canal › Página, com menos telas | ✅ 04/12: árvore de temas com os canais, canal em abas (vídeos, página de venda com cartões, ajustes), cadastro em etapas, uma conta do YouTube por canal ([plano](plano-2026-12-04-tema-canal-pagina.md), ADR 0025). Pendente: regravar capturas e clipes do Guia |
+| F2.17 | Conteúdo do canal por prompt | ✅ 05/12: um texto livre e **Generate content**; a IA preenche todos os campos, recolhidos em **All fields**; o prompt fica salvo na versão ([plano](plano-2026-12-05-conteudo-por-prompt.md), ADR 0026, [QA](qa-2026-12-05.md)) |
 
 ## Decisões já tomadas antes do /criar
 

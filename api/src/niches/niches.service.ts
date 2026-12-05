@@ -4,11 +4,10 @@ import { AiService } from '../ai/ai.service.js';
 import { outliersLeft } from '../automation/ideas.domain.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type Niche, type NicheNorth } from '../generated/prisma/client.js';
-import { draftNorthSchema, draftToNorth } from '../discovery/discovery-draft.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { type ChannelNameIdeas, channelNamesInput, channelNamesInstructions, channelNamesSchema, parseChannelNameIdeas, pickChannelNames, withChannelNameIdeas, withChosenName } from './channel-names.js';
-import { contentDraftInput, contentDraftInstructions, nextNorthVersion, type NorthInput, northSchema, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
+import { contentDraftInput, contentDraftInstructions, contentDraftSchema, contentDraftToNorth, nextNorthVersion, type NorthInput, northSchema, type NorthVariations, parseVariations, type ReferenceSource, referenceSources, slugify } from './niches.domain.js';
 
 export interface NorthView extends Omit<NorthInput, 'variations'> {
   id: string;
@@ -146,14 +145,14 @@ export class NichesService {
     return this.get(id);
   }
 
-  /** The AI drafts a north from the channel's name and theme, for the admin to review and save. */
-  async contentDraft(id: string, language: string): Promise<NorthInput> {
+  /** The AI writes every field of a north from the admin's description, to review and save (ADR 0026). */
+  async contentDraft(id: string, language: string, prompt: string): Promise<NorthInput> {
     const niche = await this.prisma.niche.findUnique({ where: { id }, select: { name: true, theme: THEME } });
     if (!niche) throw nicheNotFound();
-    const res = await this.ai.generateJson(draftNorthSchema, { instructions: contentDraftInstructions(), input: contentDraftInput(niche.name, niche.theme?.name ?? null, language), name: 'content_draft', maxOutputTokens: 2500 });
+    const res = await this.ai.generateJson(contentDraftSchema, { instructions: contentDraftInstructions(), input: contentDraftInput(niche.name, niche.theme?.name ?? null, language, prompt), name: 'content_draft', maxOutputTokens: 3500 });
     const s = await this.settings.get();
-    const long = s.videoFormat === 'short' ? 'short' : 'long';
-    const draft = northSchema.safeParse(draftToNorth({ nicheName: niche.name, summary: niche.name, format: long, north: res.output }, { min: s.longMinMinutes, max: s.longMaxMinutes }));
+    const fallback = s.videoFormat === 'short' ? { min: 1, max: 1 } : { min: s.longMinMinutes, max: s.longMaxMinutes };
+    const draft = northSchema.safeParse(contentDraftToNorth(res.output, prompt, fallback));
     if (!draft.success) throw new AppException(ErrorCode.AI_BAD_OUTPUT, 'The AI answered something unusable.', HttpStatus.BAD_GATEWAY);
     return draft.data;
   }
@@ -274,6 +273,7 @@ export function toNorthView(r: NicheNorth): NorthView {
     forbiddenTopics: r.forbiddenTopics,
     closingCall: r.closingCall,
     variations: parseVariations(r.variations),
+    prompt: r.prompt,
     createdById: r.createdById,
     createdAt: r.createdAt.toISOString(),
   };

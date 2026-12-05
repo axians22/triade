@@ -11,4 +11,5 @@ export const validNorth = {
   forbiddenTopics: ['physical health', 'cures', 'finance', 'party politics'],
   closingCall: 'Open comment ("what did you feel?"), subscribe',
   variations: { voices: ['af_heart'], music: ['piano'], openings: [], visuals: ['nature'] },
+  prompt: 'A calm channel about slowing down',
 };

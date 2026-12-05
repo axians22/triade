@@ -216,6 +216,8 @@ model NicheNorth {
   closingCall        String   @map("closing_call")
   /// Voices, music, openings and visuals that alternate between videos (src/niches/niches.domain.ts).
   variations         Json
+  /// The free text the fields were written from (ADR 0026); empty when typed by hand.
+  prompt             String   @default("")
   /// Null once the author's account is deleted.
   createdById        String?  @map("created_by_id") @db.Uuid
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

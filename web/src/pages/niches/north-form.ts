@@ -2,6 +2,9 @@ import type { NorthInput } from '../../lib/types.ts';
 
 /** The same limits as api/src/niches/niches.domain.ts. */
 export const NORTH_MAX_TEXT = 10_000;
+export const PROMPT_MAX = 4000;
+export const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|\d{3}))?$/;
+export const LANGUAGE_ERROR = 'A language tag such as en, es or pt-BR.';
 
 export interface NorthTextField {
   key: 'narrator' | 'centralTheme' | 'promise' | 'structure' | 'toneAndVocabulary' | 'audience' | 'closingCall';
@@ -33,10 +36,11 @@ export const LIST_FIELDS = [
 export type ListKey = (typeof LIST_FIELDS)[number]['key'];
 
 /** The north form's values, all text (lists one item per line). */
-export type NorthDraft = Record<NorthTextField['key'] | ListKey | 'durationMinMinutes' | 'durationMaxMinutes', string>;
+export type NorthDraft = Record<'prompt' | NorthTextField['key'] | ListKey | 'durationMinMinutes' | 'durationMaxMinutes', string>;
 
 export function emptyNorthDraft(): NorthDraft {
   return {
+    prompt: '',
     narrator: '',
     centralTheme: '',
     promise: '',
@@ -56,6 +60,7 @@ export function emptyNorthDraft(): NorthDraft {
 
 export function northToDraft(n: NorthInput): NorthDraft {
   return {
+    prompt: n.prompt,
     narrator: n.narrator,
     centralTheme: n.centralTheme,
     promise: n.promise,
@@ -81,6 +86,7 @@ const lines = (s: string) =>
 
 export function draftToNorth(d: NorthDraft): NorthInput {
   return {
+    prompt: d.prompt.trim(),
     narrator: d.narrator.trim(),
     centralTheme: d.centralTheme.trim(),
     promise: d.promise.trim(),
@@ -96,7 +102,7 @@ export function draftToNorth(d: NorthDraft): NorthInput {
 }
 
 /** Characters of free text, counted like the API: every text field, topic and variation. */
-export function northTextLength(n: NorthInput): number {
+export function northTextLength(n: Omit<NorthInput, 'prompt'>): number {
   const fields = [n.narrator, n.centralTheme, n.promise, n.structure, n.toneAndVocabulary, n.audience, n.closingCall];
   const lists = [n.forbiddenTopics, n.variations.voices, n.variations.music, n.variations.openings, n.variations.visuals];
   return [...fields, ...lists.flat()].reduce((sum, s) => sum + s.length, 0);
@@ -105,6 +111,7 @@ export function northTextLength(n: NorthInput): number {
 export function validateNorth(d: NorthDraft): Record<string, string> {
   const errors: Record<string, string> = {};
   const n = draftToNorth(d);
+  if (n.prompt.length > PROMPT_MAX) errors.prompt = `At most ${PROMPT_MAX.toLocaleString('en')} characters.`;
   for (const f of NORTH_TEXT_FIELDS) {
     const v = n[f.key];
     if (!f.optional && !v) errors[f.key] = 'Required.';

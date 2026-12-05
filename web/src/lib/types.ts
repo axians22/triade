@@ -204,6 +204,8 @@ export interface NorthInput {
   forbiddenTopics: string[];
   closingCall: string;
   variations: NorthVariations;
+  /** The free text the fields were written from; empty when typed by hand. */
+  prompt: string;
 }
 
 export interface North extends NorthInput {

@@ -81,5 +81,6 @@ export function draftToNorth(draft: NicheDraft, longRange: { min: number; max: n
     forbiddenTopics: n.forbidden,
     closingCall: '',
     variations: { voices: [], music: [], openings: [], visuals: [] },
+    prompt: '',
   };
 }

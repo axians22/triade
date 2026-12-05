@@ -4,13 +4,14 @@ import { useUser } from '../../auth/AuthContext.tsx';
 import { AdminOnlyNotice } from '../../components/Layout.tsx';
 import { Button, buttonClass, Card, Crumbs, Notice, PageHeader, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
-import type { Channel, Niche, NicheReferences, NorthInput, Theme } from '../../lib/types.ts';
+import type { Channel, Niche, NicheReferences, Theme } from '../../lib/types.ts';
 import { ConnectForm } from '../channels/ChannelConnection.tsx';
 import { ChannelPublicPage } from '../channels/ChannelPublicPage.tsx';
 import { youtubeOf } from '../channels/ChannelScreen.tsx';
 import { PageNameForm } from '../channels/ChannelSitePage.tsx';
 import { handleOf } from '../niches/ChannelNames.tsx';
 import { NorthForm } from '../niches/NorthContent.tsx';
+import { LANGUAGE_ERROR, LANGUAGE_TAG } from '../niches/north-form.ts';
 import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
 import { themeError } from './ThemesPage.tsx';
 
@@ -25,8 +26,6 @@ export const STEPS = [
 type Step = (typeof STEPS)[number]['id'];
 
 const NEW_THEME = 'new';
-const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|\d{3}))?$/;
-const LANGUAGE_ERROR = 'A language tag such as en, es or pt-BR.';
 
 type Go = (step: Step, extra?: { theme?: string; channel?: string }) => void;
 
@@ -114,9 +113,8 @@ function ThemeStep({ themeId, channel, go }: { themeId: string; channel: Niche |
   );
 }
 
-function ChannelStep({ themeId, channel, go }: { themeId: string; channel: Niche | null; go: Go }) {
+function ChannelStep({ themeId, channel, language, setLanguage, go }: { themeId: string; channel: Niche | null; language: string; setLanguage: (v: string) => void; go: Go }) {
   const [name, setName] = useState(channel?.name ?? '');
-  const [language, setLanguage] = useState('');
   const [ideas, setIdeas] = useState<{ name: string; why: string }[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -199,56 +197,15 @@ function ChannelStep({ themeId, channel, go }: { themeId: string; channel: Niche
   );
 }
 
-function ContentStep({ channel, onSaved, go }: { channel: Niche; onSaved: () => void; go: Go }) {
-  // What fills the form: the saved content, or the latest AI draft (not saved until the admin saves it).
-  const [filled, setFilled] = useState<{ turn: number; north: NorthInput | null }>({ turn: 0, north: channel.north });
-  const [language, setLanguage] = useState('');
-  const [fieldError, setFieldError] = useState<string | undefined>();
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const draft = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (!LANGUAGE_TAG.test(language.trim())) return setFieldError(LANGUAGE_ERROR);
-    setFieldError(undefined);
-    setBusy(true);
-    try {
-      const north = await api<NorthInput>('POST', `/niches/${channel.id}/content-draft`, { language: language.trim() });
-      setFilled((f) => ({ turn: f.turn + 1, north }));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
+function ContentStep({ channel, language, onSaved, go }: { channel: Niche; language: string; onSaved: () => void; go: Go }) {
   return (
     <Card>
       <h2 className="text-lg font-semibold">Content</h2>
-      <p className="mb-3 text-sm text-muted">How the videos of {channel.name} talk about the subject. The AI can fill it; you review and save.</p>
-      <form onSubmit={draft} noValidate className="mb-4 grid gap-4 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-start">
-        <TextField label="Language of the audience" name="draft-language" value={language} onChange={(e) => setLanguage(e.target.value)} error={fieldError} hint="Such as en, es or pt-BR." maxLength={12} />
-        <div className="sm:pt-6">
-          <Button type="submit" busy={busy}>
-            Fill with AI
-          </Button>
-        </div>
-      </form>
-      {error && (
-        <div className="mb-4">
-          <Notice tone="danger">{error}</Notice>
-        </div>
-      )}
-      {filled.turn > 0 && (
-        <div className="mb-4">
-          <Notice tone="info">Draft written by the AI. Review it and press “Save as a new version”.</Notice>
-        </div>
-      )}
+      <p className="mb-3 text-sm text-muted">How the videos of {channel.name} talk about the subject. Write a prompt, let the AI fill the fields and save.</p>
       <NorthForm
-        key={filled.turn}
         nicheId={channel.id}
-        initial={filled.north}
+        initial={channel.north}
+        language={language}
         onSaved={() => {
           onSaved();
           go('references', { channel: channel.id });
@@ -287,6 +244,8 @@ export function NewChannelPage() {
   const [data, setData] = useState<{ id: string; niche: Niche; youtube: Channel | null; read: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
+  // The language typed for name ideas comes already typed on the content step.
+  const [audience, setAudience] = useState('');
 
   useEffect(() => {
     if (!channelId) return;
@@ -349,8 +308,8 @@ export function NewChannelPage() {
       {error && <Notice tone="danger">{error}</Notice>}
       {waiting && !error && <Spinner label="Loading channel…" />}
       {!waiting && step === 'theme' && <ThemeStep themeId={themeId} channel={channel} go={go} />}
-      {!waiting && step === 'channel' && <ChannelStep themeId={themeId} channel={channel} go={go} />}
-      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} onSaved={reload} go={go} />}
+      {!waiting && step === 'channel' && <ChannelStep themeId={themeId} channel={channel} language={audience} setLanguage={setAudience} go={go} />}
+      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language ?? (audience.trim() || (channel.channelNameIdeas[0]?.language ?? ''))} onSaved={reload} go={go} />}
       {channel && step === 'references' && (
         <>
           <ReferenceVideosCard niche={channel} canEdit onChanged={referencesChanged} />

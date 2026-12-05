@@ -44,6 +44,7 @@ export const NORTH_INPUT = {
   forbiddenTopics: ['politics'],
   closingCall: '',
   variations: { voices: [], music: ['piano'], openings: [], visuals: [] },
+  prompt: '',
 };
 
 export const NICHE_ID = '11111111-1111-4111-8111-111111111111';
