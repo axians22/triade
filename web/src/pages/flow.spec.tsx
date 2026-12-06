@@ -1,19 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi, type MockHandler } from '../test/api-mock.ts';
-import { channel, channelScreen, niche, NICHE_ID, video, VIDEO_ID } from '../test/fixtures.ts';
+import { channel, CHANNEL_ID, channelPage, detail, video, VIDEO_ID } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
 
-const CHANNEL_ID = channel().id;
 const page = (items: unknown[], total = items.length) => ({ items, total, page: 1, pageSize: 10 });
 
 function routes(over: Record<string, MockHandler> = {}): Record<string, MockHandler> {
   return {
-    'GET /channels': { body: [channel()] },
+    'GET /channels': { body: channelPage([channel()]) },
     'GET /channels/:id/next-video': { body: { blocked: null, outliersLeft: 9 } },
     'GET /videos': { body: page([]) },
-    ...channelScreen({ name: 'Inventions EN' }),
-    'GET /niches/:id': (_req, p) => (p.id === NICHE_ID ? { body: niche({ name: 'Inventions EN' }) } : { status: 404, body: { error: 'not_found' } }),
+    'GET /channels/:id': (_req, p) => (p.id === CHANNEL_ID ? { body: detail() } : { status: 404, body: { error: 'not_found' } }),
     ...over,
   };
 }
@@ -22,14 +20,13 @@ describe('Needs you, atop Channels', () => {
   it('lists the connections to renew', async () => {
     mockApi(
       routes({
-        'GET /channels': { body: [channel(), channel({ id: 'c2', name: 'Cosmos', nicheId: 'n2', tokenState: 'expired' })] },
-        'GET /niches/lines': { body: { items: [], total: 0, page: 1, pageSize: 50 } },
+        'GET /channels': ({ query }) => ({ body: channelPage(query.get('attention') === 'true' ? [channel({ id: 'c2', name: 'Cosmos', tokenState: 'expired' })] : [channel()]) }),
       }),
     );
     renderApp('/');
     const todo = within((await screen.findByRole('heading', { name: 'Needs you' })).closest('section')!);
     expect(todo.getByText(/Cosmos · the YouTube connection stopped working/)).toBeInTheDocument();
-    expect(todo.getAllByRole('link', { name: 'Open channel' }).map((a) => a.getAttribute('href'))).toEqual(['/channels/n2/settings']);
+    expect(todo.getAllByRole('link', { name: 'Open channel' }).map((a) => a.getAttribute('href'))).toEqual(['/channels/c2/settings']);
   });
 });
 
@@ -38,18 +35,18 @@ describe('Channel page', () => {
     let made = false;
     const calls = mockApi(
       routes({
-        'GET /videos': (req) => (req.query.get('page') === '2' ? { body: { ...page([video({ id: 'v9', theme: 'Old one', state: 'CANCELLED' })], 11), page: 2 } } : { body: page(made ? [video({ id: 'v-new', theme: 'Brand new' })] : [video({ state: 'UPLOADED', title: 'The stapler story', source: { title: 'Outlier A', url: 'https://www.youtube.com/watch?v=a', views: 1, ratio: 2, channelTitle: 'X' } })], 11) }),
+        'GET /videos': (req) => (req.query.get('page') === '2' ? { body: { ...page([video({ id: 'v9', topic: 'Old one', state: 'CANCELLED' })], 11), page: 2 } } : { body: page(made ? [video({ id: 'v-new', topic: 'Brand new' })] : [video({ state: 'UPLOADED', title: 'The stapler story', source: { title: 'Outlier A', url: 'https://www.youtube.com/watch?v=a', views: 1, ratio: 2, channelTitle: 'X' } })], 11) }),
         'POST /channels/:id/next-video': () => {
           made = true;
           return { body: { result: 'video' } };
         },
       }),
     );
-    renderApp(`/channels/${NICHE_ID}`);
-    expect(await screen.findByRole('heading', { name: 'Inventions EN', level: 1 })).toBeInTheDocument();
+    renderApp(`/channels/${CHANNEL_ID}`);
+    expect(await screen.findByRole('heading', { name: 'Inventions', level: 1 })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').filter((l) => l.getAttribute('aria-current')).map((l) => l.textContent)).toEqual(['Channels']);
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
-    expect(crumbs.getByText('Inventions EN')).toHaveAttribute('aria-current', 'page');
+    expect(crumbs.getByText('Inventions')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('link', { name: 'The stapler story' })).toHaveAttribute('href', `/videos/${VIDEO_ID}`);
     expect(screen.getByText(/modelled on “Outlier A”/)).toBeInTheDocument();
     expect(screen.getByText('Uploaded (private)')).toBeInTheDocument();
@@ -81,7 +78,7 @@ describe('Channel page', () => {
         },
       }),
     );
-    renderApp(`/channels/${NICHE_ID}`);
+    renderApp(`/channels/${CHANNEL_ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Generate new video' }));
     expect(await screen.findByText(/No unused reference video left/)).toBeInTheDocument();
 
@@ -105,9 +102,9 @@ describe('Video page', () => {
     const calls = mockApi(routes({ 'GET /videos/:id': { body: video({ state: 'UPLOADED', title: 'The stapler story', jobs: [] }) }, 'DELETE /videos/:id': { status: 204 } }));
     renderApp(`/videos/${VIDEO_ID}`);
     const crumbs = within(await screen.findByRole('navigation', { name: 'Breadcrumb' }));
-    expect(crumbs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/channels', `/channels/${NICHE_ID}`]);
+    expect(crumbs.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/channels', `/channels/${CHANNEL_ID}`]);
     await userEvent.click(screen.getByRole('button', { name: 'Delete video' }));
-    expect(await screen.findByRole('heading', { name: 'Inventions EN', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Inventions', level: 1 })).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === `/videos/${VIDEO_ID}`)).toBe(true);
     confirm.mockRestore();
   });

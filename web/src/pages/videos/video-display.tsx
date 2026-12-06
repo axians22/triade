@@ -61,7 +61,7 @@ export function failureText(reason: string | null): string {
 
 export const STEP_LABELS: Record<string, string> = { SCRIPT: 'Script', RENDER: 'Render', UPLOAD: 'Upload' };
 
-/** The reference video a theme was modelled on. */
+/** The reference video a topic was modelled on. */
 export function SourceLine({ source }: { source: VideoSource }) {
   return (
     <>

@@ -1,17 +1,14 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { languageSchema } from './channels.domain.js';
 
 /** The consent screen must come back within 10 minutes (plan section 4). */
 export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
 const payloadSchema = z.strictObject({
-  nicheId: z.uuid(),
-  language: languageSchema,
+  /** The channel being connected (or given new tokens). */
+  channelId: z.uuid(),
   /** sha256 of the token in the cookie of the browser that started the flow (browserBinding). */
   browser: z.string().min(1).max(64),
-  /** Set when an existing channel is reconnected (new tokens for the same YouTube channel). */
-  channelId: z.uuid().optional(),
 });
 
 export type OAuthStatePayload = z.output<typeof payloadSchema>;

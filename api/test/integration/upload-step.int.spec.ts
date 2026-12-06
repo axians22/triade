@@ -13,7 +13,7 @@ import { type ResumableYoutubePublisher, YOUTUBE_PUBLISHER } from '../../src/you
 import { nextPacificMidnight } from '../../src/youtube/pacific-time.js';
 import { resetDatabase } from '../db/reset.js';
 import { TEST_VIDEOS_DIR } from '../env.js';
-import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
+import { seedChannel, VIDEO_TEXT, type SeededChannel } from '../fixtures/channel.js';
 import { fakeYoutube, type FakeYoutube, quotaExceeded, SESSION, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
 import { createTestApp, setGoogleClient } from '../helpers/app.js';
 
@@ -61,7 +61,7 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
   async function renderedVideo(extra: { uploadedAt?: Date; youtubeVideoId?: string; videoPath?: string; uploadSessionUrl?: string; state?: 'RENDERED' | 'UPLOADED' } = {}) {
     const v = await prisma.video.create({
       data: {
-        channelId: seeded.channelId, nicheNorthVersionId: seeded.northId, theme: 'theme', howItShouldBe: '', state: 'RENDERED',
+        channelId: seeded.channelId, ...VIDEO_TEXT, topic: 'theme', howItShouldBe: '', state: 'RENDERED',
         title: 'Respire <agora>', description: 'Dez minutos de calma.', script: 's', searchTerms: ['a', 'b', 'c'], tags: ['calma', 'respiração'],
         videoPath: 'task-1/final-1.mp4', ...extra,
       },
@@ -70,7 +70,7 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
     return v.id;
   }
   const videoOf = (id: string) => prisma.video.findUniqueOrThrow({ where: { id }, include: { jobs: true } });
-  const channel = () => prisma.youtubeChannel.findUniqueOrThrow({ where: { id: seeded.channelId } });
+  const channel = () => prisma.channel.findUniqueOrThrow({ where: { id: seeded.channelId } });
 
   it('refreshes the token, uploads in resumable chunks as private and stores the YouTube id', async () => {
     yt.refresh.set('refresh-token-1', { accessToken: 'access-fresh', rotatedRefreshToken: 'refresh-token-2' });
@@ -150,7 +150,7 @@ describe('UPLOAD step (real database, faked Google and YouTube)', () => {
     expect((await videoOf(id)).jobs[0]).toMatchObject({ status: 'PENDING', attempts: 0, lastError: expect.stringMatching(/daily upload cap \(1\)/) });
     expect(yt.sessions).toHaveLength(0);
 
-    await prisma.youtubeChannel.update({ where: { id: seeded.channelId }, data: { dailyUploadCap: 2 } });
+    await prisma.channel.update({ where: { id: seeded.channelId }, data: { dailyUploadCap: 2 } });
     await prisma.videoJob.updateMany({ data: { runAfter: new Date() } });
     await worker.runOnce();
     expect(await videoOf(id)).toMatchObject({ state: 'UPLOADED' });

@@ -4,7 +4,7 @@ import { mockApi } from '../../test/api-mock.ts';
 import { renderApp } from '../../test/render.tsx';
 import type { DiscoveryRun, NicheCandidate } from '../../lib/types.ts';
 
-const NICHE_ID = '33333333-3333-4333-8333-333333333333';
+const CHANNEL_ID = '33333333-3333-4333-8333-333333333333';
 
 const run = (over: Partial<DiscoveryRun> = {}): DiscoveryRun => ({
   id: 'r1', status: 'DONE', trigger: 'manual', startedAt: '2026-11-30T10:00:00.000Z', finishedAt: '2026-11-30T10:05:00.000Z',
@@ -24,7 +24,7 @@ const candidate = (over: Partial<NicheCandidate> = {}): NicheCandidate => ({
     nicheName: 'Forgotten empires explained', summary: 'Calm long explainers about lost empires get 10x views.', format: 'long',
     north: { narrator: 'A calm storyteller', theme: 'Lost empires', promise: 'One empire in 20 minutes', structure: 'Hook, rise, fall', tone: 'Plain', audience: 'Adults', forbidden: ['politics'] },
   },
-  status: 'NEW', createdNicheId: null, createdAt: '2026-11-30T10:04:00.000Z', ...over,
+  status: 'NEW', createdChannelId: null, createdAt: '2026-11-30T10:04:00.000Z', ...over,
 });
 
 describe('Discovery page', () => {
@@ -53,7 +53,7 @@ describe('Discovery page', () => {
 
   it('words a search made from a channel: its run and its candidate without a draft', async () => {
     mockApi({
-      'GET /discovery/runs': { body: { latest: run({ trigger: 'niche', note: 'budget_reached' }), recent: [] } },
+      'GET /discovery/runs': { body: { latest: run({ trigger: 'channel', note: 'budget_reached' }), recent: [] } },
       'GET /discovery/candidates': { body: [candidate({ draft: null, draftStatus: 'skipped', status: 'CREATED' })] },
     });
     renderApp('/discovery');
@@ -84,15 +84,15 @@ describe('Discovery page', () => {
     const calls = mockApi({
       'GET /discovery/runs': { body: { latest: run(), recent: [run()] } },
       'GET /discovery/candidates': { body: [candidate(), candidate({ id: 'c2', draft: null, draftStatus: 'failed', seed: 'space' })] },
-      'POST /discovery/candidates/:id/create-niche': (_req, p) => ({ status: 201, body: { nicheId: NICHE_ID, candidate: candidate({ id: p.id, status: 'CREATED', createdNicheId: NICHE_ID }) } }),
+      'POST /discovery/candidates/:id/create-channel': (_req, p) => ({ status: 201, body: { channelId: CHANNEL_ID, candidate: candidate({ id: p.id, status: 'CREATED', createdChannelId: CHANNEL_ID }) } }),
       'POST /discovery/candidates/:id/dismiss': (_req, p) => ({ body: candidate({ id: p.id, seed: 'space', draft: null, status: 'DISMISSED' }) }),
     });
     renderApp('/discovery');
     const first = (await screen.findByRole('heading', { name: 'Forgotten empires explained' })).closest('li')!;
     await userEvent.click(within(first).getByRole('button', { name: 'Create channel' }));
-    expect(await within(first).findByRole('link', { name: 'Set up channel' })).toHaveAttribute('href', `/channels/new?step=content&channel=${NICHE_ID}`);
+    expect(await within(first).findByRole('link', { name: 'Set up channel' })).toHaveAttribute('href', `/channels/new?step=content&channel=${CHANNEL_ID}`);
     expect(within(first).queryByRole('button', { name: 'Create channel' })).not.toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'POST' && c.path === '/discovery/candidates/c1/create-niche')).toBe(true);
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/discovery/candidates/c1/create-channel')).toBe(true);
 
     const second = screen.getByRole('heading', { name: 'space' }).closest('li')!;
     await userEvent.click(within(second).getByRole('button', { name: 'Dismiss' }));

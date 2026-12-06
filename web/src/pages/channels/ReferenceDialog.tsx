@@ -6,8 +6,8 @@ import { OutlierList } from '../discovery/OutlierList.tsx';
 
 const PAGE_SIZE = 10;
 
-/** A pop-up over the page with the niche's reference videos, to watch on YouTube. Mounted only while open. */
-export function ReferenceDialog({ nicheId, onClose }: { nicheId: string; onClose: () => void }) {
+/** A pop-up over the page with the channel's reference videos, to watch on YouTube. Mounted only while open. */
+export function ReferenceDialog({ channelId, onClose }: { channelId: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(1);
   const [videos, setVideos] = useState<ReferenceVideoPage | null>(null);
@@ -24,7 +24,7 @@ export function ReferenceDialog({ nicheId, onClose }: { nicheId: string; onClose
 
   useEffect(() => {
     let stale = false;
-    api<ReferenceVideoPage>('GET', `/niches/${nicheId}/reference-videos?page=${page}&pageSize=${PAGE_SIZE}`)
+    api<ReferenceVideoPage>('GET', `/channels/${channelId}/reference-videos?page=${page}&pageSize=${PAGE_SIZE}`)
       .then((d) => {
         if (stale) return;
         setError(null);
@@ -37,7 +37,7 @@ export function ReferenceDialog({ nicheId, onClose }: { nicheId: string; onClose
     return () => {
       stale = true;
     };
-  }, [nicheId, page]);
+  }, [channelId, page]);
 
   const pages = videos ? Math.max(1, Math.ceil(videos.total / videos.pageSize)) : 1;
   const loading = !error && videos?.page !== page;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { northSchema } from '../niches/niches.domain.js';
+import { ABOUT_MAX } from '../channels/channel-text.js';
 import { DRAFT } from '../../test/fixtures/discovery.js';
-import { draftInput, draftInstructions, draftToNorth, nicheDraftSchema, parseDraft } from './discovery-draft.js';
+import { draftInput, draftInstructions, draftToChannel, nicheDraftSchema, parseDraft } from './discovery-draft.js';
 import type { OutlierVideo } from './discovery.domain.js';
 
 
@@ -34,10 +34,10 @@ describe('nicheDraftSchema', () => {
     expect(parseDraft(DRAFT)).toEqual(DRAFT);
   });
 
-  it('always fits a north, even at every field limit', () => {
+  it('always fits the text of a channel, even at every field limit', () => {
     const max = { narrator: 'a'.repeat(800), theme: 'b'.repeat(800), promise: 'c'.repeat(300), structure: 'd'.repeat(2000), tone: 'e'.repeat(800), audience: 'f'.repeat(800), forbidden: Array(20).fill('g'.repeat(100)) };
     const draft = nicheDraftSchema.parse({ ...DRAFT, north: max });
-    expect(northSchema.safeParse(draftToNorth(draft, { min: 8, max: 25 })).success).toBe(true);
+    expect(draftToChannel(draft, { min: 8, max: 25 }).about.length).toBeLessThan(ABOUT_MAX);
   });
 });
 
@@ -57,10 +57,19 @@ describe('draft prompt', () => {
     expect(rules).toMatch(/open loops/);
   });
 
-  it('maps the draft to the first north version: Settings range for long, 1 minute for a Short', () => {
-    const north = draftToNorth(DRAFT, { min: 8, max: 25 });
-    expect(north).toMatchObject({ narrator: DRAFT.north.narrator, centralTheme: DRAFT.north.theme, toneAndVocabulary: DRAFT.north.tone, forbiddenTopics: DRAFT.north.forbidden, durationMinMinutes: 8, durationMaxMinutes: 25, closingCall: '' });
-    expect(draftToNorth({ ...DRAFT, format: 'short' }, { min: 8, max: 25 })).toMatchObject({ durationMinMinutes: 1, durationMaxMinutes: 1 });
-    expect(northSchema.safeParse(north).success).toBe(true);
+  it('maps the draft to the text of a channel: Settings range for long, 1 minute for a Short', () => {
+    const channel = draftToChannel(DRAFT, { min: 8, max: 25 });
+    expect(channel).toMatchObject({ durationMinMinutes: 8, durationMaxMinutes: 25 });
+    expect(channel.about.split('\n')).toEqual([
+      `Narrator: ${DRAFT.north.narrator}`,
+      `Central theme: ${DRAFT.north.theme}`,
+      `Promise: ${DRAFT.north.promise}`,
+      `Structure: ${DRAFT.north.structure}`,
+      `Tone and vocabulary: ${DRAFT.north.tone}`,
+      `Audience: ${DRAFT.north.audience}`,
+      `Forbidden topics: ${DRAFT.north.forbidden.join('; ')}`,
+    ]);
+    expect(draftToChannel({ ...DRAFT, format: 'short' }, { min: 8, max: 25 })).toMatchObject({ durationMinMinutes: 1, durationMaxMinutes: 1 });
+    expect(draftToChannel({ ...DRAFT, north: { ...DRAFT.north, forbidden: [] } }, { min: 8, max: 25 }).about).not.toContain('Forbidden');
   });
 });

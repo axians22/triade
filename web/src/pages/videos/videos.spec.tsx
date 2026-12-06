@@ -1,21 +1,20 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi } from '../../test/api-mock.ts';
-import { channel, video, VIDEO_ID } from '../../test/fixtures.ts';
+import { channel, channelPage, video, VIDEO_ID } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { REFRESH_MS } from './video-display.tsx';
-
 
 describe('New video', () => {
   it('creates a video on a channel shown with its language, then opens it', async () => {
     const calls = mockApi({
-      'GET /channels': { body: [channel(), channel({ id: 'c-off', title: 'Gone', active: false })] },
+      'GET /channels': { body: channelPage([channel(), channel({ id: 'c-off', name: 'Gone', active: false })]) },
       'POST /videos': { body: video() },
       'GET /videos/:id': { body: video({ jobs: [] }) },
     });
     renderApp('/videos/new');
     const select = await screen.findByLabelText('Channel');
-    expect(within(select).getByRole('option', { name: 'Inventions EN · en' })).toBeInTheDocument();
+    expect(within(select).getByRole('option', { name: 'Inventions · en' })).toBeInTheDocument();
     expect(within(select).queryByRole('option', { name: /Gone/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(screen.getByText('Required.')).toBeInTheDocument();
@@ -23,33 +22,33 @@ describe('New video', () => {
     await userEvent.type(screen.getByLabelText('How it should be'), 'Funny');
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(await screen.findByRole('heading', { name: 'The stapler' })).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ channelId: channel().id, theme: 'The stapler', howItShouldBe: 'Funny' });
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ channelId: channel().id, topic: 'The stapler', howItShouldBe: 'Funny' });
   });
 
   it('comes with the channel it was opened from', async () => {
-    mockApi({ 'GET /channels': { body: [channel(), channel({ id: 'c2', title: 'Cosmos' })] } });
+    mockApi({ 'GET /channels': { body: channelPage([channel(), channel({ id: 'c2', name: 'Cosmos' })]) } });
     renderApp('/videos/new?channel=c2');
     expect(await screen.findByLabelText('Channel')).toHaveValue('c2');
   });
 
-  it('limits the topic to 200 characters and shows north_missing', async () => {
-    mockApi({ 'GET /channels': { body: [channel()] }, 'POST /videos': { status: 409, body: { error: 'north_missing' } } });
+  it('limits the topic to 200 characters and says a channel without a text takes no video', async () => {
+    mockApi({ 'GET /channels': { body: channelPage([channel()]) }, 'POST /videos': { status: 409, body: { error: 'about_missing' } } });
     renderApp('/videos/new');
-    const theme = await screen.findByLabelText('Topic');
-    await userEvent.click(theme);
+    const topic = await screen.findByLabelText('Topic');
+    await userEvent.click(topic);
     await userEvent.paste('x'.repeat(201));
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
     expect(screen.getByText('At most 200 characters.')).toBeInTheDocument();
-    await userEvent.clear(theme);
-    await userEvent.type(theme, 'ok');
+    await userEvent.clear(topic);
+    await userEvent.type(topic, 'ok');
     await userEvent.click(screen.getByRole('button', { name: 'Create video' }));
-    expect(await screen.findByText(/has no content yet/)).toBeInTheDocument();
+    expect(await screen.findByText('Nothing says what the channel is about yet. Write it first in the channel settings.')).toBeInTheDocument();
   });
 
   it('points to Channels when none is connected', async () => {
-    mockApi({ 'GET /channels': { body: [] } });
+    mockApi({ 'GET /channels': { body: channelPage([]) } });
     renderApp('/videos/new');
-    expect(await screen.findByRole('link', { name: 'Open a channel in Channels' })).toHaveAttribute('href', '/channels');
+    expect(await screen.findByRole('link', { name: 'Create one, or reconnect it, in Channels' })).toHaveAttribute('href', '/channels');
   });
 });
 
@@ -59,7 +58,7 @@ describe('Videos list', () => {
     let state = 'RENDERING';
     const calls = mockApi({
       'GET /videos': () => ({
-        body: { items: [video({ state, title: 'The stapler story' }), video({ id: 'v2', theme: 'Glue', state: 'FAILED', failureReason: 'token_expired' })], total: 2, page: 1, pageSize: 20 },
+        body: { items: [video({ state, title: 'The stapler story' }), video({ id: 'v2', topic: 'Glue', state: 'FAILED', failureReason: 'token_expired' })], total: 2, page: 1, pageSize: 20 },
       }),
     });
     renderApp('/videos');

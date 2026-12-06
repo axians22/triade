@@ -9,7 +9,8 @@ feitos juntos (F2.21), com a tela de Guia. Passo 3 feito (F2.22): saíram o agen
 ideias de nome e os ajustes de automação, ritmo semanal e radar. Fica o **Generate new video**, sob demanda, a partir
 dos vídeos de referência (a tabela `video_ideas` registra as referências já usadas). Temas e `overview` saíram
 (F2.23); a tela inicial é a lista de canais. Login, usuários e instalação saíram (F2.24,
-[ADR 0029](adr/0029-sem-login.md)). Falta juntar nicho, canal e conteúdo num canal só com um texto.
+[ADR 0029](adr/0029-sem-login.md)). Nicho, canal e conteúdo viraram um canal só com um texto (F2.25,
+[ADR 0030](adr/0030-um-canal-com-um-texto.md); nenhum nicho foi descartado). Falta a limpeza do passo 6.
 
 ## O que fica
 
@@ -45,7 +46,8 @@ Ajustes que ficam sem uso saem junto: automação, ritmo semanal, radar, dias de
 - `videos`: `topic` (era `theme`), `how_it_should_be`, `channel_about` (cópia do texto no pedido, no lugar da versão
   do conteúdo).
 - Migração dos dados: `name` vem do nicho; `about` vem do `prompt` da versão atual ou, vazio, dos campos dela
-  concatenados; cada vídeo recebe o texto da versão que usou. Nichos sem canal são descartados.
+  concatenados; cada vídeo recebe o texto da versão que usou. Nichos sem canal viram canais sem conta (decisão na
+  implementação, para não apagar nada).
 
 ## Decisões (escolha conservadora; o dono pode mudar)
 

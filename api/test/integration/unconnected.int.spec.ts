@@ -17,7 +17,8 @@ import { resetDatabase } from '../db/reset.js';
 import { TEST_VIDEOS_DIR } from '../env.js';
 import { fakeGoogleState, googleHandlers, type FakeGoogleState } from '../fakes/google.js';
 import { fakeYoutube, type FakeYoutube, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
-import { validNorth } from '../fixtures/north.js';
+import { VIDEO_TEXT } from '../fixtures/channel.js';
+import { ABOUT } from '../fixtures/about.js';
 import { createTestApp, ORIGIN, setGoogleClient, startConsent } from '../helpers/app.js';
 
 const server = setupServer();
@@ -26,8 +27,6 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let queue: JobQueue;
-  let nicheId: string;
-  let northId: string;
   let google: FakeGoogleState;
   let yt: FakeYoutube;
 
@@ -48,8 +47,6 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     yt = fakeYoutube();
     app.get<ResumableYoutubePublisher>(YOUTUBE_PUBLISHER).chunkBytes = 256 * 1024;
     server.use(...googleHandlers(google), ...youtubeUploadHandlers(yt));
-    nicheId = (await prisma.niche.create({ data: { name: 'Calm', slug: 'calm' } })).id;
-    northId = (await prisma.nicheNorth.create({ data: { ...validNorth, nicheId, version: 1 } })).id;
   });
   afterEach(() => {
     server.resetHandlers();
@@ -65,43 +62,36 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
   const send = (method: 'post' | 'patch' | 'put' | 'delete', path: string, body?: unknown) =>
     http()[method](path).set('Origin', ORIGIN).send(body as object);
   const get = (path: string) => http().get(path);
-  const start = async (language = 'pt-br') => (await send('post', '/api/channels', { nicheId, language }).expect(201)).body as { id: string };
+  const start = async (language = 'pt-br', name = 'Calm') => (await send('post', '/api/channels', { name, language, about: ABOUT }).expect(201)).body as { id: string };
 
   /** A video that RENDER just finished: its UPLOAD job is queued. */
   async function rendered(channelId: string) {
     const v = await prisma.video.create({
-      data: { channelId, nicheNorthVersionId: northId, theme: 't', howItShouldBe: '', state: 'RENDERED', title: 'Respire', description: 'd', script: 's', searchTerms: ['a'], tags: ['calma'], videoPath: 'task-1/final-1.mp4' },
+      data: { channelId, ...VIDEO_TEXT, topic: 't', howItShouldBe: '', state: 'RENDERED', title: 'Respire', description: 'd', script: 's', searchTerms: ['a'], tags: ['calma'], videoPath: 'task-1/final-1.mp4' },
     });
     await prisma.$transaction((tx) => queue.enqueue(tx, v.id, 'UPLOAD'));
     return v.id;
   }
 
   /** Connects a YouTube account through the whole OAuth flow; returns where the callback sent the browser. */
-  async function connect(youtube = { id: 'UC_calm', title: 'Calma no YouTube' }, language = 'en', niche = nicheId) {
-    const { state, cookie } = await startConsent(app, '/api/channels/connect', { nicheId: niche, language });
+  async function connect(channelId: string, youtube = { id: 'UC_calm', title: 'Calma no YouTube' }) {
+    const { state, cookie } = await startConsent(app, `/api/channels/${channelId}/connect`, {});
     google.codes.set('code', { accessToken: 'access-1', refreshToken: 'refresh-1' });
     google.channels.set('access-1', youtube);
     return (await get(`/api/channels/oauth/callback?code=code&state=${state}`).set('Cookie', cookie)).headers.location as string;
   }
 
-  it('starts with a language: no account, no token state, once per channel', async () => {
-    await send('post', '/api/channels', { nicheId: '00000000-0000-4000-8000-000000000000', language: 'pt-BR' }).expect(404);
-    const both = await Promise.all([send('post', '/api/channels', { nicheId, language: 'pt-br' }), send('post', '/api/channels', { nicheId, language: 'en' })]);
-    expect(both.map((r) => r.status).toSorted()).toEqual([201, 409]);
-    const made = both.find((r) => r.status === 201)!.body;
-    expect(made).toMatchObject({ youtubeChannelId: null, connected: false, tokenState: null, connectedAt: null, expiresAt: null, title: 'Calm', active: true });
-    expect((await get('/api/channels')).body).toHaveLength(1);
-    // Nothing to reconnect or disconnect, and the hourly job leaves it alone.
-    await send('post', `/api/channels/${made.id}/reconnect`).expect(409);
-    await send('delete', `/api/channels/${made.id}`).expect(409);
+  it('is created without an account: no token state, nothing to disconnect', async () => {
+    const made = (await send('post', '/api/channels', { name: 'Calm', language: 'pt-br' }).expect(201)).body;
+    expect(made).toMatchObject({ language: 'pt-BR', about: '', youtubeChannelId: null, youtubeTitle: null, connected: false, tokenState: null, connectedAt: null, expiresAt: null, active: true });
+    await send('delete', `/api/channels/${made.id}/youtube`).expect(409);
     expect(await app.get(ChannelsService).refreshTokenStates()).toBe(0);
-    const lines = (await get('/api/niches/lines')).body;
-    expect(lines.items[0].youtube).toMatchObject({ connected: false, tokenState: null, active: true });
+    expect((await get('/api/channels?attention=true')).body.total).toBe(0);
   });
 
   it('makes videos; the upload waits untouched, other steps do not', async () => {
     const { id } = await start();
-    const video = (await send('post', '/api/videos', { channelId: id, theme: 'Respirar', howItShouldBe: '' }).expect(201)).body;
+    const video = (await send('post', '/api/videos', { channelId: id, topic: 'Respirar', howItShouldBe: '' }).expect(201)).body;
     const claimed = await queue.claim();
     expect(claimed).toMatchObject({ videoId: video.id, step: 'SCRIPT' });
 
@@ -115,30 +105,25 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     await send('delete', `/api/videos/${waiting}`).expect(204);
   });
 
-  it('connecting fills the same row in its own language and then posts what waited, private', async () => {
+  it('connecting posts what waited, private, in the language of the channel', async () => {
     const { id } = await start('pt-BR');
     const video = await rendered(id);
-    expect(await connect(undefined, 'en')).toContain('result=connected');
-
-    const rows = await prisma.youtubeChannel.findMany();
-    expect(rows).toHaveLength(1);
-    // The language stays the one the content was made in.
-    expect(rows[0]).toMatchObject({ id, youtubeChannelId: 'UC_calm', title: 'Calma no YouTube', language: 'pt-BR', active: true });
+    expect(await connect(id)).toContain('result=connected');
+    expect(await prisma.channel.findUniqueOrThrow({ where: { id } })).toMatchObject({ youtubeChannelId: 'UC_calm', youtubeTitle: 'Calma no YouTube', name: 'Calm', language: 'pt-BR', active: true });
     expect(await app.get(VideoWorker).runOnce()).toBe(true);
     expect(await prisma.video.findUniqueOrThrow({ where: { id: video } })).toMatchObject({ state: 'UPLOADED', youtubeVideoId: 'yt-video-1' });
     expect(yt.sessions[0]!.metadata).toMatchObject({ status: { privacyStatus: 'private' }, snippet: { defaultLanguage: 'pt-BR' } });
   });
 
   it('a YouTube account of another channel is refused and the waiting video stays', async () => {
-    const other = (await prisma.niche.create({ data: { name: 'Other', slug: 'other' } })).id;
-    expect(await connect({ id: 'UC_taken', title: 'Taken' }, 'en', other)).toContain('result=connected');
+    const other = await start('en', 'Other');
+    expect(await connect(other.id, { id: 'UC_taken', title: 'Taken' })).toContain('result=connected');
     const { id } = await start();
     await rendered(id);
-    expect(await connect({ id: 'UC_taken', title: 'Taken' })).toContain('reason=channel_taken');
-    expect(await prisma.youtubeChannel.findUniqueOrThrow({ where: { id } })).toMatchObject({ youtubeChannelId: null });
+    expect(await connect(id, { id: 'UC_taken', title: 'Taken' })).toContain('reason=channel_taken');
+    expect(await prisma.channel.findUniqueOrThrow({ where: { id } })).toMatchObject({ youtubeChannelId: null });
     expect(await queue.claim()).toBeNull();
   });
-
   it('a cancel that lost the race to the worker does not mark an upload under way as cancelled', async () => {
     const { id } = await start();
     const video = await rendered(id);
@@ -159,13 +144,14 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     expect(await prisma.video.findUniqueOrThrow({ where: { id: video } })).toMatchObject({ state: 'UPLOADING' });
   });
 
-  it('the language changes only while nothing was written in it; the name follows the channel', async () => {
+  it('the language changes only while nothing was written in it, and another one drops the voice and identity', async () => {
     const { id } = await start('pt-BR');
-    expect((await send('patch', `/api/channels/${id}`, { language: 'es' }).expect(200)).body.language).toBe('es');
-    await send('patch', `/api/niches/${nicheId}`, { name: 'Calma Total' }).expect(200);
-    expect((await get('/api/channels')).body[0].title).toBe('Calma Total');
+    await prisma.channel.update({ where: { id }, data: { voiceName: 'pt-BR-FranciscaNeural' } });
+    expect((await send('patch', `/api/channels/${id}`, { language: 'pt-PT' }).expect(200)).body.voiceName).toBe('pt-BR-FranciscaNeural');
+    expect((await send('patch', `/api/channels/${id}`, { language: 'es' }).expect(200)).body).toMatchObject({ language: 'es', voiceName: null });
     await rendered(id);
     await send('patch', `/api/channels/${id}`, { language: 'en' }).expect(409);
+    expect((await send('patch', `/api/channels/${id}`, { name: 'Calma Total' }).expect(200)).body.name).toBe('Calma Total');
   });
 
   it('a video can be asked from a reference even with one waiting for YouTube', async () => {
@@ -174,14 +160,16 @@ describe('A channel before its YouTube account is connected (ADR 0027)', () => {
     await rendered(id);
     // No outliers here: the answer is about them, not about the connection or the waiting video.
     expect(await ideas.next(id)).toEqual({ blocked: 'no_outliers', outliersLeft: 0 });
+    await send('patch', `/api/channels/${id}`, { about: '' }).expect(200);
+    expect(await ideas.next(id)).toEqual({ blocked: 'no_about', outliersLeft: 0 });
   });
 
-  it('the channel can be deleted while its row holds no video', async () => {
+  it('the channel can be deleted while it holds no video', async () => {
     const { id } = await start();
-    await prisma.video.create({ data: { channelId: id, nicheNorthVersionId: northId, theme: 't', howItShouldBe: '', state: 'CANCELLED', searchTerms: [], tags: [] } });
-    await send('delete', `/api/niches/${nicheId}`).expect(409);
+    await prisma.video.create({ data: { channelId: id, ...VIDEO_TEXT, topic: 't', howItShouldBe: '', state: 'CANCELLED', searchTerms: [], tags: [] } });
+    expect((await send('delete', `/api/channels/${id}`).expect(409)).body.error).toBe('channel_in_use');
     await prisma.video.deleteMany();
-    await send('delete', `/api/niches/${nicheId}`).expect(204);
-    expect(await prisma.youtubeChannel.count()).toBe(0);
+    await send('delete', `/api/channels/${id}`).expect(204);
+    expect(await prisma.channel.count()).toBe(0);
   });
 });

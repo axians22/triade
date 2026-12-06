@@ -35,7 +35,7 @@ function seedYoutube(yt: FakeYoutubeData): void {
   yt.searches.set('space|en', ['s1']);
 }
 
-describe('reference videos for a niche made by hand (real database, faked YouTube Data API and AI)', () => {
+describe('reference videos for a channel made by hand (real database, faked YouTube Data API and AI)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let discovery: DiscoveryService;
@@ -51,7 +51,7 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
   beforeEach(async () => {
     await resetDatabase(prisma);
     app.get(SettingsService).invalidate();
-    // The seeds of Settings are not searched by a niche search: only the typed term is.
+    // The seeds of Settings are not searched by a channel search: only the typed term is.
     await app.get(SettingsService).update({ aiProviderOrder: ['groq'], discoverySeeds: ['stoicism', 'space'], discoveryLanguages: ['en', 'pt'], discoveryQuotaUnits: 3000 });
     yt = fakeYoutubeData();
     seedYoutube(yt);
@@ -80,31 +80,31 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
   const api = () => request(app.getHttpServer());
   const post = (path: string, body: unknown) => api().post(`/api${path}`).set('Origin', ORIGIN).send(body as object);
   const get = (path: string) => api().get(`/api${path}`);
-  const handMade = async (name = 'Lost empires') => (await post('/niches', { name })).body.id as string;
-  const references = async (nicheId: string) => (await get(`/niches/${nicheId}`)).body.references as { sources: { seed: string; language: string }[]; videos: number };
+  const handMade = async (name = 'Lost empires') => (await post('/channels', { name, language: 'en' })).body.id as string;
+  const references = async (channelId: string) => (await get(`/channels/${channelId}`)).body.references as { sources: { seed: string; language: string }[]; videos: number };
   const searchedTerms = () => yt.calls.filter((c) => c.endpoint === 'search').map((c) => `${c.query.get('q')}|${c.query.get('relevanceLanguage')}`);
   /** Posts a search and waits for its run to end; returns the run as GET /discovery/runs shows it. */
-  async function search(nicheId: string, seed: string, language: string) {
-    const res = await post(`/niches/${nicheId}/reference-search`, { seed, language });
+  async function search(channelId: string, seed: string, language: string) {
+    const res = await post(`/channels/${channelId}/reference-search`, { seed, language });
     expect(res.status).toBe(202);
     await discovery.whenIdle();
     const { recent } = (await get('/discovery/runs')).body as { recent: { id: string }[] };
     return recent.find((r) => r.id === res.body.id) as unknown as Record<string, unknown>;
   }
 
-  it('searches only the typed term and language and attaches the candidate to the niche, without an AI draft', async () => {
-    const nicheId = await handMade();
-    expect((await post('/niches', { name: 'Another one' })).body.references).toEqual({ sources: [], videos: 0 });
-    expect(await references(nicheId)).toEqual({ sources: [], videos: 0 });
+  it('searches only the typed term and language and attaches the candidate to the channel, without an AI draft', async () => {
+    const channelId = await handMade();
+    expect((await post('/channels', { name: 'Another one', language: 'en' })).body.references).toEqual({ sources: [], videos: 0 });
+    expect(await references(channelId)).toEqual({ sources: [], videos: 0 });
 
-    const started = await post(`/niches/${nicheId}/reference-search`, { seed: '  history  ', language: 'en' });
+    const started = await post(`/channels/${channelId}/reference-search`, { seed: '  history  ', language: 'en' });
     expect(started.status).toBe(202);
-    expect(started.body).toMatchObject({ trigger: 'niche', candidates: 0, error: null });
+    expect(started.body).toMatchObject({ trigger: 'channel', candidates: 0, error: null });
     expect(['QUEUED', 'RUNNING']).toContain(started.body.status);
     await discovery.whenIdle();
 
     const run = (await get('/discovery/runs')).body.latest;
-    expect(run).toMatchObject({ id: started.body.id, status: 'DONE', trigger: 'niche', pairsPlanned: 1, pairsDone: 1, unitsBudget: 3000, error: null, note: null, candidates: 1 });
+    expect(run).toMatchObject({ id: started.body.id, status: 'DONE', trigger: 'channel', pairsPlanned: 1, pairsDone: 1, unitsBudget: 3000, error: null, note: null, candidates: 1 });
     // One search (100), its videos (1), one channels.list (1) and two channels x (playlistItems + videos.list).
     expect(run.unitsUsed).toBe(106);
     expect(unitsOf(yt)).toBe(106);
@@ -112,27 +112,27 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect((await prisma.discoveryRun.findUniqueOrThrow({ where: { id: run.id } })).scanned).toEqual(['history|en']);
 
     const [candidate] = (await get('/discovery/candidates?status=CREATED')).body;
-    expect(candidate).toMatchObject({ seed: 'history', language: 'en', status: 'CREATED', createdNicheId: nicheId, draftStatus: 'skipped', draft: null, outlierCount: 1 });
+    expect(candidate).toMatchObject({ seed: 'history', language: 'en', status: 'CREATED', createdChannelId: channelId, draftStatus: 'skipped', draft: null, outlierCount: 1 });
     expect(candidate.samples.map((s: { videoId: string }) => s.videoId)).toEqual(['h1']);
     expect((await get('/discovery/candidates?status=NEW')).body).toEqual([]);
     // The typed term never reaches an AI.
     expect(aiCalls).toBe(0);
 
-    expect(await references(nicheId)).toEqual({ sources: [{ seed: 'history', language: 'en' }], videos: 1 });
+    expect(await references(channelId)).toEqual({ sources: [{ seed: 'history', language: 'en' }], videos: 1 });
     // A second language is a second source; the videos of both count.
-    expect(await search(nicheId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
-    expect(await references(nicheId)).toEqual({ sources: [{ seed: 'history', language: 'en' }, { seed: 'history', language: 'pt' }], videos: 3 });
-    // Staff read it; another niche is not touched.
-    expect((await get(`/niches/${nicheId}`)).body.references.videos).toBe(3);
+    expect(await search(channelId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
+    expect(await references(channelId)).toEqual({ sources: [{ seed: 'history', language: 'en' }, { seed: 'history', language: 'pt' }], videos: 3 });
+    // Staff read it; another channel is not touched.
+    expect((await get(`/channels/${channelId}`)).body.references.videos).toBe(3);
     expect(await references(await handMade('Untouched'))).toEqual({ sources: [], videos: 0 });
     expect(aiCalls).toBe(0);
   });
 
   it('lists the reference videos to watch, best ratio first, a page at a time', async () => {
-    const nicheId = await handMade();
-    const list = async (query = '') => get(`/niches/${nicheId}/reference-videos${query}`);
+    const channelId = await handMade();
+    const list = async (query = '') => get(`/channels/${channelId}/reference-videos${query}`);
     expect((await list()).body).toEqual({ items: [], total: 0, page: 1, pageSize: 10 });
-    await search(nicheId, 'history', 'pt');
+    await search(channelId, 'history', 'pt');
 
     const all = (await list()).body;
     expect(all.total).toBe(2);
@@ -141,44 +141,43 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     expect(all.items[0].thumbnail).toMatch(/^https:\/\//);
     expect((await list('?page=2&pageSize=1')).body).toMatchObject({ items: [{ videoId: 'p2' }], total: 2, page: 2, pageSize: 1 });
     expect((await list('?pageSize=51')).status).toBe(400);
-    expect((await get(`/niches/${UNKNOWN}/reference-videos`)).status).toBe(404);
+    expect((await get(`/channels/${UNKNOWN}/reference-videos`)).status).toBe(404);
   });
 
-  it('gives the channels of the niche outliers, so “Generate new video” no longer answers no_outliers', async () => {
-    // seedChannel makes its niche straight in the database: a niche no Discovery candidate points to.
-    const seeded = await seedChannel(app, { language: 'pt-BR' });
-    const next = async () => (await get(`/channels/${seeded.channelId}/next-video`)).body;
+  it('gives the channel outliers, so “Generate new video” no longer answers no_outliers', async () => {
+    const { channelId } = await seedChannel(app, { language: 'pt-BR' });
+    const next = async () => (await get(`/channels/${channelId}/next-video`)).body;
     expect(await next()).toEqual({ blocked: 'no_outliers', outliersLeft: 0 });
 
-    expect(await search(seeded.nicheId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
-    expect(await references(seeded.nicheId)).toEqual({ sources: [{ seed: 'history', language: 'pt' }], videos: 2 });
+    expect(await search(channelId, 'history', 'pt')).toMatchObject({ status: 'DONE', candidates: 1 });
+    expect(await references(channelId)).toEqual({ sources: [{ seed: 'history', language: 'pt' }], videos: 2 });
     expect(await next()).toEqual({ blocked: null, outliersLeft: 2 });
   });
 
   it('a search that finds no outlier saves nothing and leaves the references as they were', async () => {
-    const nicheId = await handMade();
-    expect(await search(nicheId, 'space', 'en')).toMatchObject({ status: 'DONE', trigger: 'niche', pairsDone: 1, candidates: 0, error: null });
-    expect(await references(nicheId)).toEqual({ sources: [], videos: 0 });
+    const channelId = await handMade();
+    expect(await search(channelId, 'space', 'en')).toMatchObject({ status: 'DONE', trigger: 'channel', pairsDone: 1, candidates: 0, error: null });
+    expect(await references(channelId)).toEqual({ sources: [], videos: 0 });
     expect(await prisma.nicheCandidate.count()).toBe(0);
     // A term YouTube has nothing for ends the same way.
-    expect(await search(nicheId, 'nothing like this', 'en')).toMatchObject({ status: 'DONE', candidates: 0 });
-    expect(await references(nicheId)).toEqual({ sources: [], videos: 0 });
+    expect(await search(channelId, 'nothing like this', 'en')).toMatchObject({ status: 'DONE', candidates: 0 });
+    expect(await references(channelId)).toEqual({ sources: [], videos: 0 });
   });
 
-  it('reuses the stored spelling of a term the niche already has, whatever the case typed', async () => {
-    const nicheId = await handMade();
-    await search(nicheId, 'history', 'en');
+  it('reuses the stored spelling of a term the channel already has, whatever the case typed', async () => {
+    const channelId = await handMade();
+    await search(channelId, 'history', 'en');
     yt.calls.length = 0;
-    expect(await search(nicheId, 'HiStOrY', 'en')).toMatchObject({ status: 'DONE', candidates: 1 });
+    expect(await search(channelId, 'HiStOrY', 'en')).toMatchObject({ status: 'DONE', candidates: 1 });
     expect(searchedTerms()).toEqual(['history|en']);
-    const stored = await prisma.nicheCandidate.findMany({ where: { createdNicheId: nicheId }, select: { seed: true } });
+    const stored = await prisma.nicheCandidate.findMany({ where: { createdChannelId: channelId }, select: { seed: true } });
     expect(stored.map((c) => c.seed)).toEqual(['history', 'history']);
     // The same pool, refilled: one source and the same video counted once.
-    expect(await references(nicheId)).toEqual({ sources: [{ seed: 'history', language: 'en' }], videos: 1 });
+    expect(await references(channelId)).toEqual({ sources: [{ seed: 'history', language: 'en' }], videos: 1 });
     // In another language the term is new, so it is kept as typed.
     yt.searches.set('History|pt', ['p1']);
-    await search(nicheId, 'History', 'pt');
-    const both = await references(nicheId);
+    await search(channelId, 'History', 'pt');
+    const both = await references(channelId);
     expect(both.videos).toBe(2);
     expect(both.sources.toSorted((x, y) => x.language.localeCompare(y.language))).toEqual([{ seed: 'history', language: 'en' }, { seed: 'History', language: 'pt' }]);
   });
@@ -194,22 +193,22 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
 
   it('reports a rejected YouTube key on the run', async () => {
     await app.get(ApiKeysService).set('youtube', 'AIza-wrong-key-0000');
-    const nicheId = await handMade();
-    expect(await search(nicheId, 'history', 'en')).toMatchObject({ status: 'FAILED', error: 'youtube_key_invalid', candidates: 0 });
-    expect(await references(nicheId)).toEqual({ sources: [], videos: 0 });
+    const channelId = await handMade();
+    expect(await search(channelId, 'history', 'en')).toMatchObject({ status: 'FAILED', error: 'youtube_key_invalid', candidates: 0 });
+    expect(await references(channelId)).toEqual({ sources: [], videos: 0 });
   });
 
-  it('is for admins, validates the body, and answers 404 for an unknown niche and 409 while a run is active', async () => {
-    const nicheId = await handMade();
-    const path = `/niches/${nicheId}/reference-search`;
+  it('is for admins, validates the body, and answers 404 for an unknown channel and 409 while a run is active', async () => {
+    const channelId = await handMade();
+    const path = `/channels/${channelId}/reference-search`;
     const ok = { seed: 'history', language: 'en' };
 
-    for (const body of [{ seed: 'a', language: 'en' }, { seed: 'x'.repeat(61), language: 'en' }, { seed: 'his<tory', language: 'en' }, { seed: 'his{tory}', language: 'en' }, { seed: 'history', language: 'de' }, { seed: 'history' }, { language: 'en' }, { ...ok, nicheId }]) {
+    for (const body of [{ seed: 'a', language: 'en' }, { seed: 'x'.repeat(61), language: 'en' }, { seed: 'his<tory', language: 'en' }, { seed: 'his{tory}', language: 'en' }, { seed: 'history', language: 'de' }, { seed: 'history' }, { language: 'en' }, { ...ok, channelId }]) {
       // The body is in the failure message, to tell which one was accepted.
       expect({ body, status: (await post(path, body)).status }).toEqual({ body, status: 400 });
     }
-    expect((await post('/niches/not-a-uuid/reference-search', ok)).status).toBe(400);
-    expect((await post(`/niches/${UNKNOWN}/reference-search`, ok)).status).toBe(404);
+    expect((await post('/channels/not-a-uuid/reference-search', ok)).status).toBe(400);
+    expect((await post(`/channels/${UNKNOWN}/reference-search`, ok)).status).toBe(404);
     expect(await prisma.discoveryRun.count()).toBe(0);
     expect(yt.calls).toHaveLength(0);
 
@@ -221,7 +220,7 @@ describe('reference videos for a niche made by hand (real database, faked YouTub
     await prisma.discoveryRun.update({ where: { id: active.id }, data: { status: 'DONE', finishedAt: new Date() } });
     expect((await post(path, ok)).status).toBe(202);
     await discovery.whenIdle();
-    // And a niche search blocks a full run the same way: the niche run above is over, so this one starts.
+    // And a channel search blocks a full run the same way: the channel run above is over, so this one starts.
     expect((await api().post('/api/discovery/runs').set('Origin', ORIGIN)).status).toBe(202);
     await discovery.whenIdle();
   });

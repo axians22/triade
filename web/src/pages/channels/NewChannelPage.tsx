@@ -1,17 +1,17 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { LanguageSelect } from '../../components/LanguageSelect.tsx';
 import { Button, buttonClass, Card, Crumbs, Notice, PageHeader, Spinner, TextField } from '../../components/ui.tsx';
-import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { handleOf } from '../../lib/handle.ts';
-import type { Channel, Niche, NicheReferences } from '../../lib/types.ts';
-import { ConnectForm } from './ChannelConnection.tsx';
-import { youtubeOf } from './ChannelScreen.tsx';
-import { NorthForm } from '../niches/NorthContent.tsx';
-import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
+import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
+import { LANGUAGE_MISSING } from '../../lib/languages.ts';
+import type { ChannelDetail, ChannelReferences } from '../../lib/types.ts';
+import { ConnectSteps } from './ChannelConnection.tsx';
+import { ChannelTextForm } from './ChannelTextForm.tsx';
+import { ReferenceVideosCard } from './ReferenceVideos.tsx';
 
 export const STEPS = [
   { id: 'channel', label: 'Channel' },
-  { id: 'content', label: 'Content' },
+  { id: 'content', label: 'About' },
   { id: 'references', label: 'References' },
   { id: 'youtube', label: 'YouTube' },
 ] as const;
@@ -19,8 +19,9 @@ type Step = (typeof STEPS)[number]['id'];
 
 type Go = (step: Step, extra?: { channel?: string }) => void;
 
-function ChannelStep({ channel, go }: { channel: Niche | null; go: Go }) {
+function ChannelStep({ channel, go }: { channel: ChannelDetail | null; go: Go }) {
   const [name, setName] = useState(channel?.name ?? '');
+  const [language, setLanguage] = useState(channel?.language ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,15 +29,21 @@ function ChannelStep({ channel, go }: { channel: Niche | null; go: Go }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) return setErrors({ name: 'Required.' });
-    setErrors({});
+    const found: Record<string, string> = {};
+    if (!name.trim()) found.name = 'Required.';
+    if (!language) found.language = LANGUAGE_MISSING;
+    setErrors(found);
+    if (Object.keys(found).length) return;
     setBusy(true);
     try {
-      const saved = channel ? await api<Niche>('PATCH', `/niches/${channel.id}`, { name: name.trim() }) : await api<Niche>('POST', '/niches', { name: name.trim() });
+      // The language is sent only when it changed: it is fixed once the channel has a video or YouTube.
+      const saved = channel
+        ? await api<ChannelDetail>('PATCH', `/channels/${channel.id}`, { name: name.trim(), ...(language !== channel.language ? { language } : {}) })
+        : await api<ChannelDetail>('POST', '/channels', { name: name.trim(), language });
       go('content', { channel: saved.id });
     } catch (err) {
       setErrors(fieldErrors(err));
-      setError(err instanceof ApiError && err.code === 'slug_taken' ? 'Another channel already has this name.' : errorMessage(err));
+      setError(errorMessage(err));
       setBusy(false);
     }
   };
@@ -58,9 +65,10 @@ function ChannelStep({ channel, go }: { channel: Niche | null; go: Go }) {
       )}
       <Card>
         <h2 className="text-lg font-semibold">The channel</h2>
-        <p className="mb-3 text-sm text-muted">The name the videos will be published under.</p>
+        <p className="mb-3 text-sm text-muted">The name the videos will be published under, and the language they are in.</p>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <TextField label="Name of the channel" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
+          <LanguageSelect label="Language of the videos" name="language" value={language} onChange={setLanguage} error={errors.language} />
           {error && <Notice tone="danger">{error}</Notice>}
           <div>
             <Button type="submit" variant="primary" busy={busy}>
@@ -73,15 +81,14 @@ function ChannelStep({ channel, go }: { channel: Niche | null; go: Go }) {
   );
 }
 
-function ContentStep({ channel, language, onSaved, go }: { channel: Niche; language?: string; onSaved: () => void; go: Go }) {
+function AboutStep({ channel, onSaved, go }: { channel: ChannelDetail; onSaved: () => void; go: Go }) {
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Content</h2>
-      <p className="mb-3 text-sm text-muted">How the videos of {channel.name} talk about the subject. Write a prompt, let the AI fill the fields and save.</p>
-      <NorthForm
-        nicheId={channel.id}
-        initial={channel.north}
-        language={language}
+      <h2 className="text-lg font-semibold">About {channel.name}</h2>
+      <p className="mb-3 text-sm text-muted">What the channel is and how its videos talk. It can be changed at any time.</p>
+      <ChannelTextForm
+        channel={channel}
+        saveLabel="Save and continue"
         onSaved={() => {
           onSaved();
           go('references', { channel: channel.id });
@@ -106,7 +113,7 @@ function Continue({ onClick, label = 'Continue' }: { onClick: () => void; label?
   );
 }
 
-/** The registration in steps (ADR 0025): channel, content, reference videos and YouTube. Each step saves. */
+/** The registration in steps: channel, what it is about, reference videos and YouTube. Each step saves. */
 export function NewChannelPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -115,17 +122,17 @@ export function NewChannelPage() {
   // Steps after the first need the channel to exist.
   const step: Step = !channelId ? 'channel' : asked;
   // `read` says which step and reload the data was read for: another step may have changed the channel.
-  const [data, setData] = useState<{ id: string; niche: Niche; youtube: Channel | null; read: string } | null>(null);
+  const [data, setData] = useState<{ channel: ChannelDetail; read: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
 
   useEffect(() => {
     if (!channelId) return;
     let cancelled = false;
-    Promise.all([api<Niche>('GET', `/niches/${encodeURIComponent(channelId)}`), api<Channel[]>('GET', '/channels')])
-      .then(([niche, all]) => {
+    api<ChannelDetail>('GET', `/channels/${encodeURIComponent(channelId)}`)
+      .then((channel) => {
         if (cancelled) return;
-        setData({ id: channelId, niche, youtube: youtubeOf(all, niche.id), read: `${step} ${turn}` });
+        setData({ channel, read: `${step} ${turn}` });
         setError(null);
       })
       .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
@@ -135,18 +142,17 @@ export function NewChannelPage() {
   }, [channelId, step, turn]);
 
   const reload = useCallback(() => setTurn((t) => t + 1), []);
-  const referencesChanged = useCallback((references: NicheReferences) => setData((d) => (d ? { ...d, niche: { ...d.niche, references } } : d)), []);
+  const referencesChanged = useCallback((references: ChannelReferences) => setData((d) => (d ? { ...d, channel: { ...d.channel, references } } : d)), []);
 
   const go: Go = (next, extra = {}) => {
     const channel = extra.channel ?? channelId;
     setParams({ step: next, ...(channel ? { channel } : {}) });
   };
 
-  const loaded = data && data.id === channelId ? data : null;
-  const waiting = channelId && !loaded;
-  const channel = loaded?.niche ?? null;
-  const youtube = loaded?.youtube ?? null;
-  const connected = Boolean(youtube?.connected && youtube.active);
+  const channel = data && data.channel.id === channelId ? data.channel : null;
+  // A form must start from what is stored now, not from what another step read.
+  const stale = Boolean(channelId) && (!channel || data!.read !== `${step} ${turn}`);
+  const connected = Boolean(channel?.connected && channel.active);
 
   return (
     <div className="flex flex-col gap-6">
@@ -177,30 +183,25 @@ export function NewChannelPage() {
         </nav>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
-      {waiting && !error && <Spinner label="Loading channel…" />}
-      {!waiting && step === 'channel' && <ChannelStep channel={channel} go={go} />}
-      {channel && step === 'content' && <ContentStep key={channel.id} channel={channel} language={youtube?.language} onSaved={reload} go={go} />}
-      {channel && step === 'references' && (
+      {stale && !error && <Spinner label="Loading channel…" />}
+      {!stale && step === 'channel' && <ChannelStep channel={channel} go={go} />}
+      {!stale && channel && step === 'content' && <AboutStep key={channel.id} channel={channel} onSaved={reload} go={go} />}
+      {!stale && channel && step === 'references' && (
         <>
-          <ReferenceVideosCard niche={channel} onChanged={referencesChanged} />
+          <ReferenceVideosCard channel={channel} onChanged={referencesChanged} />
           <Continue onClick={() => go('youtube')} />
         </>
       )}
-      {channel && step === 'youtube' && (
+      {!stale && channel && step === 'youtube' && (
         <>
           <Card>
-            <h2 className="text-lg font-semibold">Connect YouTube</h2>
-            {youtube && connected ? (
-              <p className="mt-2 text-sm">
-                Connected to <strong>{youtube.title}</strong> ({youtube.language}).
+            <h2 className="mb-3 text-lg font-semibold">Connect YouTube</h2>
+            {connected ? (
+              <p className="text-sm">
+                Connected to <strong>{channel.youtubeTitle}</strong> ({channel.language}).
               </p>
             ) : (
-              <>
-                <p className="my-3 text-sm text-muted">
-                  First create the channel on YouTube with the name <strong>{channel.name}</strong> <span className="font-mono text-xs">@{handleOf(channel.name)}</span>. Then sign in to Google with the account that owns it. You can leave this for later.
-                </p>
-                <ConnectForm nicheId={channel.id} fixed={youtube && !youtube.connected ? youtube.language : undefined} />
-              </>
+              <ConnectSteps channel={channel} />
             )}
           </Card>
           <Continue onClick={() => navigate(`/channels/${channel.id}`)} label={connected ? 'Finish' : 'Leave for later'} />

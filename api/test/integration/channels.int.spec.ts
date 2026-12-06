@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 describe('YouTube channel connection (real database, faked Google)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let nicheId: string;
+  let channelId: string;
   let google: FakeGoogleState;
 
   beforeAll(async () => {
@@ -27,7 +27,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     await setGoogleClient(app);
     google = fakeGoogleState();
     server.use(...googleHandlers(google));
-    nicheId = (await prisma.niche.create({ data: { name: 'Calm', slug: 'calm' } })).id;
+    channelId = await newChannel('Calm');
   });
   afterEach(() => server.resetHandlers());
   afterAll(async () => {
@@ -35,6 +35,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     server.close();
   });
 
+  const newChannel = async (name: string, language = 'en') => (await prisma.channel.create({ data: { name, language, durationMinMinutes: 1, durationMaxMinutes: 1 } })).id;
   const api = () => request(app.getHttpServer());
   const post = (path: string, body: unknown) => api().post(path).set('Origin', ORIGIN).send(body as object);
 
@@ -47,7 +48,10 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   };
 
   /** Starts a connection and returns the state from the consent URL. */
-  const startConnect = (body: { nicheId: string; language: string }) => consent('/api/channels/connect', body);
+  const startConnect = (id = channelId) => consent(`/api/channels/${id}/connect`);
+  const connectPath = () => `/api/channels/${channelId}/connect`;
+  const row = () => prisma.channel.findUniqueOrThrow({ where: { id: channelId } });
+  const accounts = () => prisma.channel.count({ where: { youtubeChannelId: { not: null } } });
 
   /** Google's redirect back to the callback: a top-level GET, with the cookie of that browser and no Origin. */
   const callback = (params: Record<string, string>, cookie: string | null = browsers.get(params.state ?? '') ?? null) => {
@@ -62,7 +66,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   }
 
   it('builds a consent URL with only the upload and readonly scopes, offline access and the fixed redirect', async () => {
-    const res = await post('/api/channels/connect', { nicheId, language: 'en' });
+    const res = await post(connectPath(), {});
     expect(res.status).toBe(200);
     const url = new URL(res.body.url);
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
@@ -77,92 +81,67 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect(url.searchParams.get('state')).toMatch(/^[\w-]+\.[\w-]+$/);
   });
 
-  it('connect -> callback stores the channel with encrypted tokens and a 7-day expiry', async () => {
-    const state = await startConnect({ nicheId, language: 'pt-br' });
-    grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
+  it('connect -> callback stores the account in the channel with encrypted tokens and a 7-day expiry', async () => {
+    const state = await startConnect();
+    grant('code-1', { id: 'UC_calm', title: 'Calma' });
     const res = await callback({ code: 'code-1', state, scope: 'x' });
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
+    expect(res.headers.location).toBe(`http://127.0.0.1:5180/channels/${channelId}/settings?result=connected`);
     expect(google.tokenRequests[0]!.get('redirect_uri')).toBe('http://127.0.0.1:5180/api/channels/oauth/callback');
 
-    const row = await prisma.youtubeChannel.findFirstOrThrow();
-    expect(row).toMatchObject({ youtubeChannelId: 'UC_calm_pt', title: 'Calma', nicheId, language: 'pt-BR', tokenState: 'connected', active: true });
-    expect(row.expiresAt!.getTime() - row.connectedAt!.getTime()).toBe(7 * DAY);
-    expect(Buffer.from(row.refreshCiphertext!).toString('utf8')).not.toContain('refresh-code-1');
-    expect(Buffer.from(row.accessCiphertext!).toString('utf8')).not.toContain('access-code-1');
-    const tokens = await app.get(ChannelsService).tokens(row.id);
-    expect(tokens).toMatchObject({ refreshToken: 'refresh-code-1', accessToken: 'access-code-1' });
+    const stored = await row();
+    expect(stored).toMatchObject({ name: 'Calm', youtubeChannelId: 'UC_calm', youtubeTitle: 'Calma', language: 'en', tokenState: 'connected', active: true });
+    expect(stored.expiresAt!.getTime() - stored.connectedAt!.getTime()).toBe(7 * DAY);
+    expect(Buffer.from(stored.refreshCiphertext!).toString('utf8')).not.toContain('refresh-code-1');
+    expect(Buffer.from(stored.accessCiphertext!).toString('utf8')).not.toContain('access-code-1');
+    expect(await app.get(ChannelsService).tokens(channelId)).toMatchObject({ refreshToken: 'refresh-code-1', accessToken: 'access-code-1' });
 
     const list = await api().get('/api/channels');
     expect(list.status).toBe(200);
-    expect(list.body).toEqual([expect.objectContaining({ id: row.id, title: 'Calma', nicheName: 'Calm', language: 'pt-BR', tokenState: 'connected', active: true, dailyUploadCap: null })]);
+    expect(list.body).toMatchObject({ total: 1, items: [{ id: channelId, name: 'Calm', youtubeTitle: 'Calma', tokenState: 'connected', active: true, dailyUploadCap: null }] });
     expect(JSON.stringify(list.body)).not.toMatch(/refresh-|access-|Ciphertext/);
   });
 
-  it('names a connected channel after the niche, and gives it one YouTube account', async () => {
-    grant('code-1', { id: 'UC_calm_pt', title: 'Calma' });
-    const back = await loc({ code: 'code-1', state: await startConnect({ nicheId, language: 'pt-BR' }) });
-    expect(back).toBe(`http://127.0.0.1:5180/channels/${nicheId}/settings?result=connected`);
-    expect((await api().get('/api/channels')).body[0]).toMatchObject({ name: 'Calm', title: 'Calma' });
-    expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
-  });
-
-  it('one active YouTube account per channel, whatever the language: 409 channel_exists', async () => {
-    const state = await startConnect({ nicheId, language: 'en' });
-    grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state });
-    const again = await post('/api/channels/connect', { nicheId, language: 'en' });
-    expect(again.status).toBe(409);
-    expect(again.body.error).toBe('channel_exists');
-    expect((await post('/api/channels/connect', { nicheId, language: 'es' })).status).toBe(409);
-  });
-
-  it('a second consent finished for the same channel, even in another language, is refused at the callback', async () => {
-    const s1 = await startConnect({ nicheId, language: 'en' });
-    const s2 = await startConnect({ nicheId, language: 'es' });
+  it('a second consent finished for a connected channel with another account is refused at the callback', async () => {
+    const s1 = await startConnect();
+    const s2 = await startConnect();
     grant('code-1', { id: 'UC_a', title: 'A' });
     grant('code-2', { id: 'UC_b', title: 'B' });
-    expect((await callback({ code: 'code-1', state: s1 })).headers.location).toMatch(/result=connected$/);
-    expect((await callback({ code: 'code-2', state: s2 })).headers.location).toMatch(/result=error&reason=channel_exists$/);
-    expect(await prisma.youtubeChannel.count()).toBe(1);
+    expect(await loc({ code: 'code-1', state: s1 })).toMatch(/result=connected$/);
+    expect(await loc({ code: 'code-2', state: s2 })).toMatch(/result=error&reason=channel_mismatch$/);
+    expect(await row()).toMatchObject({ youtubeChannelId: 'UC_a' });
   });
 
-  it('connecting again after a disconnect keeps the same row and videos, even in another language', async () => {
+  it('after a disconnect another account may take its place, keeping the identity', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const [row] = await prisma.youtubeChannel.findMany();
-    await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { voiceName: 'en-US-AriaNeural' } });
-    await prisma.youtubeChannel.update({ where: { id: row!.id }, data: { active: false } });
+    await callback({ code: 'code-1', state: await startConnect() });
+    await prisma.channel.update({ where: { id: channelId }, data: { voiceName: 'en-US-AriaNeural' } });
+    await api().delete(`/api/channels/${channelId}/youtube`).set('Origin', ORIGIN).expect(204);
     grant('code-2', { id: 'UC_b', title: 'B' });
-    expect((await callback({ code: 'code-2', state: await startConnect({ nicheId, language: 'es' }) })).headers.location).toMatch(/result=connected$/);
-    expect(await prisma.youtubeChannel.findMany()).toEqual([expect.objectContaining({ id: row!.id, youtubeChannelId: 'UC_b', language: 'es', voiceName: null, active: true })]);
+    expect(await loc({ code: 'code-2', state: await startConnect() })).toMatch(/result=connected$/);
+    expect(await row()).toMatchObject({ youtubeChannelId: 'UC_b', youtubeTitle: 'B', voiceName: 'en-US-AriaNeural', active: true });
   });
 
-  it('a disconnected account cannot be reconnected while the channel has another one', async () => {
-    grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const [row] = await prisma.youtubeChannel.findMany();
-    // A second row, as channels connected before ADR 0025 could have.
-    await prisma.youtubeChannel.create({ data: { id: '99999999-9999-4999-8999-999999999999', youtubeChannelId: 'UC_old', title: 'Old', nicheId, language: 'es', active: false, connectedAt: new Date(), expiresAt: new Date() } });
-    const state = await consent('/api/channels/99999999-9999-4999-8999-999999999999/reconnect');
-    grant('code-2', { id: 'UC_old', title: 'Old' });
-    expect((await callback({ code: 'code-2', state })).headers.location).toMatch(/reason=channel_exists$/);
-    expect(await prisma.youtubeChannel.count({ where: { active: true } })).toBe(1);
-    expect(row!.active).toBe(true);
-  });
-
-  it('the same YouTube channel cannot serve two niches or languages', async () => {
-    const other = (await prisma.niche.create({ data: { name: 'Other', slug: 'other' } })).id;
-    const s1 = await startConnect({ nicheId, language: 'en' });
-    const s2 = await startConnect({ nicheId: other, language: 'es' });
+  it('the same YouTube account cannot serve two channels', async () => {
+    const other = await newChannel('Other', 'es');
+    const s1 = await startConnect();
+    const s2 = await startConnect(other);
     grant('code-1', { id: 'UC_a', title: 'A' });
     grant('code-2', { id: 'UC_a', title: 'A' });
     await callback({ code: 'code-1', state: s1 });
-    expect((await callback({ code: 'code-2', state: s2 })).headers.location).toMatch(/reason=channel_taken$/);
+    expect(await loc({ code: 'code-2', state: s2 })).toMatch(/reason=channel_taken$/);
+  });
+
+  it('says not_found when the channel was deleted while Google was open', async () => {
+    const state = await startConnect();
+    await api().delete(`/api/channels/${channelId}`).set('Origin', ORIGIN).expect(204);
+    grant('code-1', { id: 'UC_a', title: 'A' });
+    expect(await loc({ code: 'code-1', state })).toMatch(/\/channels\?result=error&reason=not_found$/);
+    expect(await prisma.channel.count()).toBe(0);
   });
 
   it('rejects a forged, expired or missing state without calling Google', async () => {
-    const state = await startConnect({ nicheId, language: 'en' });
+    const state = await startConnect();
     grant('code-1', { id: 'UC_a', title: 'A' });
     // A character in the middle of the signature: the last ones of base64url carry spare bits, and changing only
     // those can decode to the same signature.
@@ -174,26 +153,26 @@ describe('YouTube channel connection (real database, faked Google)', () => {
       expect(res.headers.location).toBe('http://127.0.0.1:5180/channels?result=error&reason=invalid_state');
     }
     expect(google.tokenRequests).toHaveLength(0);
-    expect(await prisma.youtubeChannel.count()).toBe(0);
+    expect(await accounts()).toBe(0);
   });
 
   it('only the browser that started the connection can finish it', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
-    const mine = await startConsent(app, '/api/channels/connect', { nicheId, language: 'en' });
-    const theirs = await startConsent(app, '/api/channels/connect', { nicheId, language: 'en' });
-    const refused = `http://127.0.0.1:5180/channels/${nicheId}/settings?result=error&reason=other_browser`;
+    const mine = await startConsent(app, connectPath(), {});
+    const theirs = await startConsent(app, connectPath(), {});
+    const refused = `http://127.0.0.1:5180/channels/${channelId}/settings?result=error&reason=other_browser`;
     // No cookie, the cookie of another flow, and the hash that travels in the state presented as the cookie.
     const leaked = JSON.parse(Buffer.from(mine.state.split('.')[0]!, 'base64url').toString()).browser as string;
     for (const cookie of [null, theirs.cookie, `triade_oauth=${leaked}`, 'triade_oauth=']) {
       expect((await callback({ code: 'code-1', state: mine.state }, cookie)).headers.location).toBe(refused);
     }
     expect(google.tokenRequests).toHaveLength(0);
-    expect(await prisma.youtubeChannel.count()).toBe(0);
+    expect(await accounts()).toBe(0);
     expect((await callback({ code: 'code-1', state: mine.state }, mine.cookie)).headers.location).toMatch(/result=connected$/);
   });
 
   it('the cookie is HttpOnly, SameSite=Lax, for the callback only, and the callback drops it', async () => {
-    const res = await post('/api/channels/connect', { nicheId, language: 'en' });
+    const res = await post(connectPath(), {});
     const [cookie] = res.headers['set-cookie'] as unknown as string[];
     expect(cookie).toMatch(/^triade_oauth=[\w-]{32}; Max-Age=600; Path=\/api\/channels\/oauth; Expires=[^;]+; HttpOnly; SameSite=Lax$/);
     const back = await callback({ error: 'access_denied', state: new URL(res.body.url).searchParams.get('state')! }, cookie!.split(';')[0]!);
@@ -201,7 +180,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   });
 
   it('a connection starts only from the address Google sends the browser back to', async () => {
-    const res = await api().post('/api/channels/connect').set('Origin', 'http://localhost:5180').send({ nicheId, language: 'en' });
+    const res = await api().post(connectPath()).set('Origin', 'http://localhost:5180').send({});
     expect(res.status).toBe(409);
     expect(res.body).toMatchObject({ error: 'wrong_address', message: 'Open the panel at http://127.0.0.1:5180 to connect YouTube' });
     expect(res.headers['set-cookie']).toBeUndefined();
@@ -212,7 +191,7 @@ describe('YouTube channel connection (real database, faked Google)', () => {
     expect((await api().get('/api/channels').set('Host', 'rebind.example')).status).toBe(403);
     expect((await api().get('/api/auth/me')).status).toBe(404);
     for (const origin of [undefined, 'https://evil.example']) {
-      const req = api().post('/api/channels/connect').send({ nicheId, language: 'en' });
+      const req = api().post(connectPath()).send({});
       const res = await (origin ? req.set('Origin', origin) : req);
       expect(res.status).toBe(403);
       expect(res.body.error).toBe('origin_not_allowed');
@@ -220,76 +199,71 @@ describe('YouTube channel connection (real database, faked Google)', () => {
   });
 
   it('reports denied consent, a refused code, a missing refresh token and an account without a channel', async () => {
-    expect(await loc({ error: 'access_denied', state: await startConnect({ nicheId, language: 'en' }) })).toMatch(/reason=denied$/);
-    expect(await loc({ code: 'unknown', state: await startConnect({ nicheId, language: 'en' }) })).toMatch(/reason=google_error$/);
+    expect(await loc({ error: 'access_denied', state: await startConnect() })).toMatch(/reason=denied$/);
+    expect(await loc({ code: 'unknown', state: await startConnect() })).toMatch(/reason=google_error$/);
     grant('no-refresh', { id: 'UC_a', title: 'A' }, undefined);
     google.codes.set('no-refresh', { accessToken: 'access-no-refresh' });
-    expect(await loc({ code: 'no-refresh', state: await startConnect({ nicheId, language: 'en' }) })).toMatch(/reason=no_refresh_token$/);
+    expect(await loc({ code: 'no-refresh', state: await startConnect() })).toMatch(/reason=no_refresh_token$/);
     grant('no-channel', null);
-    expect(await loc({ code: 'no-channel', state: await startConnect({ nicheId, language: 'en' }) })).toMatch(/reason=no_channel$/);
-    expect(await prisma.youtubeChannel.count()).toBe(0);
+    expect(await loc({ code: 'no-channel', state: await startConnect() })).toMatch(/reason=no_channel$/);
+    expect(await accounts()).toBe(0);
   });
 
-  it('reconnect renews the tokens and the 7 days of the same channel, and refuses another channel', async () => {
+  it('connecting a connected channel renews its tokens and 7 days, and refuses another account', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const row = await prisma.youtubeChannel.findFirstOrThrow();
-    await prisma.youtubeChannel.update({ where: { id: row.id }, data: { connectedAt: new Date(Date.now() - 6 * DAY), expiresAt: new Date(Date.now() + DAY), tokenState: 'error', lastError: 'boom' } });
+    await callback({ code: 'code-1', state: await startConnect() });
+    await prisma.channel.update({ where: { id: channelId }, data: { connectedAt: new Date(Date.now() - 6 * DAY), expiresAt: new Date(Date.now() + DAY), tokenState: 'error', lastError: 'boom' } });
 
-    const other = await consent(`/api/channels/${row.id}/reconnect`);
     grant('code-x', { id: 'UC_other', title: 'Other' });
-    expect((await callback({ code: 'code-x', state: other })).headers.location).toMatch(/reason=channel_mismatch$/);
+    expect(await loc({ code: 'code-x', state: await startConnect() })).toMatch(/reason=channel_mismatch$/);
 
-    const again = await consent(`/api/channels/${row.id}/reconnect`);
     grant('code-2', { id: 'UC_a', title: 'A renamed' });
-    expect((await callback({ code: 'code-2', state: again })).headers.location).toMatch(/result=connected$/);
-    const renewed = await prisma.youtubeChannel.findUniqueOrThrow({ where: { id: row.id } });
-    expect(renewed).toMatchObject({ title: 'A renamed', tokenState: 'connected', lastError: null });
+    expect(await loc({ code: 'code-2', state: await startConnect() })).toMatch(/result=connected$/);
+    const renewed = await row();
+    expect(renewed).toMatchObject({ youtubeTitle: 'A renamed', tokenState: 'connected', lastError: null });
     expect(renewed.expiresAt!.getTime()).toBeGreaterThan(Date.now() + 6 * DAY);
-    expect((await app.get(ChannelsService).tokens(row.id))!.refreshToken).toBe('refresh-code-2');
+    expect((await app.get(ChannelsService).tokens(channelId))!.refreshToken).toBe('refresh-code-2');
   });
 
-  it('computes expiring and expired, and the hourly refresh stores them', async () => {
+  it('computes expiring and expired, the hourly refresh stores them and the attention list shows them', async () => {
     grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const row = await prisma.youtubeChannel.findFirstOrThrow();
+    await callback({ code: 'code-1', state: await startConnect() });
+    await newChannel('Not connected');
+    const connectedAt = (await row()).connectedAt!.getTime();
     const service = app.get(ChannelsService);
-    expect(await service.refreshTokenStates(new Date(row.connectedAt!.getTime() + DAY))).toBe(0);
-    expect(await service.refreshTokenStates(new Date(row.connectedAt!.getTime() + 5.5 * DAY))).toBe(1);
-    expect((await prisma.youtubeChannel.findFirstOrThrow()).tokenState).toBe('expiring');
-    expect(await service.refreshTokenStates(new Date(row.connectedAt!.getTime() + 7 * DAY))).toBe(1);
-    expect((await prisma.youtubeChannel.findFirstOrThrow()).tokenState).toBe('expired');
-    expect((await service.list(new Date(row.connectedAt!.getTime() + 8 * DAY)))[0]!.tokenState).toBe('expired');
+    const attention = async (days: number) => (await service.list(1, 50, true, new Date(connectedAt + days * DAY))).items.map((c) => [c.id, c.tokenState]);
+    expect(await attention(1)).toEqual([]);
+    expect(await service.refreshTokenStates(new Date(connectedAt + DAY))).toBe(0);
+    expect(await attention(5.5)).toEqual([[channelId, 'expiring']]);
+    expect(await service.refreshTokenStates(new Date(connectedAt + 5.5 * DAY))).toBe(1);
+    expect((await row()).tokenState).toBe('expiring');
+    expect(await service.refreshTokenStates(new Date(connectedAt + 7 * DAY))).toBe(1);
+    expect((await row()).tokenState).toBe('expired');
+    expect(await attention(8)).toEqual([[channelId, 'expired']]);
+    expect((await api().get('/api/channels?attention=true')).body.total).toBe(1);
   });
 
-  it('admin sets a daily upload cap and disconnects; the niche+language can then be connected again', async () => {
+  it('sets a daily upload cap and disconnects; the channel can then be connected again', async () => {
+    await api().delete(`/api/channels/${channelId}/youtube`).set('Origin', ORIGIN).expect(409);
     grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const row = await prisma.youtubeChannel.findFirstOrThrow();
-    const patched = await api().patch(`/api/channels/${row.id}`).set('Origin', ORIGIN).send({ dailyUploadCap: 2 });
+    await callback({ code: 'code-1', state: await startConnect() });
+    const patched = await api().patch(`/api/channels/${channelId}`).set('Origin', ORIGIN).send({ dailyUploadCap: 2 });
     expect(patched.body.dailyUploadCap).toBe(2);
-    expect((await api().patch(`/api/channels/${row.id}`).set('Origin', ORIGIN).send({ dailyUploadCap: 0 })).status).toBe(400);
+    expect((await api().patch(`/api/channels/${channelId}`).set('Origin', ORIGIN).send({ dailyUploadCap: 0 })).status).toBe(400);
 
-    expect((await api().delete(`/api/channels/${row.id}`).set('Origin', ORIGIN)).status).toBe(204);
-    const off = await prisma.youtubeChannel.findFirstOrThrow();
-    expect(off).toMatchObject({ active: false, refreshCiphertext: null, accessCiphertext: null });
-    expect(await app.get(ChannelsService).tokens(row.id)).toBeNull();
+    await api().delete(`/api/channels/${channelId}`).set('Origin', ORIGIN).expect(409);
+    expect((await api().delete(`/api/channels/${channelId}/youtube`).set('Origin', ORIGIN)).status).toBe(204);
+    expect(await row()).toMatchObject({ active: false, refreshCiphertext: null, accessCiphertext: null });
+    expect(await app.get(ChannelsService).tokens(channelId)).toBeNull();
+    expect((await api().get('/api/channels?attention=true')).body.total).toBe(0);
 
-    grant('code-2', { id: 'UC_b', title: 'B' });
-    expect((await callback({ code: 'code-2', state: await startConnect({ nicheId, language: 'en' }) })).headers.location).toMatch(/result=connected$/);
-    expect(await prisma.youtubeChannel.findFirstOrThrow()).toMatchObject({ id: row.id, youtubeChannelId: 'UC_b', active: true });
+    grant('code-2', { id: 'UC_a', title: 'A' });
+    expect(await loc({ code: 'code-2', state: await startConnect() })).toMatch(/result=connected$/);
+    expect(await row()).toMatchObject({ youtubeChannelId: 'UC_a', active: true });
   });
 
-  it('a niche with a channel cannot be deleted (409 niche_in_use)', async () => {
-    grant('code-1', { id: 'UC_a', title: 'A' });
-    await callback({ code: 'code-1', state: await startConnect({ nicheId, language: 'en' }) });
-    const res = await api().delete(`/api/niches/${nicheId}`).set('Origin', ORIGIN);
-    expect(res.status).toBe(409);
-    expect(res.body.error).toBe('niche_in_use');
-  });
-
-  it('validates the request and answers 404 for an unknown niche', async () => {
-    expect((await post('/api/channels/connect', { nicheId, language: 'english' })).status).toBe(400);
-    expect((await post('/api/channels/connect', { nicheId: '00000000-0000-4000-8000-000000000000', language: 'en' })).status).toBe(404);
+  it('validates the id and answers 404 for an unknown channel', async () => {
+    expect((await post('/api/channels/not-a-uuid/connect', {})).status).toBe(400);
+    expect((await post('/api/channels/00000000-0000-4000-8000-000000000000/connect', {})).status).toBe(404);
   });
 });

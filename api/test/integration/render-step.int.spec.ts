@@ -10,7 +10,7 @@ import { SettingsService } from '../../src/settings/settings.service.js';
 import { RenderStep } from '../../src/steps/render.step.js';
 import { resetDatabase } from '../db/reset.js';
 import { TEST_KEYS_FILE, TEST_VIDEOS_DIR } from '../env.js';
-import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
+import { seedChannel, VIDEO_TEXT, type SeededChannel } from '../fixtures/channel.js';
 import { factoryHandlers, fakeFactory, type FakeFactory, renderedFile } from '../fakes/factory.js';
 import { createTestApp } from '../helpers/app.js';
 
@@ -54,7 +54,7 @@ describe('RENDER step (real database, faked MoneyPrinterTurbo)', () => {
   async function scriptedVideo(extra: { factoryTaskId?: string } = {}) {
     const v = await prisma.video.create({
       data: {
-        channelId: seeded.channelId, nicheNorthVersionId: seeded.northId, theme: 't', howItShouldBe: '', state: 'SCRIPTED',
+        channelId: seeded.channelId, ...VIDEO_TEXT, topic: 't', howItShouldBe: '', state: 'SCRIPTED',
         title: 'Respira', script: 'Hola. Respira despacio.', searchTerms: ['ocean', 'forest', 'sky'], description: 'd', ...extra,
       },
     });

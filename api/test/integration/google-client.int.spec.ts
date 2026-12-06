@@ -59,13 +59,13 @@ describe('Google OAuth client in the admin page (real database)', () => {
   });
 
   it('a saved client is used at once by the YouTube consent URL (cache invalidated on write)', async () => {
-    const niche = await prisma.niche.create({ data: { name: 'Calm', slug: 'calm' } });
-    const before = await api().post('/api/channels/connect').set('Origin', ORIGIN).send({ nicheId: niche.id, language: 'en' });
+    const channel = await prisma.channel.create({ data: { name: 'Calm', language: 'en', durationMinMinutes: 1, durationMaxMinutes: 1 } });
+    const before = await api().post(`/api/channels/${channel.id}/connect`).set('Origin', ORIGIN).send({});
     expect(before.status).toBe(503);
     expect(before.body.error).toBe('google_not_configured');
 
     await put(CLIENT);
-    const connect = await api().post('/api/channels/connect').set('Origin', ORIGIN).send({ nicheId: niche.id, language: 'en' });
+    const connect = await api().post(`/api/channels/${channel.id}/connect`).set('Origin', ORIGIN).send({});
     expect(connect.status).toBe(200);
     expect(new URL(connect.body.url).searchParams.get('client_id')).toBe(CLIENT.clientId);
 

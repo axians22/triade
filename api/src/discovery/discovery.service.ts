@@ -3,12 +3,13 @@ import { AiService } from '../ai/ai.service.js';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma, type DiscoveryRun, type NicheCandidate, type NicheCandidateStatus } from '../generated/prisma/client.js';
 import { ApiKeysService } from '../keys/api-keys.service.js';
-import { referenceSources, slugify, storedSeedSpelling } from '../niches/niches.domain.js';
-import { NichesService } from '../niches/niches.service.js';
+import { defaultLength } from '../channels/channel-text.js';
+import { ChannelsService } from '../channels/channels.service.js';
+import { referenceSources, storedSeedSpelling } from '../channels/references.domain.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { DISCOVERY_LANGUAGES, type DiscoveryLanguage, videoInLanguage } from './discovery-languages.js';
-import { draftInput, draftInstructions, draftToNorth, type NicheDraft, nicheDraftSchema, parseDraft } from './discovery-draft.js';
+import { draftInput, draftInstructions, draftToChannel, type NicheDraft, nicheDraftSchema, parseDraft } from './discovery-draft.js';
 import {
   BudgetExhausted,
   CHANNEL_CACHE_DAYS,
@@ -30,12 +31,12 @@ import {
 } from './discovery.domain.js';
 import { YoutubeDataClient, YoutubeKeyError, YoutubeQuotaError } from './youtube-data.client.js';
 
-/** 'niche': a search for the reference videos of one niche, started from the niche page (one seed x language). */
-export type RunTrigger = 'manual' | 'weekly' | 'niche';
+/** 'channel': a search for the reference videos of one channel, started from its page (one seed x language). */
+export type RunTrigger = 'manual' | 'weekly' | 'channel';
 
-/** What a 'niche' run searches, and the niche its candidate is attached to. Kept in memory: a run does not outlive the process. */
+/** What a 'channel' run searches, and the channel its candidate is attached to. Kept in memory: a run does not outlive the process. */
 export interface RunTarget {
-  nicheId: string;
+  channelId: string;
   seed: string;
   language: DiscoveryLanguage;
 }
@@ -71,7 +72,7 @@ export interface CandidateView {
   draftError: string | null;
   draft: NicheDraft | null;
   status: NicheCandidateStatus;
-  createdNicheId: string | null;
+  createdChannelId: string | null;
   createdAt: string;
 }
 
@@ -83,7 +84,6 @@ interface CachedChannel {
 /** Runs searched in the last 60 days decide which pairs go first (least recently searched). */
 const PLANNING_LOOKBACK_DAYS = 60;
 const CANDIDATE_LIMIT = 100;
-const SLUG_ATTEMPTS = 20;
 
 /**
  * "The same term, whatever the case". Prisma writes this as ILIKE without escaping, so %, _ and \ typed in a term
@@ -109,7 +109,7 @@ export class DiscoveryService implements OnModuleInit {
     private readonly settings: SettingsService,
     private readonly keys: ApiKeysService,
     private readonly ai: AiService,
-    private readonly niches: NichesService,
+    private readonly channels: ChannelsService,
   ) {}
 
   /** A run left QUEUED or RUNNING by a stopped API never finishes: mark it failed so a new one can start. */
@@ -123,7 +123,7 @@ export class DiscoveryService implements OnModuleInit {
 
   /**
    * Creates a run and starts it in the background. 409 discovery_running while another one is active. With a target
-   * the run searches only that seed x language and attaches what it finds to the niche.
+   * the run searches only that seed x language and attaches what it finds to the channel.
    */
   async start(trigger: RunTrigger, target?: RunTarget): Promise<RunView> {
     let run: DiscoveryRun;
@@ -149,21 +149,21 @@ export class DiscoveryService implements OnModuleInit {
   }
 
   /**
-   * Searches reference (outlier) videos for one niche: a run of a single term and language whose candidate is saved
-   * already attached to the niche, so a niche made by hand can generate videos too. 404 when the niche is unknown.
+   * Searches reference (outlier) videos for one channel: a run of a single term and language whose candidate is saved
+   * already attached to the channel, so a channel made by hand can generate videos too. 404 when it is unknown.
    */
-  async startForNiche(nicheId: string, seed: string, language: DiscoveryLanguage): Promise<RunView> {
-    if ((await this.prisma.niche.count({ where: { id: nicheId } })) === 0) throw AppException.notFound('Niche not found');
-    // A handful of rows: one per distinct term and language the niche was searched with.
-    const attached = await this.prisma.nicheCandidate.findMany({ where: { createdNicheId: nicheId }, distinct: ['seed', 'language'], select: { seed: true, language: true } });
+  async startForChannel(channelId: string, seed: string, language: DiscoveryLanguage): Promise<RunView> {
+    if ((await this.prisma.channel.count({ where: { id: channelId } })) === 0) throw AppException.notFound('Channel not found');
+    // A handful of rows: one per distinct term and language the channel was searched with.
+    const attached = await this.prisma.nicheCandidate.findMany({ where: { createdChannelId: channelId }, distinct: ['seed', 'language'], select: { seed: true, language: true } });
     const sources = referenceSources(attached);
     const own = sources.some((s) => s.language === language && s.seed.toLowerCase() === seed.toLowerCase());
-    return this.start('niche', { nicheId, seed: own ? storedSeedSpelling(sources, seed, language) : await this.knownSpelling(seed, language), language });
+    return this.start('channel', { channelId, seed: own ? storedSeedSpelling(sources, seed, language) : await this.knownSpelling(seed, language), language });
   }
 
   /**
    * The spelling Discovery already uses for a term (Settings first, then any candidate of that language), so that a
-   * niche's search and the weekly runs fill the same pool: “Generate new video” matches terms letter for letter.
+   * channel's search and the weekly runs fill the same pool: “Generate new video” matches terms letter for letter.
    */
   private async knownSpelling(seed: string, language: DiscoveryLanguage): Promise<string> {
     const wanted = seed.toLowerCase();
@@ -207,26 +207,27 @@ export class DiscoveryService implements OnModuleInit {
   }
 
   /**
-   * Creates the niche (and its first north version, from the AI draft when there is one) and marks the candidate
-   * CREATED. A taken slug gets a numeric suffix. 409 invalid_state when the candidate is not NEW.
+   * Creates a channel from the candidate (name and text from the AI draft when there is one) and marks the candidate
+   * CREATED. 409 invalid_state when the candidate is not NEW.
    */
-  async createNiche(id: string): Promise<{ candidate: CandidateView; nicheId: string }> {
+  async createChannel(id: string): Promise<{ candidate: CandidateView; channelId: string }> {
     const candidate = await this.prisma.nicheCandidate.findUnique({ where: { id } });
     if (!candidate) throw AppException.notFound('Candidate not found');
-    // Claim it first: two clicks at once create one niche.
+    // Claim it first: two clicks at once create one channel.
     const claimed = await this.prisma.nicheCandidate.updateMany({ where: { id, status: 'NEW' }, data: { status: 'CREATED' } });
     if (claimed.count === 0) throw invalidState();
     try {
       const draft = parseDraft(candidate.draft);
       const s = await this.settings.get();
       const name = draft?.nicheName ?? `${capitalize(candidate.seed)} (${candidate.language})`;
-      const north = draft ? draftToNorth(draft, { min: s.longMinMinutes, max: s.longMaxMinutes }) : undefined;
-      const base = slugify(name) || slugify(candidate.seed) || 'niche';
-      const niche = await this.createWithFreeSlug(name, base, north);
-      const row = await this.prisma.nicheCandidate.update({ where: { id }, data: { createdNicheId: niche.id }, include: { run: { select: { startedAt: true } } } });
-      return { candidate: toCandidateView(row, row.run.startedAt), nicheId: niche.id };
+      const content = draft ? draftToChannel(draft, { min: s.longMinMinutes, max: s.longMaxMinutes }) : { about: '', ...defaultLength(s) };
+      // Portuguese searches are the Brazilian ones (discovery-languages.ts); the language can change before the first video.
+      const language = candidate.language === 'pt' ? 'pt-BR' : candidate.language;
+      const channel = await this.channels.create({ name: name.slice(0, 100), language, ...content });
+      const row = await this.prisma.nicheCandidate.update({ where: { id }, data: { createdChannelId: channel.id }, include: { run: { select: { startedAt: true } } } });
+      return { candidate: toCandidateView(row, row.run.startedAt), channelId: channel.id };
     } catch (err) {
-      await this.prisma.nicheCandidate.updateMany({ where: { id, status: 'CREATED', createdNicheId: null }, data: { status: 'NEW' } });
+      await this.prisma.nicheCandidate.updateMany({ where: { id, status: 'CREATED', createdChannelId: null }, data: { status: 'NEW' } });
       throw err;
     }
   }
@@ -237,20 +238,6 @@ export class DiscoveryService implements OnModuleInit {
     if (n.count === 0) throw invalidState();
     const row = await this.prisma.nicheCandidate.findUniqueOrThrow({ where: { id }, include: { run: { select: { startedAt: true } } } });
     return toCandidateView(row, row.run.startedAt);
-  }
-
-  private async createWithFreeSlug(name: string, base: string, north: ReturnType<typeof draftToNorth> | undefined) {
-    for (let i = 1; i <= SLUG_ATTEMPTS; i++) {
-      const suffix = i === 1 ? '' : `-${i}`;
-      const slug = `${base.slice(0, 60 - suffix.length).replace(/-+$/, '')}${suffix}`;
-      try {
-        return await this.niches.create({ name, slug, ...(north ? { north } : {}) });
-      } catch (err) {
-        if (err instanceof AppException && err.code === ErrorCode.SLUG_TAKEN) continue;
-        throw err;
-      }
-    }
-    throw new AppException(ErrorCode.SLUG_TAKEN, 'Another niche already uses this slug', HttpStatus.CONFLICT);
   }
 
   // ---- The run --------------------------------------------------------------------------------------------------
@@ -283,7 +270,7 @@ export class DiscoveryService implements OnModuleInit {
       try {
         const { outliers, budgetHit } = await this.scanPair(ctx, pair);
         scanned.push(pairKey(pair));
-        if (outliers.length > 0) saved.push(await this.saveCandidate(runId, pair, outliers, target?.nicheId));
+        if (outliers.length > 0) saved.push(await this.saveCandidate(runId, pair, outliers, target?.channelId));
         await this.prisma.discoveryRun.update({ where: { id: runId }, data: { unitsUsed: budget.used, pairsDone: scanned.length, scanned } });
         if (budgetHit) {
           note = 'budget_reached';
@@ -301,7 +288,7 @@ export class DiscoveryService implements OnModuleInit {
       }
     }
     await this.prisma.discoveryRun.update({ where: { id: runId }, data: { unitsUsed: budget.used, pairsDone: scanned.length, scanned } });
-    // A niche search drafts nothing: the niche exists already, and the term typed by the admin never reaches an AI.
+    // A channel search drafts nothing: the channel exists already, and the term typed by the admin never reaches an AI.
     if (!target) for (const candidateId of saved) await this.draft(candidateId);
     await this.finish(runId, error ? { status: 'FAILED', error, note } : { status: 'DONE', note });
     this.logger.log(`Discovery run ${runId} ${error ?? 'done'}: ${scanned.length}/${pairs.length} pairs, ${saved.length} candidates, ${budget.used} units${note ? ` (${note})` : ''}`);
@@ -371,10 +358,10 @@ export class DiscoveryService implements OnModuleInit {
     }
   }
 
-  /** With a niche the candidate is born attached to it (CREATED) and gets no AI draft ('skipped'). */
-  private async saveCandidate(runId: string, pair: DiscoveryPair, outliers: OutlierVideo[], nicheId?: string): Promise<string> {
+  /** With a channel the candidate is born attached to it (CREATED) and gets no AI draft ('skipped'). */
+  private async saveCandidate(runId: string, pair: DiscoveryPair, outliers: OutlierVideo[], channelId?: string): Promise<string> {
     const score = scoreOutliers(outliers);
-    const origin = nicheId ? { draftStatus: 'skipped', status: 'CREATED' as const, createdNicheId: nicheId } : { draftStatus: 'pending' };
+    const origin = channelId ? { draftStatus: 'skipped', status: 'CREATED' as const, createdChannelId: channelId } : { draftStatus: 'pending' };
     const row = await this.prisma.nicheCandidate.create({
       data: { runId, seed: pair.seed.slice(0, 100), language: pair.language, ...score, samples: topSamples(outliers) as unknown as Prisma.InputJsonValue, ...origin },
     });
@@ -458,7 +445,7 @@ function toCandidateView(r: NicheCandidate, runStartedAt: Date): CandidateView {
     draftError: r.draftError,
     draft: parseDraft(r.draft),
     status: r.status,
-    createdNicheId: r.createdNicheId,
+    createdChannelId: r.createdChannelId,
     createdAt: r.createdAt.toISOString(),
   };
 }

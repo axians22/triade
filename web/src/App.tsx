@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout.tsx';
 import { ChannelScreen } from './pages/channels/ChannelScreen.tsx';
 import { ChannelSettingsTab } from './pages/channels/ChannelSettingsTab.tsx';
@@ -12,26 +12,13 @@ import { VideosPage } from './pages/videos/VideosPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { SettingsPage } from './pages/settings/SettingsPage.tsx';
 
-/** Sends an old address to its new one, keeping the query (Google's ?result=, bookmarks). */
-function Moved({ to }: { to: (id: string) => string }) {
-  const { id = '' } = useParams();
-  const { search, hash } = useLocation();
-  return <Navigate replace to={`${to(id)}${search}${hash}`} />;
-}
-
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Moved to={() => '/channels'} />} />
+        <Route index element={<Navigate replace to="/channels" />} />
         <Route path="channels" element={<ChannelsPage />} />
         <Route path="channels/new" element={<NewChannelPage />} />
-        {/* Old addresses: a channel was a niche, listed under themes. */}
-        <Route path="themes" element={<Moved to={() => '/channels'} />} />
-        <Route path="themes/new" element={<Moved to={() => '/channels/new'} />} />
-        <Route path="themes/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
-        <Route path="niches" element={<Moved to={() => '/channels'} />} />
-        <Route path="niches/:id" element={<Moved to={(id) => `/channels/${id}`} />} />
         <Route path="channels/:id" element={<ChannelScreen />}>
           <Route index element={<ChannelVideosTab />} />
           <Route path="settings" element={<ChannelSettingsTab />} />

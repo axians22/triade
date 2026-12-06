@@ -94,7 +94,7 @@ describe('error mapping', () => {
     expect(res.body).toEqual({ error: 'payload_too_large', message: 'Payload too large' });
   });
 
-  it('accepts a legitimate large body (a 10,000-character niche north in non-Latin text is over 100 kB)', async () => {
+  it('accepts a legitimate large body (a 12,000-character channel text in non-Latin text is over 100 kB)', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/t/echo')
       .set('Content-Type', 'application/json')

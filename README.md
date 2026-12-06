@@ -4,7 +4,7 @@ Tríade is a faceless-video factory for YouTube that runs entirely on your own c
 code) turns a topic you type, or one taken from a reference video, into a finished MP4 and uploads it to a connected YouTube channel as **private**:
 
 1. **Script:** a free AI provider writes the title, description, script and stock-footage search terms, following
-   the **north** of the channel's niche (narrator, theme, promise, structure, tone, audience, forbidden topics).
+   what the channel says it is about, in your own words.
 2. **Render:** [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) v1.3.11 builds the video
    (stock footage from Pexels, voice, subtitles, music).
 3. **Upload:** the video goes to YouTube as private, for a person to review and publish.
@@ -22,7 +22,7 @@ browser ──▶ web (SPA + /api proxy) ──▶ api (NestJS + in-process work
 
 | Folder | What it is |
 |---|---|
-| `api/` | NestJS 12 API under `/api`: settings, encrypted API keys, channels (`niche` in the code) and their versioned content, their YouTube connections (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
+| `api/` | NestJS 12 API under `/api`: settings, encrypted API keys, channels with their YouTube connections (OAuth), videos and the Postgres job queue (SCRIPT → RENDER → UPLOAD). Prisma 7. |
 | `web/` | React 19 + Vite + React Router + Tailwind 4 panel, in English. `web/server/server.mjs` serves the build and proxies `/api` in the container. |
 | `factory/` | The MoneyPrinterTurbo image (tag `v1.3.11`, commit checked at build time), API only, non-root. |
 | `docker/` | Postgres init script (creates the `triade_test` database). |
@@ -97,19 +97,17 @@ Local ports (loopback only): web 8180, Vite dev server 5180, api 3340, Postgres 
    Settings > AI for scripts sets the provider order and models.
 3. **Settings > Video:** the default voice is Edge TTS `en-US-AriaNeural`; pick a voice in the channel's language
    (for example `pt-BR-FranciscaNeural`). Kokoro needs a Kokoro server, which the compose files do not run yet.
-4. **Channels > + New** registers a channel in steps, each one saved: **Channel** (its name), **Content** (the
-   rules every script follows, called `north` in the code and the API; write a prompt describing the channel and
-   **Generate content** has the free AI fill every field, folded under **All fields** to adjust,
-   [ADR 0026](docs/claude-stack/adr/0026-conteudo-do-canal-por-prompt.md)), **References** (**Find reference videos**,
-   then **Watch videos** to see them, so that **Generate new video** has something to model,
+4. **Channels > + New** registers a channel in steps, each one saved: **Channel** (name and language), **About** (what
+   the channel is, in your own words, and how long its videos are; every script follows it,
+   [ADR 0030](docs/claude-stack/adr/0030-um-canal-com-um-texto.md)), **References** (**Find reference videos**, then
+   **Watch videos** to see them, so that **Generate new video** has something to model,
    [ADR 0022](docs/claude-stack/adr/0022-videos-de-referencia-para-nicho-feito-a-mao.md)) and **YouTube**. **Continue
-   setup** resumes a channel that has no content yet. **Find one for me** goes to Discovery, where **Create channel** and
+   setup** resumes a channel that has no text yet. **Find one for me** goes to Discovery, where **Create channel** and
    then **Set up channel** lead into the same steps.
-5. **Connect the YouTube account**, in the setup or in the channel's **Settings** tab: type the language, sign in
-   to Google with the account that owns the YouTube channel and allow access. Start it with the panel open at
-   `PUBLIC_URL`: Google sends the browser back there. A channel takes one account at a time.
-   It can wait: **Start making videos** begins a channel with just a language
-   ([ADR 0027](docs/claude-stack/adr/0027-pagina-e-videos-antes-de-conectar.md)). Videos stay as **Waiting for
+5. **Connect the YouTube account**, in the setup or in the channel's **Settings** tab: sign in to Google with the
+   account that owns the YouTube channel and allow access. Start it with the panel open at `PUBLIC_URL`: Google sends
+   the browser back there. A channel takes one account at a time. It can wait: videos can be made before
+   ([ADR 0027](docs/claude-stack/adr/0027-pagina-e-videos-antes-de-conectar.md)). They stay as **Waiting for
    YouTube**; connecting uploads them, private, up to the daily cap.
 6. **The channel** (Channels, then its name), **Videos** tab (a rendered video plays on its own page, with **Download
    the MP4**, before and after YouTube): **Generate new video** makes one from the next reference video, with nothing to
@@ -118,18 +116,16 @@ Local ports (loopback only): web 8180, Vite dev server 5180, api 3340, Postgres 
    YouTube stays).
 
 **Channels**, the first screen, shows the accounts to reconnect and every channel. Each one has two tabs: **Videos** and
-**Settings** (name, YouTube account and identity, content and its versions, reference videos). When Google refuses the
+**Settings** (name, text and video length, YouTube account and identity, reference videos). When Google refuses the
 connection or it runs out, the **Settings** tab turns red on every tab of that channel and the list shows **Connection
-failed**. A channel is what is called `niche` in the code, the API and the database; where it publishes is the
-`youtube_channels` row, with or without a YouTube account yet; the video's own subject (`theme` in the code) shows as
-**topic**. Settings is the icon on the right of the menu.
+failed**. Settings is the icon on the right of the menu.
 
 ## Discovery: find channel ideas
 
 Discovery searches broad seed topics on YouTube, in English, Portuguese and Spanish, for recent videos that got far
 more views than their own channel usually gets (outliers: views ÷ the median of the channel's last 20 videos, 3× by
 default). Each seed × language becomes a ranked candidate with its best outlier videos and, when an AI key is set, a
-draft channel and content written by the free AI (it models the format, never copies content). See
+draft channel written by the free AI (it models the format, never copies content). See
 [ADR 0015](docs/claude-stack/adr/0015-descoberta-de-nichos-por-outliers.md).
 
 1. **Get a YouTube Data API key** in the same Google Cloud project as the OAuth client: APIs & Services > Library >
@@ -137,8 +133,7 @@ draft channel and content written by the free AI (it models the format, never co
    and, under API restrictions, restrict it to **YouTube Data API v3**.
 2. **Settings > API keys > YouTube Data API**: paste the key and press "Test key" (spends 1 unit).
 3. **Channels > + New > Find one for me > Run now.** The page shows progress and refreshes by itself. Turn a candidate
-   into a channel with **Create channel** (the channel and its first content version are created from the draft, and stay
-   editable), then **Set up channel**; or **Dismiss** it. The **Topic** select lists the candidates
+   into a channel with **Create channel** (its name and text come from the draft, and stay editable), then **Set up channel**; or **Dismiss** it. The **Topic** select lists the candidates
    of one searched seed, or of all of them, which is the default; it works together with the language and status filters.
 
 Quota: a Google Cloud project has 10,000 YouTube units a day, shared with video uploads (about 1,600 each). A search
@@ -159,9 +154,9 @@ and the footage are always new. Nothing is made on a schedule. See
 
 ## Channel identity
 
-In its **Settings** tab, each connected channel has an **Identity**: its own narration
+In its **Settings** tab, each channel has an **Identity**: its own narration
 voice, a tagline, the "About" text, the sentence that closes every video and three colours. **Create identity** asks
-the free AI for it from the channel name and its content; **Edit identity** changes it by hand. From then on the
+the free AI for it from the channel name and its text; **Edit identity** changes it by hand. From then on the
 sign-off is the last sentence of every script and the tagline the last line of every description. The avatar and the
 banner are drawn from the name and the colours and downloaded (800×800 and 2560×1440) to upload in YouTube
 Studio > Customisation. A new identity also takes a **stock photo** for their background, searched on Pexels (or on
@@ -191,7 +186,7 @@ cd factory && python3 -m unittest               # the factory entry point
 ```
 
 The integration tests use test doubles for Google, YouTube, the AI providers and the factory (no network). The
-end-to-end test `api/test/integration/pipeline.int.spec.ts` drives a video through the HTTP API from niche and channel
+end-to-end test `api/test/integration/pipeline.int.spec.ts` drives a video through the HTTP API from a channel
 to SCRIPT, RENDER and UPLOAD, ending as a private upload.
 
 ## Configuration

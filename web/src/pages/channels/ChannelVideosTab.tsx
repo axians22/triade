@@ -5,14 +5,13 @@ import { api, errorMessage } from '../../lib/api.ts';
 import type { Channel, MakeResult, NextVideo, Video, VideoPage } from '../../lib/types.ts';
 import { failureText, IN_PROGRESS, isMoving, REFRESH_MS, VideoBadge } from '../videos/video-display.tsx';
 import { useChannel } from './ChannelScreen.tsx';
-import { NotStarted } from './NotStarted.tsx';
 
 const PAGE_SIZE = 10;
 
 /** Why “Generate new video” cannot make one now. */
 const BLOCKED: Record<NonNullable<NextVideo['blocked']>, string> = {
   token: 'The YouTube token expired or was refused: reconnect the channel.',
-  no_north: 'The channel has no content yet.',
+  no_about: 'Nothing says what the channel is about yet: write it in the channel settings.',
   no_outliers: 'No unused reference video left: open the channel settings and use Find reference videos, or wait for the next Discovery run.',
   busy: 'A video is being made; the next one can start after it.',
 };
@@ -33,7 +32,7 @@ function madeText(r: MakeResult['result']): { tone: 'ok' | 'warn' | 'danger'; te
 function VideoRow({ video, onDeleted }: { video: Video; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const name = video.title ?? video.theme;
+  const name = video.title ?? video.topic;
   const inProgress = IN_PROGRESS.includes(video.state);
 
   const remove = async () => {
@@ -75,9 +74,8 @@ function VideoRow({ video, onDeleted }: { video: Video; onDeleted: () => void })
 
 /** The videos tab: generate a new one from a reference video, or by hand, and delete. */
 export function ChannelVideosTab() {
-  const { youtube } = useChannel();
-  if (youtube) return <Videos channel={youtube} />;
-  return <NotStarted title="Videos" text="Videos can be made now. They are posted (private) once YouTube is connected." label="Start making videos" />;
+  const { channel } = useChannel();
+  return <Videos key={channel.id} channel={channel} />;
 }
 
 function Videos({ channel }: { channel: Channel }) {
@@ -165,7 +163,7 @@ function Videos({ channel }: { channel: Channel }) {
         <div className="mt-3">
           <Notice tone="info">
             Videos are posted automatically (private) once YouTube is connected.{' '}
-            <Link to={`/channels/${channel.nicheId}/settings`} className="font-medium underline">
+            <Link to={`/channels/${channel.id}/settings`} className="font-medium underline">
               Connect it in Settings
             </Link>
           </Notice>

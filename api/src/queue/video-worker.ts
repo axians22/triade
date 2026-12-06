@@ -1,11 +1,11 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { AppConfig } from '../config/app-config.service.js';
-import type { NicheNorth, Video, VideoStep, YoutubeChannel } from '../generated/prisma/client.js';
+import type { Channel, Video, VideoStep } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { decideOutcome, errorText, RetryableStepError } from './job-outcome.js';
 import { type ClaimedJob, JobQueue, LOCK_MS, type VideoStepResult } from './job-queue.service.js';
 
-export type WorkVideo = Video & { channel: YoutubeChannel; north: NicheNorth };
+export type WorkVideo = Video & { channel: Channel };
 
 export interface StepContext {
   job: ClaimedJob;
@@ -87,7 +87,7 @@ export class VideoWorker implements OnApplicationBootstrap, OnModuleDestroy {
     try {
       const handler = this.handlers.get(job.step);
       if (!handler) throw new RetryableStepError(`${job.step.toLowerCase()}_failed`, `No handler for ${job.step}`);
-      const video = await this.prisma.video.findUniqueOrThrow({ where: { id: job.videoId }, include: { channel: true, north: true } });
+      const video = await this.prisma.video.findUniqueOrThrow({ where: { id: job.videoId }, include: { channel: true } });
       result = await handler.run({ job, video });
     } catch (err) {
       clearInterval(beat);

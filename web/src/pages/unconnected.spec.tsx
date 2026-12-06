@@ -2,64 +2,21 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { browser } from '../lib/browser.ts';
 import { mockApi, type MockHandler } from '../test/api-mock.ts';
-import { channelScreen, NICHE_ID, unconnected, video, VIDEO_ID } from '../test/fixtures.ts';
+import { CHANNEL_ID, channelPage, unconnected, video, VIDEO_ID } from '../test/fixtures.ts';
 import { renderApp } from '../test/render.tsx';
 import { channelState, connectionFailed } from './channels/channel-state.ts';
 
 const empty = { items: [], total: 0, page: 1, pageSize: 10 };
+const open = (over: Record<string, unknown> = {}) => ({ ...unconnected(over), references: { sources: [], videos: 0 } });
 const routes = (over: Record<string, MockHandler> = {}): Record<string, MockHandler> => ({
-  ...channelScreen(),
-  'GET /channels': { body: [unconnected()] },
+  'GET /channels': { body: channelPage([unconnected()]) },
+  'GET /channels/:id': { body: open() },
   'GET /channels/:id/next-video': { body: { blocked: null, outliersLeft: 2 } },
   'GET /videos': { body: empty },
   ...over,
 });
 
 afterEach(() => vi.useRealTimers());
-
-describe('A channel not started yet', () => {
-  it('starts without YouTube from the videos tab, in the chosen language', async () => {
-    let rows: unknown[] = [];
-    const calls = mockApi(
-      routes({
-        ...channelScreen(),
-        'GET /channels': () => ({ body: rows }),
-        'POST /channels': () => {
-          rows = [unconnected({ language: 'pt-BR' })];
-          return { status: 201, body: rows[0] };
-        },
-      }),
-    );
-    renderApp(`/channels/${NICHE_ID}`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Start making videos' }));
-    expect(screen.getByText('Choose a language.')).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('Language of the channel'), 'pt-BR');
-    expect(screen.getByRole('link', { name: 'Connect YouTube' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
-    await userEvent.click(screen.getByRole('button', { name: 'Start making videos' }));
-    expect(await screen.findByRole('button', { name: 'Generate new video' })).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ nicheId: NICHE_ID, language: 'pt-BR' });
-  });
-
-  it('asks for a language, and reads the channel again when it was started meanwhile', async () => {
-    let rows: unknown[] = [];
-    const calls = mockApi(
-      routes({
-        'GET /channels': () => ({ body: rows }),
-        'POST /channels': () => {
-          rows = [unconnected()];
-          return { status: 409, body: { error: 'channel_exists' } };
-        },
-      }),
-    );
-    renderApp(`/channels/${NICHE_ID}`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Start making videos' }));
-    expect(screen.getByText('Choose a language.')).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    await userEvent.selectOptions(screen.getByLabelText('Language of the channel'), 'pt-BR');
-    await userEvent.click(screen.getByRole('button', { name: 'Start making videos' }));
-    expect(await screen.findByRole('button', { name: 'Generate new video' })).toBeInTheDocument();
-  });
-});
 
 describe('A channel without a YouTube account', () => {
   it('is not connected, and not a failed connection', () => {
@@ -68,20 +25,18 @@ describe('A channel without a YouTube account', () => {
     expect(connectionFailed(row)).toBe(false);
   });
 
-  it('shows no token on Settings, and connects in its fixed language', async () => {
+  it('shows no token on Settings, and offers to connect', async () => {
     const assign = vi.spyOn(browser, 'assign').mockImplementation(() => undefined);
-    const calls = mockApi(routes({ 'GET /channels': { body: [unconnected({ language: 'es' })] }, 'POST /channels/connect': { body: { url: 'https://accounts.google.com/x' } } }));
-    renderApp(`/channels/${NICHE_ID}/settings`);
+    const calls = mockApi(routes({ 'GET /channels/:id': { body: open({ language: 'es' }) }, 'POST /channels/:id/connect': { body: { url: 'https://accounts.google.com/x' } } }));
+    renderApp(`/channels/${CHANNEL_ID}/settings`);
     expect(await screen.findByRole('heading', { name: 'Not connected to YouTube yet' })).toBeInTheDocument();
     for (const name of ['Reconnect', 'Disconnect']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     expect(screen.queryByText(/Expires|connected \d/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create identity' })).toBeInTheDocument();
     expect(screen.getByLabelText('Channel voice')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Language' })).not.toBeInTheDocument();
-    expect(screen.getByText(/What this channel already has was made in it/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Connect channel' }));
     await vi.waitFor(() => expect(assign).toHaveBeenCalled());
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ nicheId: NICHE_ID, language: 'es' });
+    expect(calls.find((c) => c.method === 'POST')?.path).toBe(`/channels/${CHANNEL_ID}/connect`);
   });
 
   it('changes its language, or says why it no longer can', async () => {
@@ -89,7 +44,7 @@ describe('A channel without a YouTube account', () => {
     let full = false;
     const calls = mockApi(
       routes({
-        'GET /channels': () => ({ body: [unconnected({ language })] }),
+        'GET /channels/:id': () => ({ body: open({ language }) }),
         'PATCH /channels/:id': (req) => {
           if (full) return { status: 409, body: { error: 'invalid_state' } };
           language = (req.body as { language: string }).language;
@@ -97,13 +52,14 @@ describe('A channel without a YouTube account', () => {
         },
       }),
     );
-    renderApp(`/channels/${NICHE_ID}/settings`);
+    renderApp(`/channels/${CHANNEL_ID}/settings`);
     const select = await screen.findByLabelText('Language of the videos');
     const change = screen.getByRole('button', { name: 'Change language' });
     expect(change).toBeDisabled();
     await userEvent.selectOptions(select, 'fr');
     await userEvent.click(change);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Change language' })).toBeDisabled());
+    await waitFor(() => expect(screen.getByLabelText('Language of the videos')).toHaveValue('fr'));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ language: 'fr' });
     full = true;
     await userEvent.selectOptions(screen.getByLabelText('Language of the videos'), 'de');
@@ -113,15 +69,14 @@ describe('A channel without a YouTube account', () => {
 
   it('still offers YouTube in the wizard', async () => {
     mockApi(routes());
-    renderApp(`/channels/new?channel=${NICHE_ID}&step=youtube`);
+    renderApp(`/channels/new?channel=${CHANNEL_ID}&step=youtube`);
     expect(await screen.findByRole('button', { name: 'Connect channel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Leave for later' })).toBeInTheDocument();
     expect(screen.queryByText(/Connected to/)).not.toBeInTheDocument();
   });
 
   it('says so in the list of channels and asks for no reconnection', async () => {
-    const youtube = { id: 'y1', language: 'pt-BR', active: true, connected: false, tokenState: null };
-    mockApi(routes({ 'GET /niches/lines': { body: { items: [{ id: NICHE_ID, name: 'Cruzeiro', hasContent: true, youtube }], total: 1, page: 1, pageSize: 50 } } }));
+    mockApi(routes({ 'GET /channels': ({ query }) => ({ body: channelPage(query.get('attention') === 'true' ? [] : [unconnected({ language: 'pt-BR' })]) }) }));
     renderApp('/channels');
     expect(await screen.findByText('pt-BR · not on YouTube yet')).toBeInTheDocument();
     expect(screen.getByText('Connect YouTube')).toBeInTheDocument();
@@ -139,10 +94,10 @@ describe('Videos waiting for YouTube', () => {
         'GET /videos': { body: { items: [waiting], total: 1, page: 1, pageSize: 10 } },
       }),
     );
-    renderApp(`/channels/${NICHE_ID}`);
+    renderApp(`/channels/${CHANNEL_ID}`);
     expect(await screen.findByText('Waiting for YouTube')).toBeInTheDocument();
     expect(await screen.findByText('2 reference videos left to model.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Connect it in Settings' })).toHaveAttribute('href', `/channels/${NICHE_ID}/settings`);
+    expect(screen.getByRole('link', { name: 'Connect it in Settings' })).toHaveAttribute('href', `/channels/${CHANNEL_ID}/settings`);
     const reads = () => calls.filter((c) => c.path.startsWith('/videos')).length;
     const before = reads();
     await act(() => vi.advanceTimersByTimeAsync(20_000));
@@ -184,25 +139,4 @@ describe('Videos waiting for YouTube', () => {
     expect(within(select).getByRole('option', { name: /not on YouTube yet/ })).toBeInTheDocument();
     expect(screen.getByText(/the video is made now and posted once it is/)).toBeInTheDocument();
   });
-});
-
-describe('After the language of an unconnected channel changes', () => {
-  it('the content form follows the new language', async () => {
-    let language = 'en';
-    mockApi(
-      routes({
-        'GET /channels': () => ({ body: [unconnected({ language })] }),
-        'PATCH /channels/:id': () => {
-          language = 'fr';
-          return { body: unconnected({ language }) };
-        },
-      }),
-    );
-    renderApp(`/channels/${NICHE_ID}/settings`);
-    expect(await screen.findByLabelText('Language of the audience')).toHaveValue('en');
-    await userEvent.selectOptions(screen.getByLabelText('Language of the videos'), 'fr');
-    await userEvent.click(screen.getByRole('button', { name: 'Change language' }));
-    await waitFor(() => expect(screen.getByLabelText('Language of the audience')).toHaveValue('fr'));
-  });
-
 });

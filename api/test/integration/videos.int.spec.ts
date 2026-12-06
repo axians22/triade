@@ -4,7 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
-import { validNorth } from '../fixtures/north.js';
+import { ABOUT } from '../fixtures/about.js';
 import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
 import { resetDatabase } from '../db/reset.js';
 import { TEST_VIDEOS_DIR } from '../env.js';
@@ -28,12 +28,12 @@ describe('videos API (real database)', () => {
   const api = () => request(app.getHttpServer());
   const post = (path: string, body: unknown = {}) => api().post(path).set('Origin', ORIGIN).send(body as object);
   const del = (id: string) => api().delete(`/api/videos/${id}`).set('Origin', ORIGIN);
-  const create = (body: Record<string, unknown> = {}) => post('/api/videos', { channelId: seeded.channelId, theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', ...body });
+  const create = (body: Record<string, unknown> = {}) => post('/api/videos', { channelId: seeded.channelId, topic: 'Breathing after a long day', howItShouldBe: 'Slow, warm', ...body });
 
-  it('queues a video with the current north version and a SCRIPT job', async () => {
+  it('queues a video with a copy of the channel text and a SCRIPT job', async () => {
     const res = await create();
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ state: 'QUEUED', theme: 'Breathing after a long day', howItShouldBe: 'Slow, warm', northVersion: 1, language: 'en', channelId: seeded.channelId });
+    expect(res.body).toMatchObject({ state: 'QUEUED', topic: 'Breathing after a long day', howItShouldBe: 'Slow, warm', language: 'en', channelId: seeded.channelId });
     expect(res.body.jobs).toEqual([expect.objectContaining({ step: 'SCRIPT', status: 'PENDING', attempts: 0 })]);
     expect(res.body).not.toHaveProperty('videoPath');
   });
@@ -67,38 +67,39 @@ describe('videos API (real database)', () => {
     await get().expect(404);
   });
 
-  it('a north edited later does not change the queued video', async () => {
-    const { body: video } = await create();
-    await api().put(`/api/niches/${seeded.nicheId}/north`).set('Origin', ORIGIN).send({ ...validNorth, promise: 'new' });
-    expect((await api().get(`/api/videos/${video.id}`)).body.northVersion).toBe(1);
-    expect((await create()).body.northVersion).toBe(2);
+  it('a channel text edited later does not change the queued video', async () => {
+    const video = (await create()).body;
+    await api().patch(`/api/channels/${seeded.channelId}`).set('Origin', ORIGIN).send({ about: 'Something new', durationMinMinutes: 2, durationMaxMinutes: 3 }).expect(200);
+    expect(await prisma.video.findUniqueOrThrow({ where: { id: video.id } })).toMatchObject({ channelAbout: ABOUT, durationMinMinutes: 15, durationMaxMinutes: 25 });
+    const later = (await create()).body;
+    expect(await prisma.video.findUniqueOrThrow({ where: { id: later.id } })).toMatchObject({ channelAbout: 'Something new', durationMinMinutes: 2, durationMaxMinutes: 3 });
   });
 
-  it('validates the theme (<= 200) and "how it should be" (<= 1000)', async () => {
-    expect((await create({ theme: '' })).status).toBe(400);
-    expect((await create({ theme: 'x'.repeat(201) })).status).toBe(400);
+  it('validates the topic (<= 200) and "how it should be" (<= 1000)', async () => {
+    expect((await create({ topic: '' })).status).toBe(400);
+    expect((await create({ topic: 'x'.repeat(201) })).status).toBe(400);
     expect((await create({ howItShouldBe: 'x'.repeat(1001) })).status).toBe(400);
     expect((await create({ extra: 1 })).status).toBe(400);
-    expect((await create({ theme: 'x'.repeat(200), howItShouldBe: 'y'.repeat(1000) })).status).toBe(201);
+    expect((await create({ topic: 'x'.repeat(200), howItShouldBe: 'y'.repeat(1000) })).status).toBe(201);
   });
 
-  it('refuses unknown or disconnected channels and niches without a north', async () => {
+  it('refuses unknown or disconnected channels and channels with no text', async () => {
     expect((await create({ channelId: '00000000-0000-4000-8000-000000000000' })).status).toBe(404);
-    await prisma.youtubeChannel.update({ where: { id: seeded.channelId }, data: { active: false } });
+    await prisma.channel.update({ where: { id: seeded.channelId }, data: { active: false } });
     expect((await create()).body.error).toBe('channel_inactive');
     const other = await seedChannel(app, { language: 'es' });
-    await prisma.nicheNorth.deleteMany({ where: { nicheId: other.nicheId } });
-    expect((await create({ channelId: other.channelId })).body.error).toBe('north_missing');
+    await prisma.channel.update({ where: { id: other.channelId }, data: { about: '  ' } });
+    expect((await create({ channelId: other.channelId })).body.error).toBe('about_missing');
   });
 
   it('lists newest first with pagination', async () => {
-    for (const theme of ['one', 'two', 'three']) await create({ theme });
+    for (const topic of ['one', 'two', 'three']) await create({ topic });
     const page1 = await api().get('/api/videos?pageSize=2');
     expect(page1.status).toBe(200);
     expect(page1.body).toMatchObject({ total: 3, page: 1, pageSize: 2 });
-    expect(page1.body.items.map((v: { theme: string }) => v.theme)).toEqual(['three', 'two']);
+    expect(page1.body.items.map((v: { topic: string }) => v.topic)).toEqual(['three', 'two']);
     const page2 = await api().get('/api/videos?page=2&pageSize=2');
-    expect(page2.body.items.map((v: { theme: string }) => v.theme)).toEqual(['one']);
+    expect(page2.body.items.map((v: { topic: string }) => v.topic)).toEqual(['one']);
     expect((await api().get('/api/videos?pageSize=500')).status).toBe(400);
   });
 
@@ -140,11 +141,11 @@ describe('videos API (real database)', () => {
 
   it('lists the videos of one channel only', async () => {
     const other = await seedChannel(app, { language: 'es' });
-    await create({ theme: 'mine' });
-    await create({ theme: 'theirs', channelId: other.channelId });
+    await create({ topic: 'mine' });
+    await create({ topic: 'theirs', channelId: other.channelId });
     const res = await api().get(`/api/videos?channelId=${seeded.channelId}`);
     expect(res.body).toMatchObject({ total: 1, page: 1 });
-    expect(res.body.items[0]).toMatchObject({ theme: 'mine', nicheId: seeded.nicheId, nicheName: expect.any(String) });
+    expect(res.body.items[0]).toMatchObject({ topic: 'mine', channelId: seeded.channelId, channelName: expect.any(String) });
     expect((await api().get('/api/videos?channelId=nope')).status).toBe(400);
   });
 
@@ -152,7 +153,7 @@ describe('videos API (real database)', () => {
     const { body: video } = await create();
     expect((await del(video.id)).body.error).toBe('invalid_state');
     await prisma.video.update({ where: { id: video.id }, data: { state: 'UPLOADED' } });
-    const idea = await prisma.videoIdea.create({ data: { channelId: seeded.channelId, sourceVideoId: 'abc', source: {}, theme: 't', howItShouldBe: '', videoId: video.id } });
+    const idea = await prisma.videoIdea.create({ data: { channelId: seeded.channelId, sourceVideoId: 'abc', source: {}, topic: 't', howItShouldBe: '', videoId: video.id } });
     expect((await del(video.id)).status).toBe(204);
     expect(await prisma.video.count()).toBe(0);
     expect(await prisma.videoJob.count()).toBe(0);

@@ -15,7 +15,7 @@ const PERMANENT: Partial<Record<ErrorCode, string>> = {
   [ErrorCode.AI_KEY_INVALID]: 'ai_key_invalid',
 };
 
-/** SCRIPT: the free AI writes title, description, narration and stock-footage terms from the niche north. */
+/** SCRIPT: the free AI writes title, description, narration and stock-footage terms from the channel text. */
 @Injectable()
 export class ScriptStep implements StepHandler, OnModuleInit {
   readonly step = 'SCRIPT' as const;
@@ -32,7 +32,7 @@ export class ScriptStep implements StepHandler, OnModuleInit {
   }
 
   async run({ video }: StepContext): Promise<VideoStepResult> {
-    const length = scriptLength(video.north, await this.settings.get());
+    const length = scriptLength(video, await this.settings.get());
     // The channel identity (ADR 0018): its sign-off closes every script and its tagline every description.
     const identity = parseIdentity(video.channel.identity);
     let output;
@@ -40,7 +40,7 @@ export class ScriptStep implements StepHandler, OnModuleInit {
       const res = await this.ai.generateJson(scriptOutputSchema(length), {
         name: 'script',
         instructions: scriptInstructions(video.channel.language, length),
-        input: scriptInput(video.north, video, identity?.signOff),
+        input: scriptInput(video, identity?.signOff),
         maxOutputTokens: scriptMaxTokens(length),
       });
       output = res.output;

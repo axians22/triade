@@ -1,11 +1,11 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button, Card, Notice, SelectField, Spinner, TextField } from '../../components/ui.tsx';
 import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { DISCOVERY_LANGUAGES, type DiscoveryRun, type DiscoveryRuns, type Niche, type NicheReferences } from '../../lib/types.ts';
+import { DISCOVERY_LANGUAGES, type DiscoveryRun, type DiscoveryRuns, type ChannelDetail, type ChannelReferences } from '../../lib/types.ts';
 import { ReferenceDialog } from './ReferenceDialog.tsx';
 import { active, LANGUAGE_NAMES, POLL_MS, RUN_ERRORS, RUN_NOTES } from '../discovery/DiscoveryPage.tsx';
 
-const NO_REFERENCES: NicheReferences = { sources: [], videos: 0 };
+const NO_REFERENCES: ChannelReferences = { sources: [], videos: 0 };
 /** The same rule as the API: a plain topic, like a seed of Settings › Discovery. */
 const PLAIN_TOPIC = /^[^<>{}]+$/;
 
@@ -43,16 +43,16 @@ export function searchOutcome(run: DiscoveryRun | null, before: number, after: n
 
 interface Pending {
   runId: string;
-  /** The reference videos the niche had when the search started. */
+  /** The reference videos the channel had when the search started. */
   before: number;
 }
 
 /**
- * The reference (outlier) videos of a niche: how many it has and the searches they came from. One search takes one
+ * The reference (outlier) videos of a channel: how many it has and the searches they came from. One search takes one
  * term in one language; the search is a Discovery run of that single pair, read every few seconds until it ends.
  */
-export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChanged: (r: NicheReferences) => void }) {
-  const references = niche.references ?? NO_REFERENCES;
+export function ReferenceVideosCard({ channel, onChanged }: { channel: ChannelDetail; onChanged: (r: ChannelReferences) => void }) {
+  const references = channel.references ?? NO_REFERENCES;
   const [seed, setSeed] = useState('');
   const [language, setLanguage] = useState<string>(DISCOVERY_LANGUAGES[0]);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
@@ -61,7 +61,7 @@ export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChan
   const [pending, setPending] = useState<Pending | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [watching, setWatching] = useState(false);
-  const nicheId = niche.id;
+  const channelId = channel.id;
   const busy = starting || pending !== null;
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChan
           setError(null);
           return;
         }
-        const fresh = (await api<Niche>('GET', `/niches/${nicheId}`)).references ?? NO_REFERENCES;
+        const fresh = (await api<ChannelDetail>('GET', `/channels/${channelId}`)).references ?? NO_REFERENCES;
         if (done) return;
         done = true;
         clearInterval(timer);
@@ -92,7 +92,7 @@ export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChan
         setPending(null);
       } catch (err) {
         if (done) return;
-        // A lost answer, of the run or of the niche, is not the end of the search: ask again on the next tick.
+        // A lost answer, of the run or of the channel, is not the end of the search: ask again on the next tick.
         failures += 1;
         const refused = err instanceof ApiError && err.status >= 400 && err.status < 500;
         if (!refused && failures < 4) return;
@@ -109,14 +109,14 @@ export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChan
       done = true;
       clearInterval(timer);
     };
-  }, [pending, nicheId, onChanged]);
+  }, [pending, channelId, onChanged]);
 
   const search = async (term: string, lang: string) => {
     setError(null);
     setOutcome(null);
     setStarting(true);
     try {
-      const run = await api<DiscoveryRun>('POST', `/niches/${nicheId}/reference-search`, { seed: term, language: lang });
+      const run = await api<DiscoveryRun>('POST', `/channels/${channelId}/reference-search`, { seed: term, language: lang });
       setPending({ runId: run.id, before: references.videos });
     } catch (err) {
       const fields = fieldErrors(err);
@@ -147,7 +147,7 @@ export function ReferenceVideosCard({ niche, onChanged }: { niche: Niche; onChan
         <p className="min-w-0 flex-1 font-medium">{references.videos === 0 ? 'No reference videos yet.' : `This channel has ${videosText(references.videos)}.`}</p>
         {references.videos > 0 && <Button onClick={() => setWatching(true)}>Watch videos</Button>}
       </div>
-      {watching && <ReferenceDialog nicheId={nicheId} onClose={() => setWatching(false)} />}
+      {watching && <ReferenceDialog channelId={channelId} onClose={() => setWatching(false)} />}
       {references.sources.length > 0 && (
         <ul className="mt-2" aria-label="Searches the reference videos come from">
           {references.sources.map((s) => (

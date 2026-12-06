@@ -41,7 +41,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={tone}>{run.status === 'RUNNING' || run.status === 'QUEUED' ? 'Running' : run.status === 'DONE' ? 'Done' : 'Failed'}</Badge>
         <span className="text-muted">
-          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'niche' ? 'Search from a channel' : 'Manual run'} · {formatDateTime(run.startedAt)}
+          {run.trigger === 'weekly' ? 'Weekly run' : run.trigger === 'channel' ? 'Search from a channel' : 'Manual run'} · {formatDateTime(run.startedAt)}
         </span>
         {active(run) && <Spinner />}
       </div>
@@ -50,7 +50,7 @@ function RunStatus({ run }: { run: DiscoveryRun | null }) {
         candidate{run.candidates === 1 ? '' : 's'}
       </p>
       {run.error && <Notice tone="danger">{RUN_ERRORS[run.error] ?? `The run failed (${run.error}).`}</Notice>}
-      {run.note && <Notice tone="warn">{run.trigger === 'niche' && run.note === 'budget_reached' ? 'The search stopped at the quota budget of a run (Settings › Discovery).' : (RUN_NOTES[run.note] ?? run.note)}</Notice>}
+      {run.note && <Notice tone="warn">{run.trigger === 'channel' && run.note === 'budget_reached' ? 'The search stopped at the quota budget of a run (Settings › Discovery).' : (RUN_NOTES[run.note] ?? run.note)}</Notice>}
     </div>
   );
 }
@@ -65,7 +65,7 @@ function CandidateCard({ candidate, onChanged }: { candidate: NicheCandidate; on
     setBusy('create');
     setError(null);
     try {
-      const res = await api<{ candidate: NicheCandidate; nicheId: string }>('POST', `/discovery/candidates/${c.id}/create-niche`);
+      const res = await api<{ candidate: NicheCandidate; channelId: string }>('POST', `/discovery/candidates/${c.id}/create-channel`);
       onChanged(res.candidate);
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'invalid_state' ? 'This candidate was already created or dismissed. Reload the page.' : errorMessage(err));
@@ -122,7 +122,7 @@ function CandidateCard({ candidate, onChanged }: { candidate: NicheCandidate; on
           <>
             <p className="text-sm">{c.draft.summary}</p>
             <details className="rounded-md border border-line p-3 text-sm">
-              <summary className="cursor-pointer font-medium">Draft content</summary>
+              <summary className="cursor-pointer font-medium">Draft text</summary>
               <dl className="mt-3 flex flex-col gap-2">
                 {(
                   [
@@ -147,7 +147,7 @@ function CandidateCard({ candidate, onChanged }: { candidate: NicheCandidate; on
           <p className="text-sm text-muted">
             {c.draftStatus === 'skipped'
               ? 'Found by “Find reference videos” on a channel: these are reference videos of that channel, so no draft was written.'
-              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} The channel is then created without content, to write by hand.`}
+              : `${c.draftStatus === 'missing' ? 'No AI draft: no AI provider has a key (Settings › API keys).' : 'The AI did not write a draft for this one.'} The channel is then created with nothing written about it, to write by hand.`}
           </p>
         )}
 
@@ -158,8 +158,8 @@ function CandidateCard({ candidate, onChanged }: { candidate: NicheCandidate; on
 
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
-          {c.status === 'CREATED' && c.createdNicheId && (
-            <Link to={`/channels/new?step=content&channel=${c.createdNicheId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
+          {c.status === 'CREATED' && c.createdChannelId && (
+            <Link to={`/channels/new?step=content&channel=${c.createdChannelId}`} className="inline-flex min-h-10 items-center rounded-md border border-brand bg-brand px-4 py-2 text-sm font-medium text-on-brand">
               Set up channel
             </Link>
           )}
@@ -340,7 +340,7 @@ export function DiscoveryPage() {
               <Link to="/settings" className="text-info underline">
                 Settings › API keys › YouTube Data API
               </Link>
-              . An AI key there also lets Discovery draft each channel&apos;s content.
+              . An AI key there also lets Discovery draft each channel&apos;s text.
             </li>
             <li>Press Run now. A run takes a few minutes and spends at most the quota set in Settings › Discovery.</li>
           </ol>

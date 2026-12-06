@@ -2,16 +2,15 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Button, Card, Notice, TextField } from '../../components/ui.tsx';
 import { api, errorMessage, fieldErrors } from '../../lib/api.ts';
-import { handleOf } from '../../lib/handle.ts';
-import type { Niche, NicheReferences, North } from '../../lib/types.ts';
-import { ContentCards } from '../niches/NorthContent.tsx';
-import { ReferenceVideosCard } from '../niches/ReferenceVideos.tsx';
-import { CONNECT_FAILURES, ChannelRow, ConnectForm } from './ChannelConnection.tsx';
+import type { ChannelDetail, ChannelReferences } from '../../lib/types.ts';
+import { CONNECT_FAILURES, ChannelConnection } from './ChannelConnection.tsx';
 import { type ChannelContext, useChannel } from './ChannelScreen.tsx';
+import { ChannelTextForm } from './ChannelTextForm.tsx';
+import { ReferenceVideosCard } from './ReferenceVideos.tsx';
 
 /** The channel's name. */
-function NameCard({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'>) {
-  const [name, setName] = useState(niche.name);
+function NameCard({ channel, setChannel }: Pick<ChannelContext, 'channel' | 'setChannel'>) {
+  const [name, setName] = useState(channel.name);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -25,8 +24,8 @@ function NameCard({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'
     setErrors({});
     setBusy(true);
     try {
-      const n = await api<Niche>('PATCH', `/niches/${niche.id}`, { name: name.trim() });
-      setNiche(() => n);
+      const next = await api<ChannelDetail>('PATCH', `/channels/${channel.id}`, { name: name.trim() });
+      setChannel(() => next);
       setSaved(true);
     } catch (err) {
       setErrors(fieldErrors(err));
@@ -43,7 +42,7 @@ function NameCard({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'
         <TextField label="Name of the channel" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={100} />
         <div className="flex items-center gap-3 sm:pt-6">
           <Button type="submit" variant="primary" busy={busy}>
-            Save
+            Save name
           </Button>
           {saved && <output className="text-sm text-muted">Saved.</output>}
         </div>
@@ -57,43 +56,28 @@ function NameCard({ niche, setNiche }: Pick<ChannelContext, 'niche' | 'setNiche'
   );
 }
 
-/** The settings tab: name, the YouTube account and identity, references and content. */
+/** The settings tab: name, the text of the channel, the YouTube account and identity, and the references. */
 export function ChannelSettingsTab() {
-  const { niche, setNiche, youtube, others, reload } = useChannel();
+  const { channel, setChannel, reload } = useChannel();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // Google's redirect lands here with ?result=; the message stays after the address is cleaned.
   const [result] = useState(() => ({ result: params.get('result'), reason: params.get('reason') }));
-  const [versions, setVersions] = useState<North[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (params.has('result')) setParams({}, { replace: true });
   }, [params, setParams]);
 
-  useEffect(() => {
-    let cancelled = false;
-    api<North[]>('GET', `/niches/${niche.id}/norths`)
-      .then((v) => !cancelled && setVersions(v))
-      .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
-    return () => {
-      cancelled = true;
-    };
-  }, [niche.id]);
-
   // Stable: the card polls a search with it, and a new function on every render would restart the wait.
-  const referencesChanged = useCallback((references: NicheReferences) => setNiche((old) => ({ ...old, references })), [setNiche]);
-
-  const connected = Boolean(youtube?.connected && youtube.active);
+  const referencesChanged = useCallback((references: ChannelReferences) => setChannel((old) => ({ ...old, references })), [setChannel]);
 
   const remove = async () => {
-    // Without a YouTube account the API deletes what was already made for the channel too (ADR 0027).
-    const made = youtube && !youtube.connected ? [youtube.identity && 'the identity'].filter(Boolean) : [];
-    const also = made.length > 0 ? ` This also deletes ${made.join(', ')}.` : '';
-    if (!window.confirm(`Delete the channel “${niche.name}” and its content?${also}`)) return;
+    const also = channel.identity ? ' This also deletes its identity.' : '';
+    if (!window.confirm(`Delete the channel “${channel.name}”?${also}`)) return;
     setError(null);
     try {
-      await api('DELETE', `/niches/${niche.id}`);
+      await api('DELETE', `/channels/${channel.id}`);
       navigate('/channels');
     } catch (err) {
       setError(errorMessage(err));
@@ -108,44 +92,14 @@ export function ChannelSettingsTab() {
           {CONNECT_FAILURES[result.reason ?? ''] ?? 'Something went wrong with Google. Try again.'}
         </Notice>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
-      <NameCard niche={niche} setNiche={setNiche} />
+      <NameCard channel={channel} setChannel={setChannel} />
       <Card>
-        <h2 className="text-lg font-semibold">YouTube</h2>
-        {youtube && (
-          <ul>
-            <ChannelRow channel={youtube} onChanged={reload} />
-          </ul>
-        )}
-        {others.length > 0 && (
-          <div className="mt-4">
-            <Notice tone="warn">A channel takes one YouTube account. Disconnect these others.</Notice>
-            <ul>
-              {others.map((o) => (
-                <ChannelRow key={o.id} channel={o} onChanged={reload} />
-              ))}
-            </ul>
-          </div>
-        )}
-        {!connected && (
-          <div className="mt-3">
-            <p className="mb-3 text-sm text-muted">
-              Create the channel on YouTube with the name <strong>{niche.name}</strong> <span className="break-all font-mono text-xs">@{handleOf(niche.name)}</span>, then sign in to Google with the account that owns it.
-            </p>
-            <ConnectForm nicheId={niche.id} fixed={youtube && !youtube.connected ? youtube.language : undefined} />
-          </div>
-        )}
+        <h2 className="mb-3 text-lg font-semibold">About</h2>
+        <ChannelTextForm channel={channel} onSaved={(next) => setChannel(() => next)} />
       </Card>
-      <ContentCards
-        niche={niche}
-        versions={versions}
-        language={youtube?.language}
-        onSaved={(saved) => {
-          setNiche((n) => ({ ...n, north: saved }));
-          setVersions((v) => [saved, ...v.filter((x) => x.version !== saved.version)]);
-        }}
-      />
-      <ReferenceVideosCard niche={niche} onChanged={referencesChanged} />
+      <ChannelConnection channel={channel} onChanged={reload} />
+      <ReferenceVideosCard channel={channel} onChanged={referencesChanged} />
+      {error && <Notice tone="danger">{error}</Notice>}
       <div>
         <Button variant="danger" onClick={() => void remove()}>
           Delete channel

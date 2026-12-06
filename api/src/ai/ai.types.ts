@@ -25,7 +25,7 @@ export function chatUsage(u: { prompt_tokens?: number; completion_tokens?: numbe
 export interface JsonRequest<S extends z.ZodType> {
   /** System instructions. Never put user-supplied text here (plan section 4): it goes in `input`. */
   instructions: string;
-  /** The data the model works on (theme, notes, north), delimited by the caller. */
+  /** The data the model works on (topic, channel text), delimited by the caller. */
   input: string;
   schema: S;
   /** Name of the task, for logs. */

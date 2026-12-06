@@ -39,7 +39,7 @@ function cutBytes(text: string, max: number): string {
 /** A tag's share of the 500 characters: YouTube quotes a tag with a space (+2) and puts a comma between tags. */
 const tagCost = (tag: string) => tag.length + (/\s/.test(tag) ? 2 : 0);
 
-export function uploadMetadata(video: Pick<WorkVideo, 'title' | 'description' | 'tags' | 'theme'>, language: string): VideoMetadata {
+export function uploadMetadata(video: Pick<WorkVideo, 'title' | 'description' | 'tags' | 'topic'>, language: string): VideoMetadata {
   const tags: string[] = [];
   let total = 0;
   for (const t of video.tags) {
@@ -53,7 +53,7 @@ export function uploadMetadata(video: Pick<WorkVideo, 'title' | 'description' | 
   return {
     snippet: {
       // YouTube refuses < and > in titles and descriptions.
-      title: cutChars((video.title ?? video.theme).replaceAll(/[<>]/g, ''), TITLE_MAX_CHARS),
+      title: cutChars((video.title ?? video.topic).replaceAll(/[<>]/g, ''), TITLE_MAX_CHARS),
       description: cutBytes((video.description ?? '').replaceAll(/[<>]/g, ''), DESCRIPTION_MAX_BYTES),
       tags,
       defaultLanguage: language,

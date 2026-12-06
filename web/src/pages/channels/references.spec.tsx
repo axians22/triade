@@ -1,118 +1,20 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi } from '../../test/api-mock.ts';
-import { channel, niche, NICHE_ID, north } from '../../test/fixtures.ts';
+import { CHANNEL_ID, detail } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import type { DiscoveryRun } from '../../lib/types.ts';
 import { POLL_MS } from '../discovery/DiscoveryPage.tsx';
 import { searchOutcome, seedError } from './ReferenceVideos.tsx';
-import { draftToNorth, emptyNorthDraft, validateNorth } from './north-form.ts';
 
-describe('north form', () => {
-  it('requires the text fields, checks durations and the 10,000 character total', () => {
-    const e = validateNorth({ ...emptyNorthDraft(), durationMinMinutes: '20', durationMaxMinutes: '10' });
-    expect(e.narrator).toBe('Required.');
-    expect(e.closingCall).toBeUndefined();
-    expect(e.durationMinMinutes).toMatch(/more than the maximum/);
-    const long = { ...emptyNorthDraft(), narrator: 'a'.repeat(2000), centralTheme: 'b'.repeat(2000), promise: 'c', structure: 'd'.repeat(4000), toneAndVocabulary: 'e'.repeat(2000), audience: 'f'.repeat(1000) };
-    expect(validateNorth(long)['']).toMatch(/more than 10,000/);
-  });
-
-  it('splits lists one item per line', () => {
-    const n = draftToNorth({ ...emptyNorthDraft(), forbiddenTopics: ' a \n\n b ', voices: 'x' });
-    expect(n.forbiddenTopics).toEqual(['a', 'b']);
-    expect(n.variations.voices).toEqual(['x']);
-  });
-});
-
-const SETTINGS_TAB = `/channels/${NICHE_ID}/settings`;
-const shared = { 'GET /channels': { body: [] } };
-
-describe('Settings of a channel', () => {
-  it('shows the current north and history, and saves an edit as a new version', async () => {
-    let versions = [north(2), north(1)];
-    const calls = mockApi({
-      ...shared,
-      'GET /niches/:id': () => ({ body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: versions[0] } }),
-      'GET /niches/:id/norths': () => ({ body: versions }),
-      'PUT /niches/:id/north': (req) => {
-        const saved = { ...north(3), ...(req.body as object) };
-        versions = [saved, ...versions];
-        return { body: saved };
-      },
-    });
-    renderApp(SETTINGS_TAB);
-    expect(await screen.findByText('Current version: v2')).toBeInTheDocument();
-    expect(screen.getByText('A calm historian')).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: 'View v1' }));
-    expect(screen.getByRole('button', { name: 'Hide v1' })).toHaveAttribute('aria-expanded', 'true');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Edit content' }));
-    const narrator = screen.getByLabelText('Narrator');
-    await userEvent.clear(narrator);
-    await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
-    expect(await screen.findByText('Required.')).toBeInTheDocument();
-    await userEvent.type(narrator, 'A curious engineer');
-    await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
-    expect(await screen.findByText('Current version: v3')).toBeInTheDocument();
-    expect(screen.getByText('Content saved as version 3.')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ narrator: 'A curious engineer', forbiddenTopics: ['politics'], variations: { music: ['piano'] } });
-    expect(screen.getByText('A curious engineer')).toBeInTheDocument();
-  });
-
-  it('rewrites an older version from a prompt, in the language of the YouTube channel', async () => {
-    const calls = mockApi({
-      ...shared,
-      'GET /channels': { body: [channel({ nicheId: NICHE_ID, language: 'es' })] },
-      'GET /niches/:id': { body: niche({ north: north(1) }) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'POST /niches/:id/content-draft': { body: { ...north(1), narrator: 'A new voice', prompt: 'Mornings' } },
-    });
-    renderApp(SETTINGS_TAB);
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit content' }));
-    expect(screen.getByLabelText('Language of the audience')).toHaveValue('es');
-    await userEvent.type(screen.getByLabelText('Prompt'), 'Mornings');
-    await userEvent.click(screen.getByRole('button', { name: 'Generate content' }));
-    expect(await screen.findByText(/The AI filled every field/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Narrator')).toHaveValue('A new voice');
-    expect(calls.find((c) => c.path.endsWith('/content-draft'))?.body).toEqual({ language: 'es', prompt: 'Mornings' });
-    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
-  });
-
-  it('maps API field errors to the form', async () => {
-    mockApi({
-      ...shared,
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'PUT /niches/:id/north': { status: 400, body: { error: 'validation_failed', details: [{ path: 'variations.voices', message: 'Too many items' }] } },
-    });
-    renderApp(SETTINGS_TAB);
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit content' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save as a new version' }));
-    expect(await screen.findByText('Too many items')).toBeInTheDocument();
-  });
-
-  it('shows why a channel cannot be deleted', async () => {
-    mockApi({
-      ...shared,
-      'GET /niches/:id': { body: { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '', north: north(1) } },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'DELETE /niches/:id': { status: 409, body: { error: 'niche_in_use' } },
-    });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    renderApp(SETTINGS_TAB);
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete channel' }));
-    await waitFor(() => expect(screen.getByText(/still has/)).toBeInTheDocument());
-    expect(within(document.body).getByRole('heading', { name: 'Inventions' })).toBeInTheDocument();
-  });
-});
+const SETTINGS_TAB = `/channels/${CHANNEL_ID}/settings`;
 
 const searchRun = (over: Partial<DiscoveryRun> = {}): DiscoveryRun => ({
-  id: 'r9', status: 'DONE', trigger: 'niche', startedAt: '2026-12-02T10:00:00.000Z', finishedAt: '2026-12-02T10:00:20.000Z',
+  id: 'r9', status: 'DONE', trigger: 'channel', startedAt: '2026-12-02T10:00:00.000Z', finishedAt: '2026-12-02T10:00:20.000Z',
   unitsUsed: 106, unitsBudget: 3000, pairsPlanned: 1, pairsDone: 1, error: null, note: null, candidates: 1, ...over,
 });
 
-const nicheBody = (references: unknown) => niche({ north: north(1), references });
+const withReferences = (references: unknown) => detail({ references });
 /** The Reference videos card, once the page has loaded. */
 const findReferences = async () => within((await screen.findByRole('heading', { name: 'Reference videos' })).closest('section')!);
 /** Lets one poll interval pass. */
@@ -130,10 +32,8 @@ describe('Reference videos of a channel', () => {
 
   it('opens a pop-up with the videos, a page at a time, to watch on YouTube', async () => {
     const calls = mockApi({
-      ...shared,
-      'GET /niches/:id': () => ({ body: nicheBody({ sources: [{ seed: 'history', language: 'en' }], videos: 11 }) }),
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'GET /niches/:id/reference-videos': ({ query }) => {
+      'GET /channels/:id': () => ({ body: withReferences({ sources: [{ seed: 'history', language: 'en' }], videos: 11 }) }),
+      'GET /channels/:id/reference-videos': ({ query }) => {
         const page = Number(query.get('page'));
         return { body: { items: [outlier(page)], total: 11, page, pageSize: 10 } };
       },
@@ -156,10 +56,8 @@ describe('Reference videos of a channel', () => {
     let references = { sources: [{ seed: 'history', language: 'en' }], videos: 4 };
     let status: DiscoveryRun['status'] = 'RUNNING';
     const calls = mockApi({
-      ...shared,
-      'GET /niches/:id': () => ({ body: nicheBody(references) }),
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0, pairsDone: 0, unitsUsed: 0, finishedAt: null }) },
+      'GET /channels/:id': () => ({ body: withReferences(references) }),
+      'POST /channels/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0, pairsDone: 0, unitsUsed: 0, finishedAt: null }) },
       // Another run is the latest one: the card follows its own run.
       'GET /discovery/runs': () => ({ body: { latest: searchRun({ id: 'other', trigger: 'manual' }), recent: [searchRun({ id: 'other', trigger: 'manual' }), searchRun({ status })] } }),
     });
@@ -183,7 +81,7 @@ describe('Reference videos of a channel', () => {
     await userEvent.selectOptions(box.getByLabelText('Language'), 'pt');
     await userEvent.click(box.getByRole('button', { name: 'Find reference videos' }));
     expect(await box.findByText(/Searching YouTube/)).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: `/niches/${NICHE_ID}/reference-search`, body: { seed: 'ancient Rome', language: 'pt' } });
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({ path: `/channels/${CHANNEL_ID}/reference-search`, body: { seed: 'ancient Rome', language: 'pt' } });
     expect(box.getByRole('button', { name: 'Find reference videos' })).toBeDisabled();
     expect(box.getByRole('button', { name: 'Search again: history · English' })).toBeDisabled();
 
@@ -209,10 +107,8 @@ describe('Reference videos of a channel', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let lost = 3;
     mockApi({
-      ...shared,
-      'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
+      'GET /channels/:id': { body: withReferences({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
+      'POST /channels/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
       'GET /discovery/runs': () => (lost-- > 0 ? { status: 502, body: {} } : { body: { latest: searchRun({ candidates: 0, pairsDone: 0, note: 'youtube_quota_exceeded' }), recent: [searchRun({ candidates: 0, pairsDone: 0, note: 'youtube_quota_exceeded' })] } }),
     });
     renderApp(SETTINGS_TAB);
@@ -237,10 +133,8 @@ describe('Reference videos of a channel', () => {
   it('says when no video stood out, from the Search again button of a source', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const calls = mockApi({
-      ...shared,
-      'GET /niches/:id': { body: nicheBody({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'POST /niches/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
+      'GET /channels/:id': { body: withReferences({ sources: [{ seed: 'history', language: 'es' }], videos: 1 }) },
+      'POST /channels/:id/reference-search': { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) },
       'GET /discovery/runs': { body: { latest: searchRun({ candidates: 0 }), recent: [searchRun({ candidates: 0 })] } },
     });
     renderApp(SETTINGS_TAB);
@@ -257,10 +151,8 @@ describe('Reference videos of a channel', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let busy = true;
     mockApi({
-      ...shared,
-      'GET /niches/:id': { body: nicheBody({ sources: [], videos: 0 }) },
-      'GET /niches/:id/norths': { body: [north(1)] },
-      'POST /niches/:id/reference-search': () => (busy ? { status: 409, body: { error: 'discovery_running' } } : { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) }),
+      'GET /channels/:id': { body: withReferences({ sources: [], videos: 0 }) },
+      'POST /channels/:id/reference-search': () => (busy ? { status: 409, body: { error: 'discovery_running' } } : { status: 202, body: searchRun({ status: 'QUEUED', candidates: 0 }) }),
       'GET /discovery/runs': { body: { latest: null, recent: [searchRun({ status: 'FAILED', error: 'youtube_key_missing', candidates: 0 })] } },
     });
     renderApp(SETTINGS_TAB);

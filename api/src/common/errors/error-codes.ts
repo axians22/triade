@@ -26,16 +26,12 @@ export enum ErrorCode {
   AI_UNAVAILABLE = 'ai_unavailable',
   /** 409: a YouTube connection must be started from PUBLIC_URL, where Google sends the browser back. */
   WRONG_ADDRESS = 'wrong_address',
-  /** 409: another niche already uses this slug. */
-  SLUG_TAKEN = 'slug_taken',
-  /** 409: the niche still has channels or videos. */
-  NICHE_IN_USE = 'niche_in_use',
-  /** 409: the niche already has an active channel in this language. */
-  CHANNEL_EXISTS = 'channel_exists',
+  /** 409: the channel still has a YouTube connection or videos. */
+  CHANNEL_IN_USE = 'channel_in_use',
   /** 409: the channel is disconnected. */
   CHANNEL_INACTIVE = 'channel_inactive',
-  /** 409: the channel's niche has no north yet. */
-  NORTH_MISSING = 'north_missing',
+  /** 409: nothing was written yet about what the channel is. */
+  ABOUT_MISSING = 'about_missing',
   /** 409: the video's state does not allow this action (retry, cancel). */
   INVALID_STATE = 'invalid_state',
   /** 409: a Discovery run is already queued or running. */

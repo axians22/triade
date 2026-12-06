@@ -19,7 +19,7 @@ describe('migrations and seed on triade_test', () => {
   it('creates every table of the schema', async () => {
     const rows = await prisma.$queryRaw<{ tablename: string }[]>`
       SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename`;
-    expect(rows.map((r) => r.tablename)).toEqual(expect.arrayContaining(['niches', 'youtube_channels', 'videos', 'settings']));
+    expect(rows.map((r) => r.tablename)).toEqual(expect.arrayContaining(['channels', 'videos', 'settings']));
   });
 
   it('seeds the settings row with the defaults and never overwrites an edit', async () => {

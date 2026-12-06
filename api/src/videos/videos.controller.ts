@@ -7,10 +7,10 @@ import { byteRange } from './byte-range.js';
 import { VideosService } from './videos.service.js';
 
 const idParam = new ZodValidationPipe(z.uuid());
-/** Plan section 4: theme up to 200 characters, "how it should be" up to 1,000. */
+/** Plan section 4: topic up to 200 characters, "how it should be" up to 1,000. */
 const createBody = z.strictObject({
   channelId: z.uuid(),
-  theme: z.string().trim().min(1).max(200),
+  topic: z.string().trim().min(1).max(200),
   howItShouldBe: z.string().trim().max(1000).default(''),
 });
 const pageQuery = z.strictObject({

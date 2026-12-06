@@ -40,10 +40,10 @@ export class DiscoveryController {
     return this.discovery.candidates(q);
   }
 
-  /** Creates the niche and its first north version from the AI draft (editable afterwards). */
-  @Post('candidates/:id/create-niche')
-  createNiche(@Param('id', idParam) id: string) {
-    return this.discovery.createNiche(id);
+  /** Creates a channel from the candidate and its AI draft (editable afterwards). */
+  @Post('candidates/:id/create-channel')
+  createChannel(@Param('id', idParam) id: string) {
+    return this.discovery.createChannel(id);
   }
 
   @Post('candidates/:id/dismiss')

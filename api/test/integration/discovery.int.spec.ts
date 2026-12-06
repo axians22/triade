@@ -183,11 +183,10 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     const list = (await get('/discovery/candidates')).body;
     expect(list.every((c: { draftStatus: string; draft: unknown }) => c.draftStatus === 'missing' && c.draft === null)).toBe(true);
 
-    // Creating a niche from a draftless candidate gives a niche without a north, named after the seed.
-    const res = await post(`/discovery/candidates/${list[0].id}/create-niche`);
+    // Creating a channel from a draftless candidate gives one with no text yet, named after the seed.
+    const res = await post(`/discovery/candidates/${list[0].id}/create-channel`);
     expect(res.status).toBe(201);
-    const niche = await get(`/niches/${res.body.nicheId}`);
-    expect(niche.body).toMatchObject({ name: 'History (pt)', slug: 'history-pt', north: null });
+    expect((await get(`/channels/${res.body.channelId}`)).body).toMatchObject({ name: 'History (pt)', language: 'pt-BR', about: '', connected: false });
   });
 
   it('allows one run at a time (409 discovery_running) and marks a run interrupted by a restart', async () => {
@@ -202,23 +201,20 @@ describe('Discovery (real database, faked YouTube Data API and AI)', () => {
     await discovery.whenIdle();
   });
 
-  it('creates the niche and its first north version from the draft, with a suffix when the slug is taken', async () => {
+  it('creates a channel with the text of the draft, once', async () => {
     await withKeys();
     await runToEnd();
-    await post('/niches').send({ name: 'Taken', slug: 'forgotten-empires-explained' });
     const [first, second] = (await get('/discovery/candidates')).body;
 
-    const res = await post(`/discovery/candidates/${first.id}/create-niche`);
+    const res = await post(`/discovery/candidates/${first.id}/create-channel`);
     expect(res.status).toBe(201);
-    expect(res.body.candidate).toMatchObject({ status: 'CREATED', createdNicheId: res.body.nicheId });
-    const niche = (await get(`/niches/${res.body.nicheId}`)).body;
-    expect(niche).toMatchObject({ name: DRAFT.nicheName, slug: 'forgotten-empires-explained-2' });
-    expect(niche.north).toMatchObject({ version: 1, narrator: DRAFT.north.narrator, centralTheme: DRAFT.north.theme, forbiddenTopics: DRAFT.north.forbidden, durationMinMinutes: 8, durationMaxMinutes: 25 });
+    expect(res.body.candidate).toMatchObject({ status: 'CREATED', createdChannelId: res.body.channelId });
+    const channel = (await get(`/channels/${res.body.channelId}`)).body;
+    expect(channel).toMatchObject({ name: DRAFT.nicheName, language: 'pt-BR', durationMinMinutes: 8, durationMaxMinutes: 25, references: { sources: [{ seed: 'history', language: 'pt' }] } });
+    expect(channel.about).toContain(`Narrator: ${DRAFT.north.narrator}`);
+    expect(channel.about).toContain(`Forbidden topics: ${DRAFT.north.forbidden.join('; ')}`);
 
-    // Editable afterwards: a new north version.
-    expect((await api().put(`/api/niches/${niche.id}/north`).set('Origin', ORIGIN).send({ ...niche.north, id: undefined, nicheId: undefined, version: undefined, createdById: undefined, createdAt: undefined, promise: 'Edited' })).status).toBe(200);
-
-    expect((await post(`/discovery/candidates/${first.id}/create-niche`)).status).toBe(409);
+    expect((await post(`/discovery/candidates/${first.id}/create-channel`)).status).toBe(409);
     expect((await post(`/discovery/candidates/${first.id}/dismiss`)).status).toBe(409);
 
     const dismissed = await post(`/discovery/candidates/${second.id}/dismiss`);

@@ -14,7 +14,7 @@ import { TEST_GOOGLE_CLIENT, TEST_KEYS_FILE, TEST_VIDEOS_DIR } from '../env.js';
 import { factoryHandlers, fakeFactory, renderedFile } from '../fakes/factory.js';
 import { fakeGoogleState, googleHandlers } from '../fakes/google.js';
 import { fakeYoutube, youtubeUploadHandlers } from '../fakes/youtube-upload.js';
-import { validNorth } from '../fixtures/north.js';
+import { ABOUT } from '../fixtures/about.js';
 import { createTestApp, ORIGIN, startConsent } from '../helpers/app.js';
 import { GoogleClientService } from '../../src/google/google-client.service.js';
 
@@ -36,8 +36,8 @@ const completion = (content: string) => ({
 });
 
 /**
- * The whole Phase 1 flow through the HTTP API, as the panel drives it: keys and settings are set, a niche with its
- * north is created and a channel connected (Google faked), a video is asked for; the worker runs SCRIPT
+ * The whole Phase 1 flow through the HTTP API, as the panel drives it: keys and settings are set, a channel is created and
+ * connected to YouTube (Google faked), a video is asked for; the worker runs SCRIPT
  * (AI faked), RENDER (MoneyPrinterTurbo faked) and UPLOAD (YouTube faked) and the video ends UPLOADED, private.
  */
 describe('pipeline end to end (real database, every outside service faked)', () => {
@@ -72,36 +72,36 @@ describe('pipeline end to end (real database, every outside service faked)', () 
   const send = (method: 'post' | 'put', path: string, body: unknown) => api()[method](path).set('Origin', ORIGIN).send(body as object);
   const get = (path: string) => api().get(path);
 
-  it('takes a typed theme to a private YouTube upload', async () => {
-    // The Google OAuth client, keys (all encrypted in the database), settings, niche + north.
+  it('takes a typed topic to a private YouTube upload', async () => {
+    // The Google OAuth client, keys (all encrypted in the database), settings, a channel.
     expect((await send('put', '/api/admin/google-client', TEST_GOOGLE_CLIENT)).status).toBe(200);
     expect((await send('put', '/api/admin/keys/groq', { key: 'gsk_test-groq-key-1234' })).status).toBe(200);
     expect((await send('put', '/api/admin/keys/pexels', { key: 'pexels-secret-key-1111' })).status).toBe(200);
     expect((await send('put', '/api/admin/settings', { aiProviderOrder: ['groq'], videoFormat: 'long', voiceProvider: 'edge', voiceName: 'en-US-AriaNeural' })).status).toBe(200);
-    const niche = await send('post', '/api/niches', { name: 'Calm evenings', north: validNorth });
-    expect(niche.status).toBe(201);
-    expect(niche.body.north.version).toBe(1);
+    const channel = await send('post', '/api/channels', { name: 'Calm evenings', language: 'en', about: ABOUT, durationMinMinutes: 8, durationMaxMinutes: 12 });
+    expect(channel.status).toBe(201);
+    expect(channel.body).toMatchObject({ connected: false, about: ABOUT });
 
     // Connect the channel through Google's consent round trip.
     const google = fakeGoogleState();
     google.codes.set('code-1', { accessToken: 'access-1', refreshToken: 'refresh-token-1' });
     google.channels.set('access-1', { id: 'UC_e2e', title: 'Calm Evenings EN' });
     server.use(...googleHandlers(google));
-    const { state, cookie } = await startConsent(app, '/api/channels/connect', { nicheId: niche.body.id, language: 'en' });
+    const { state, cookie } = await startConsent(app, `/api/channels/${channel.body.id}/connect`, {});
     const back = await api().get('/api/channels/oauth/callback').set('Cookie', cookie).query({ code: 'code-1', state });
     expect(back.headers.location).toMatch(/\/channels\/[\w-]+\/settings\?result=connected$/);
     server.resetHandlers();
     const channels = await get('/api/channels');
-    expect(channels.body).toHaveLength(1);
-    expect(channels.body[0]).toMatchObject({ title: 'Calm Evenings EN', nicheName: 'Calm evenings', language: 'en', tokenState: 'connected', active: true });
+    expect(channels.body.total).toBe(1);
+    expect(channels.body.items[0]).toMatchObject({ youtubeTitle: 'Calm Evenings EN', name: 'Calm evenings', language: 'en', tokenState: 'connected', active: true });
 
     // Ask for the video.
-    const created = await send('post', '/api/videos', { channelId: channels.body[0].id, theme: 'Breathing after work', howItShouldBe: 'Warm and slow' });
+    const created = await send('post', '/api/videos', { channelId: channel.body.id, topic: 'Breathing after work', howItShouldBe: 'Warm and slow' });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ state: 'QUEUED', northVersion: 1 });
+    expect(created.body).toMatchObject({ state: 'QUEUED', channelName: 'Calm evenings' });
     const id: string = created.body.id;
 
-    // Worker, SCRIPT: the free AI writes from the north.
+    // Worker, SCRIPT: the free AI writes from the channel text.
     server.use(
       http.get(GROQ_MODELS, () => HttpResponse.json({ data: [] })),
       http.post(GROQ_CHAT, () => HttpResponse.json(completion(JSON.stringify(scriptAnswer)))),

@@ -52,7 +52,7 @@ export type DiscoveryLanguage = (typeof DISCOVERY_LANGUAGES)[number];
 export interface DiscoveryRun {
   id: string;
   status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
-  /** 'manual', 'weekly', or 'niche': a search for the reference videos of one niche, started from the niche page. */
+  /** 'manual', 'weekly', or 'channel': a search for the reference videos of one channel, started from its page. */
   trigger: string;
   startedAt: string;
   finishedAt: string | null;
@@ -110,7 +110,7 @@ export interface NicheCandidate {
   draftError: string | null;
   draft: NicheDraft | null;
   status: CandidateStatus;
-  createdNicheId: string | null;
+  createdChannelId: string | null;
   createdAt: string;
 }
 
@@ -126,48 +126,7 @@ export interface KeyStatus {
 
 export type KeyTestResult = { slot: KeySlot; ok: true; ms: number; model?: string } | { slot: KeySlot; ok: false; ms: number; code: string; model?: string };
 
-export interface NorthVariations {
-  voices: string[];
-  music: string[];
-  openings: string[];
-  visuals: string[];
-}
-
-/** PUT /api/niches/:id/north body. */
-export interface NorthInput {
-  narrator: string;
-  centralTheme: string;
-  promise: string;
-  structure: string;
-  durationMinMinutes: number;
-  durationMaxMinutes: number;
-  toneAndVocabulary: string;
-  audience: string;
-  forbiddenTopics: string[];
-  closingCall: string;
-  variations: NorthVariations;
-  /** The free text the fields were written from; empty when typed by hand. */
-  prompt: string;
-}
-
-export interface North extends NorthInput {
-  id: string;
-  nicheId: string;
-  version: number;
-  createdAt: string;
-}
-
-export interface NicheSummary {
-  id: string;
-  name: string;
-  slug: string;
-  createdAt: string;
-  northVersion: number | null;
-  /** The languages of its channels or, while it has none, of the Discovery candidates it came from (pt-BR, en...). */
-  languages: string[];
-}
-
-/** The reference (outlier) videos "Generate new video" models the videos of a niche on. */
+/** GET /api/channels/:id/reference-videos. */
 export interface ReferenceVideoPage {
   items: { videoId: string; title: string; url: string; thumbnail: string | null; views: number; ratio: number; durationSeconds: number; channelTitle: string }[];
   total: number;
@@ -183,28 +142,12 @@ export interface PhotoPage {
   pageSize: number;
 }
 
-export interface NicheReferences {
+/** The reference (outlier) videos "Generate new video" models the videos of a channel on. */
+export interface ChannelReferences {
   /** The searches they come from: a term and a Discovery language, sorted. */
   sources: { seed: string; language: string }[];
-  /** How many distinct reference videos the niche has in all, used or not. */
+  /** How many distinct reference videos the channel has in all, used or not. */
   videos: number;
-}
-
-export interface Niche {
-  id: string;
-  name: string;
-  slug: string;
-  createdAt: string;
-  north: North | null;
-  references: NicheReferences;
-}
-
-/** A channel (a niche) as the first screen lists it. */
-export interface ChannelLine {
-  id: string;
-  name: string;
-  hasContent: boolean;
-  youtube: { id: string; language: string; active: boolean; connected: boolean; tokenState: TokenState | null } | null;
 }
 
 export type TokenState = 'connected' | 'expiring' | 'expired' | 'error';
@@ -218,18 +161,19 @@ export interface ChannelIdentity {
   createdAt: string;
 }
 
+/** GET /api/channels (an item). */
 export interface Channel {
   id: string;
-  /** Null while no YouTube account was ever connected (ADR 0027), like connectedAt, expiresAt and tokenState. */
-  youtubeChannelId: string | null;
-  connected: boolean;
-  /** The title on YouTube; the channel's name while there is no account. */
-  title: string;
-  /** What the panel calls the channel: the niche's name. */
   name: string;
-  nicheId: string;
-  nicheName: string;
   language: string;
+  /** What the channel is, in the owner's words; empty until written. */
+  about: string;
+  durationMinMinutes: number;
+  durationMaxMinutes: number;
+  /** Null while no YouTube account was ever connected, like youtubeTitle, connectedAt, expiresAt and tokenState. */
+  youtubeChannelId: string | null;
+  youtubeTitle: string | null;
+  connected: boolean;
   connectedAt: string | null;
   expiresAt: string | null;
   tokenState: TokenState | null;
@@ -240,7 +184,20 @@ export interface Channel {
   identityPhoto: { provider: string; author: string; pageUrl: string; query: string; version: string } | null;
   /** The Edge TTS voice of this channel; null uses the one in Settings. */
   voiceName: string | null;
+  /** False after the YouTube account was disconnected: no video is made until it is connected again. */
   active: boolean;
+  createdAt: string;
+}
+
+/** GET /api/channels/:id. */
+export type ChannelDetail = Channel & { references: ChannelReferences };
+
+/** GET /api/channels: a page at a time. */
+export interface ChannelPage {
+  items: Channel[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export type VideoState = 'QUEUED' | 'SCRIPTING' | 'SCRIPTED' | 'RENDERING' | 'RENDERED' | 'UPLOADING' | 'UPLOADED' | 'FAILED' | 'CANCELLED';
@@ -254,7 +211,7 @@ export interface VideoJob {
   lastError: string | null;
 }
 
-/** An outlier video of the niche (Discovery) a theme is modelled on. */
+/** An outlier video (Discovery) a topic is modelled on. */
 export interface VideoSource {
   title: string;
   url: string;
@@ -266,12 +223,9 @@ export interface VideoSource {
 export interface Video {
   id: string;
   channelId: string;
-  channelTitle: string;
-  nicheId: string;
-  nicheName: string;
+  channelName: string;
   language: string;
-  northVersion: number;
-  theme: string;
+  topic: string;
   howItShouldBe: string;
   state: VideoState;
   /** Rendered, and its upload waits for a YouTube account to be connected (ADR 0027). */
@@ -287,7 +241,7 @@ export interface Video {
   hasFile: boolean;
   youtubeVideoId: string | null;
   uploadedAt: string | null;
-  /** The outlier video the theme was modelled on, when it was made from one. */
+  /** The outlier video the topic was modelled on, when it was made from one. */
   source: VideoSource | null;
   createdAt: string;
   updatedAt: string;
@@ -303,19 +257,11 @@ export interface VideoPage {
 
 /** GET /channels/:id/next-video: whether "Generate new video" can make one now. */
 export interface NextVideo {
-  blocked: 'token' | 'no_north' | 'no_outliers' | 'busy' | null;
+  blocked: 'token' | 'no_about' | 'no_outliers' | 'busy' | null;
   outliersLeft: number;
 }
 
 /** What "Generate new video" did (POST /channels/:id/next-video). */
 export interface MakeResult {
   result: 'video' | 'failed' | NonNullable<NextVideo['blocked']>;
-}
-
-/** GET /niches/lines: the channels of the first screen, a page at a time. */
-export interface ChannelLinePage {
-  items: ChannelLine[];
-  total: number;
-  page: number;
-  pageSize: number;
 }

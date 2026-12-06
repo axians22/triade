@@ -25,62 +25,47 @@ export const SETTINGS: Settings = {
   updatedAt: '2026-11-29T12:00:00.000Z',
 };
 
-export const NORTH_INPUT = {
-  narrator: 'A calm historian',
-  centralTheme: 'Forgotten inventions',
-  promise: 'One surprising story per video',
-  structure: 'Hook, story, twist, lesson',
-  durationMinMinutes: 8,
-  durationMaxMinutes: 12,
-  toneAndVocabulary: 'Plain, warm',
-  audience: 'Curious adults',
-  forbiddenTopics: ['politics'],
-  closingCall: '',
-  variations: { voices: [], music: ['piano'], openings: [], visuals: [] },
-  prompt: '',
-};
+export const CHANNEL_ID = '22222222-2222-4222-8222-222222222222';
 
-export const NICHE_ID = '11111111-1111-4111-8111-111111111111';
-
-export function north(version: number) {
-  return { ...NORTH_INPUT, id: `n-${version}`, nicheId: NICHE_ID, version, createdAt: '2026-11-29T12:00:00.000Z' };
-}
-
+/** One channel as GET /channels gives it. */
 export function channel(over: Record<string, unknown> = {}) {
   return {
-    id: '22222222-2222-4222-8222-222222222222',
-    youtubeChannelId: 'UC123',
-    connected: true,
-    title: 'Inventions EN',
-    name: (over.name ?? over.title ?? 'Inventions EN') as string,
-    nicheId: NICHE_ID,
-    nicheName: 'Inventions',
+    id: CHANNEL_ID,
+    name: 'Inventions',
     language: 'en',
+    about: 'Forgotten inventions, told by a calm historian.',
+    durationMinMinutes: 8,
+    durationMaxMinutes: 12,
+    youtubeChannelId: 'UC123',
+    youtubeTitle: 'Inventions EN',
+    connected: true,
     connectedAt: '2026-11-29T12:00:00.000Z',
     expiresAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
     tokenState: 'connected',
     lastError: null,
     dailyUploadCap: null,
     identity: null,
-    identityPhoto: null, voiceName: null,
+    identityPhoto: null,
+    voiceName: null,
     active: true,
+    createdAt: '2026-11-29T12:00:00.000Z',
     ...over,
   };
 }
 
-/** A channel started without a YouTube account (ADR 0027), as GET /channels gives it. */
+/** A channel that never had a YouTube account (ADR 0027). */
 export function unconnected(over: Record<string, unknown> = {}) {
-  return channel({ youtubeChannelId: null, connected: false, title: 'Inventions', connectedAt: null, expiresAt: null, tokenState: null, ...over });
+  return channel({ youtubeChannelId: null, youtubeTitle: null, connected: false, connectedAt: null, expiresAt: null, tokenState: null, ...over });
 }
 
-/** One channel as GET /niches/:id gives it. */
-export function niche(over: Record<string, unknown> = {}) {
-  return { id: NICHE_ID, name: 'Inventions', slug: 'inventions', createdAt: '2026-11-29T12:00:00.000Z', north: null, references: { sources: [], videos: 0 }, ...over };
+/** One channel as GET /channels/:id gives it. */
+export function detail(over: Record<string, unknown> = {}) {
+  return { ...channel(), references: { sources: [] as { seed: string; language: string }[], videos: 0 }, ...over };
 }
 
-/** What the screen of a channel reads besides GET /channels. */
-export function channelScreen(over: Record<string, unknown> = {}) {
-  return { 'GET /niches/:id': { body: niche(over) }, 'GET /niches/:id/norths': { body: [] } };
+/** A page of GET /channels. */
+export function channelPage(items: unknown[], total = items.length, page = 1) {
+  return { items, total, page, pageSize: 50 };
 }
 
 export const VIDEO_ID = '33333333-3333-4333-8333-333333333333';
@@ -88,13 +73,10 @@ export const VIDEO_ID = '33333333-3333-4333-8333-333333333333';
 export function video(over: Record<string, unknown> = {}) {
   return {
     id: VIDEO_ID,
-    channelId: '22222222-2222-4222-8222-222222222222',
-    channelTitle: 'Inventions EN',
-    nicheId: NICHE_ID,
-    nicheName: 'Inventions',
+    channelId: CHANNEL_ID,
+    channelName: 'Inventions',
     language: 'en',
-    northVersion: 2,
-    theme: 'The stapler',
+    topic: 'The stapler',
     howItShouldBe: 'Funny',
     state: 'QUEUED',
     waitingForYoutube: false,
@@ -109,7 +91,6 @@ export function video(over: Record<string, unknown> = {}) {
     youtubeVideoId: null,
     uploadedAt: null,
     source: null,
-   
     createdAt: '2026-11-30T10:00:00.000Z',
     updatedAt: '2026-11-30T10:00:00.000Z',
     ...over,

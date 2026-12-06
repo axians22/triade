@@ -119,7 +119,7 @@ describe('photo of the channel identity (real database, faked AI and photo sites
 
   it('a change of language drops the identity and its photo', async () => {
     await send('post', `${base()}/identity`);
-    await prisma.youtubeChannel.update({ where: { id: seeded.channelId }, data: { youtubeChannelId: null, connectedAt: null, expiresAt: null } });
+    await prisma.channel.update({ where: { id: seeded.channelId }, data: { youtubeChannelId: null, youtubeTitle: null, connectedAt: null, expiresAt: null } });
     const res = await send('patch', base(), { language: 'en' });
     expect(res.body).toMatchObject({ identity: null, identityPhoto: null });
     expect(await prisma.channelPhoto.count()).toBe(0);

@@ -5,7 +5,7 @@ import { DeferStepError, MAX_ATTEMPTS, PermanentStepError, RetryableStepError } 
 import { JobQueue } from '../../src/queue/job-queue.service.js';
 import { type StepHandler, VideoWorker } from '../../src/queue/video-worker.js';
 import { createTestPrisma, resetDatabase } from '../db/reset.js';
-import { seedChannel, type SeededChannel } from '../fixtures/channel.js';
+import { seedChannel, VIDEO_TEXT, type SeededChannel } from '../fixtures/channel.js';
 import { createTestApp } from '../helpers/app.js';
 
 describe('video job queue and worker (real database)', () => {
@@ -40,7 +40,7 @@ describe('video job queue and worker (real database)', () => {
   afterAll(async () => app.close());
 
   async function newVideo(): Promise<string> {
-    const v = await prisma.video.create({ data: { channelId: seeded.channelId, nicheNorthVersionId: seeded.northId, theme: 't', howItShouldBe: '' } });
+    const v = await prisma.video.create({ data: { channelId: seeded.channelId, ...VIDEO_TEXT, topic: 't', howItShouldBe: '' } });
     await prisma.$transaction((tx) => queue.enqueue(tx, v.id, 'SCRIPT'));
     return v.id;
   }

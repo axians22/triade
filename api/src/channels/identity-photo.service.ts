@@ -80,7 +80,7 @@ export class IdentityPhotoService {
   }
 
   private async requireIdentity(channelId: string): Promise<void> {
-    const channel = await this.prisma.youtubeChannel.findUnique({ where: { id: channelId }, select: { identity: true } });
+    const channel = await this.prisma.channel.findUnique({ where: { id: channelId }, select: { identity: true } });
     if (!channel) throw AppException.notFound('Channel not found');
     if (!parseIdentity(channel.identity)) throw new AppException(ErrorCode.INVALID_STATE, 'The channel has no identity yet', HttpStatus.CONFLICT);
   }

@@ -65,10 +65,10 @@ export function VideosPage() {
               <li key={v.id} className="flex flex-col gap-1 border-b border-line py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
                 <div className="min-w-0 flex-1">
                   <Link to={`/videos/${v.id}`} className="font-medium text-brand underline-offset-2 hover:underline">
-                    {v.title ?? v.theme}
+                    {v.title ?? v.topic}
                   </Link>
                   <p className="truncate text-sm text-muted">
-                    {v.channelTitle} · {v.language} · {formatDateTime(v.createdAt)}
+                    {v.channelName} · {v.language} · {formatDateTime(v.createdAt)}
                   </p>
                   {v.state === 'FAILED' && <p className="text-sm text-danger">{failureText(v.failureReason)}</p>}
                 </div>

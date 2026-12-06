@@ -1,17 +1,17 @@
 import { z } from 'zod';
-import type { NorthInput } from '../niches/niches.domain.js';
+import type { VideoLength } from '../channels/channel-text.js';
 import { escapeData } from '../steps/script-prompt.js';
 import type { OutlierVideo } from './discovery.domain.js';
 
 /**
- * The AI draft of a discovered niche (ADR 0015): a name, a summary, the format and a north that follows
- * docs/08-aplicacao.md section 5 (the Ashtar "allowed / blocked" table). The outlier titles go to the model only as
- * delimited data, never as instructions.
+ * The AI draft of a discovered niche (ADR 0015): a name, a summary, the format and the editorial line ("north") that
+ * follows docs/08-aplicacao.md section 5 (the Ashtar "allowed / blocked" table), which becomes the text of the channel
+ * created from it. The outlier titles go to the model only as delimited data, never as instructions.
  */
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
-// Field limits under the north's own (src/niches/niches.domain.ts), and together under its 10,000 characters.
+// Together well under the channel text limit (src/channels/channel-text.ts ABOUT_MAX).
 export const draftNorthSchema = z.object({
   narrator: text(800),
   theme: text(800),
@@ -65,22 +65,18 @@ export function parseDraft(value: unknown): NicheDraft | null {
   return res.success ? res.data : null;
 }
 
-/** The first north version of a niche created from a draft; a Short lasts 1 minute, a long video the Settings range. */
-export function draftToNorth(draft: NicheDraft, longRange: { min: number; max: number }): NorthInput {
+/** The text and length of a channel created from a draft; a Short lasts 1 minute, a long video the Settings range. */
+export function draftToChannel(draft: NicheDraft, longRange: { min: number; max: number }): { about: string } & VideoLength {
   const n = draft.north;
   const long = draft.format === 'long';
-  return {
-    narrator: n.narrator,
-    centralTheme: n.theme,
-    promise: n.promise,
-    structure: n.structure,
-    durationMinMinutes: long ? longRange.min : 1,
-    durationMaxMinutes: long ? longRange.max : 1,
-    toneAndVocabulary: n.tone,
-    audience: n.audience,
-    forbiddenTopics: n.forbidden,
-    closingCall: '',
-    variations: { voices: [], music: [], openings: [], visuals: [] },
-    prompt: '',
-  };
+  const about = [
+    `Narrator: ${n.narrator}`,
+    `Central theme: ${n.theme}`,
+    `Promise: ${n.promise}`,
+    `Structure: ${n.structure}`,
+    `Tone and vocabulary: ${n.tone}`,
+    `Audience: ${n.audience}`,
+    ...(n.forbidden.length > 0 ? [`Forbidden topics: ${n.forbidden.join('; ')}`] : []),
+  ].join('\n');
+  return { about, durationMinMinutes: long ? longRange.min : 1, durationMaxMinutes: long ? longRange.max : 1 };
 }

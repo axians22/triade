@@ -50,7 +50,7 @@ export class JobQueue {
              OR (status = 'RUNNING' AND locked_until < ${now}))
             -- An upload waits, untouched, while its channel has no YouTube account (ADR 0027).
             AND NOT (step = 'UPLOAD' AND EXISTS (
-              SELECT 1 FROM videos v JOIN youtube_channels c ON c.id = v.channel_id
+              SELECT 1 FROM videos v JOIN channels c ON c.id = v.channel_id
               WHERE v.id = video_jobs.video_id AND c.youtube_channel_id IS NULL))
           ORDER BY run_after, created_at
           LIMIT 1

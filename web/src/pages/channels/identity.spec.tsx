@@ -1,13 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi } from '../../test/api-mock.ts';
-import { channel, channelScreen, NICHE_ID } from '../../test/fixtures.ts';
+import { CHANNEL_ID, detail } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/render.tsx';
 import { voicesFor } from './ChannelIdentity.tsx';
 import { avatarSvg, bannerSvg, initials, inkOn } from './identity-art.ts';
 
 const identity = { tagline: 'Um minuto para virar o dia', about: 'Todo dia, um minuto de foco.', signOff: 'Agora vai lá e faz.', colors: { background: '#101820', primary: '#fee715', accent: '#ff5a36' }, createdAt: '2026-12-01T10:00:00.000Z' };
-const pt = (over: Record<string, unknown> = {}) => channel({ title: 'Energia Instantânea', language: 'pt-BR', ...over });
+const pt = (over: Record<string, unknown> = {}) => detail({ name: 'Energia Instantânea', youtubeTitle: 'Energia Instantânea', language: 'pt-BR', ...over });
 
 describe('identity art', () => {
   it('draws the initials and the tagline, escaped, in the channel colours', () => {
@@ -41,8 +41,7 @@ describe('Channel identity', () => {
     let current = pt({ identity });
     const photo = { id: '11', thumbnail: 'https://pixabay.com/get/web-11.jpg', author: 'author11', pageUrl: 'https://pixabay.com/photos/ruins-11/' };
     const calls = mockApi({
-      ...channelScreen(),
-      'GET /channels': () => ({ body: [current] }),
+      'GET /channels/:id': () => ({ body: current }),
       'GET /channels/:id/identity/photos': ({ query }) => ({ body: { provider: 'pixabay', items: [photo], total: 20, page: Number(query.get('page')), pageSize: 9 } }),
       'GET /channels/:id/identity/photo': { body: 'bytes' },
       'PUT /channels/:id/identity/photo': () => {
@@ -50,7 +49,7 @@ describe('Channel identity', () => {
         return { body: current };
       },
     });
-    renderApp(`/channels/${NICHE_ID}/settings`);
+    renderApp(`/channels/${CHANNEL_ID}/settings`);
     const card = within(await screen.findByRole('region', { name: 'Identity of Energia Instantânea' }));
     await userEvent.click(card.getByRole('button', { name: 'Add a photo' }));
     await userEvent.type(card.getByLabelText('Search photos'), 'ruins');
@@ -72,14 +71,13 @@ describe('Channel identity', () => {
   it('an admin creates the identity and sees the avatar, the banner and the texts', async () => {
     let current = pt();
     const calls = mockApi({
-      ...channelScreen(),
-      'GET /channels': () => ({ body: [current] }),
+      'GET /channels/:id': () => ({ body: current }),
       'POST /channels/:id/identity': () => {
         current = pt({ identity });
         return { body: current };
       },
     });
-    renderApp(`/channels/${NICHE_ID}/settings`);
+    renderApp(`/channels/${CHANNEL_ID}/settings`);
     const card = await screen.findByRole('region', { name: 'Identity of Energia Instantânea' });
     expect(within(card).getByText(/^No identity yet/)).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Create identity' }));
@@ -96,8 +94,7 @@ describe('Channel identity', () => {
   it('an admin edits the texts and picks the channel voice', async () => {
     let current = pt({ identity });
     const calls = mockApi({
-      ...channelScreen(),
-      'GET /channels': () => ({ body: [current] }),
+      'GET /channels/:id': () => ({ body: current }),
       'PUT /channels/:id/identity': (req) => {
         current = pt({ identity: { ...(req.body as object), createdAt: identity.createdAt } });
         return { body: current };
@@ -107,7 +104,7 @@ describe('Channel identity', () => {
         return { body: current };
       },
     });
-    renderApp(`/channels/${NICHE_ID}/settings`);
+    renderApp(`/channels/${CHANNEL_ID}/settings`);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit identity' }));
     const signOff = screen.getByLabelText('Sign-off');
     await userEvent.clear(signOff);

@@ -94,49 +94,6 @@ model Settings {
   @@map("settings")
 }
 
-/// A content niche. Its north (editorial line) is shared by every channel of the niche, whatever the language.
-model Niche {
-  id         String           @id @default(uuid()) @db.Uuid
-  name       String           @db.VarChar(100)
-  /// URL-friendly id: lowercase letters, digits and hyphens.
-  slug       String           @unique @db.VarChar(60)
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  norths     NicheNorth[]
-  channels   YoutubeChannel[]
-  candidates NicheCandidate[]
-
-  @@map("niches")
-}
-
-/// One version of a niche's north (docs/08-aplicacao.md section 5.1). Rows are never edited: each edit adds the
-/// next version, the highest one is current, and every video keeps the version it was written with.
-model NicheNorth {
-  id                 String   @id @default(uuid()) @db.Uuid
-  nicheId            String   @map("niche_id") @db.Uuid
-  version            Int
-  narrator           String
-  centralTheme       String   @map("central_theme")
-  promise            String
-  structure          String
-  durationMinMinutes Int      @map("duration_min_minutes")
-  durationMaxMinutes Int      @map("duration_max_minutes")
-  toneAndVocabulary  String   @map("tone_and_vocabulary")
-  audience           String
-  forbiddenTopics    String[] @map("forbidden_topics")
-  closingCall        String   @map("closing_call")
-  /// Voices, music, openings and visuals that alternate between videos (src/niches/niches.domain.ts).
-  variations         Json
-  /// The free text the fields were written from (ADR 0026); empty when typed by hand.
-  prompt             String   @default("")
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  niche  Niche   @relation(fields: [nicheId], references: [id], onDelete: Cascade)
-  videos Video[]
-
-  @@unique([nicheId, version])
-  @@map("niche_norths")
-}
-
 /// The state of a channel's OAuth tokens (src/channels/channels.domain.ts computeTokenState).
 enum ChannelTokenState {
   connected
@@ -147,51 +104,55 @@ enum ChannelTokenState {
   @@map("channel_token_state")
 }
 
-/// Where a channel publishes: its YouTube account (ADR 0007), connected by an admin, or none yet (ADR 0027), in
-/// which case it already holds the page and the videos, and uploads wait. One per niche and language. Tokens are AES-256-GCM
-/// encrypted with TOKEN_ENCRYPTION_KEY, bound to the row id; they never leave the server.
-model YoutubeChannel {
-  id                String            @id @db.Uuid
-  /// Null until an account is connected (ADR 0027); connectedAt and expiresAt are null with it.
-  youtubeChannelId  String?           @unique @map("youtube_channel_id") @db.VarChar(64)
-  title             String            @db.VarChar(200)
-  nicheId           String            @map("niche_id") @db.Uuid
+/// A channel (ADR 0030): a name, the language and one text about what it is, and the YouTube account it publishes to,
+/// connected later or never (ADR 0027): without one it already holds the videos, and uploads wait. Tokens are
+/// AES-256-GCM encrypted with TOKEN_ENCRYPTION_KEY, bound to the row id; they never leave the server.
+model Channel {
+  id                 String            @id @default(uuid()) @db.Uuid
+  name               String            @db.VarChar(100)
   /// BCP-47 tag (en, pt, pt-BR): the scripts are written in this language.
-  language          String            @db.VarChar(16)
-  accessCiphertext  Bytes?            @map("access_ciphertext")
-  accessIv          Bytes?            @map("access_iv")
-  accessAuthTag     Bytes?            @map("access_auth_tag")
+  language           String            @db.VarChar(16)
+  /// What the channel is and how its videos talk, in the owner's words; empty until written.
+  about              String            @default("")
+  /// How long a video lasts, when the video format of Settings is not "short".
+  durationMinMinutes Int               @map("duration_min_minutes")
+  durationMaxMinutes Int               @map("duration_max_minutes")
+  /// Null until an account is connected; youtubeTitle, connectedAt and expiresAt are null with it.
+  youtubeChannelId   String?           @unique @map("youtube_channel_id") @db.VarChar(64)
+  youtubeTitle       String?           @map("youtube_title") @db.VarChar(200)
+  accessCiphertext   Bytes?            @map("access_ciphertext")
+  accessIv           Bytes?            @map("access_iv")
+  accessAuthTag      Bytes?            @map("access_auth_tag")
   /// When the access token stops working (about an hour after it was issued).
-  accessExpiresAt   DateTime?         @map("access_expires_at") @db.Timestamptz(3)
-  refreshCiphertext Bytes?            @map("refresh_ciphertext")
-  refreshIv         Bytes?            @map("refresh_iv")
-  refreshAuthTag    Bytes?            @map("refresh_auth_tag")
-  keyVersion        Int               @default(1) @map("key_version")
-  connectedAt       DateTime?         @map("connected_at") @db.Timestamptz(3)
+  accessExpiresAt    DateTime?         @map("access_expires_at") @db.Timestamptz(3)
+  refreshCiphertext  Bytes?            @map("refresh_ciphertext")
+  refreshIv          Bytes?            @map("refresh_iv")
+  refreshAuthTag     Bytes?            @map("refresh_auth_tag")
+  keyVersion         Int               @default(1) @map("key_version")
+  connectedAt        DateTime?         @map("connected_at") @db.Timestamptz(3)
   /// connectedAt + 7 days: refresh tokens of an OAuth app in Testing mode stop working then.
-  expiresAt         DateTime?         @map("expires_at") @db.Timestamptz(3)
+  expiresAt          DateTime?         @map("expires_at") @db.Timestamptz(3)
   /// Refreshed hourly and whenever Google refuses the token; the API recomputes it on every read.
-  tokenState        ChannelTokenState @default(connected) @map("token_state")
-  lastError         String?           @map("last_error") @db.VarChar(500)
+  tokenState         ChannelTokenState @default(connected) @map("token_state")
+  lastError          String?           @map("last_error") @db.VarChar(500)
   /// Overrides Settings.dailyUploadCap for this channel when set.
-  dailyUploadCap    Int?              @map("daily_upload_cap")
+  dailyUploadCap     Int?              @map("daily_upload_cap")
   /// What makes the channel recognisable (ADR 0018): { tagline, about, signOff, colors, createdAt }. Null until an
   /// admin creates it. Read through parseIdentity.
-  identity          Json?
+  identity           Json?
   /// The Edge TTS voice of this channel's videos; null uses Settings.voiceName.
-  voiceName         String?           @map("voice_name") @db.VarChar(100)
+  voiceName          String?           @map("voice_name") @db.VarChar(100)
   /// False after a disconnect: the tokens are wiped and the row stays for the videos that used it.
-  active            Boolean           @default(true)
-  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  active             Boolean           @default(true)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  niche  Niche         @relation(fields: [nicheId], references: [id], onDelete: Restrict)
-  photo  ChannelPhoto?
-  ideas  VideoIdea[]
-  videos Video[]
+  photo      ChannelPhoto?
+  ideas      VideoIdea[]
+  videos     Video[]
+  candidates NicheCandidate[]
 
-  @@unique([nicheId, language])
-  @@map("youtube_channels")
+  @@map("channels")
 }
 
 /// Plan section 2: QUEUED -> SCRIPTING -> SCRIPTED -> RENDERING -> RENDERED -> UPLOADING -> UPLOADED; any step
@@ -229,40 +190,41 @@ enum JobStatus {
   @@map("job_status")
 }
 
-/// A video asked for by staff: theme and "how it should be", written with the niche north current at creation.
+/// A video asked for: topic and "how it should be", written with the channel text as it was then.
 model Video {
-  id                  String     @id @default(uuid()) @db.Uuid
-  channelId           String     @map("channel_id") @db.Uuid
-  /// The north version current when the video was created; later edits of the north do not change it.
-  nicheNorthVersionId String     @map("niche_north_version_id") @db.Uuid
-  theme               String     @db.VarChar(200)
-  howItShouldBe       String     @map("how_it_should_be") @db.VarChar(1000)
-  state               VideoState @default(QUEUED)
-  failedStep          VideoStep? @map("failed_step")
+  id                 String     @id @default(uuid()) @db.Uuid
+  channelId          String     @map("channel_id") @db.Uuid
+  /// The channel's text and length when the video was asked for; later edits do not change it.
+  channelAbout       String     @map("channel_about")
+  durationMinMinutes Int        @map("duration_min_minutes")
+  durationMaxMinutes Int        @map("duration_max_minutes")
+  topic              String     @db.VarChar(200)
+  howItShouldBe      String     @map("how_it_should_be") @db.VarChar(1000)
+  state              VideoState @default(QUEUED)
+  failedStep         VideoStep? @map("failed_step")
   /// A stable code (script_invalid, token_expired, render_invalid, factory_unavailable...).
-  failureReason       String?    @map("failure_reason") @db.VarChar(100)
-  title               String?    @db.VarChar(100)
-  description         String?
-  script              String?
-  searchTerms         String[]   @map("search_terms")
-  tags                String[]
+  failureReason      String?    @map("failure_reason") @db.VarChar(100)
+  title              String?    @db.VarChar(100)
+  description        String?
+  script             String?
+  searchTerms        String[]   @map("search_terms")
+  tags               String[]
   /// MoneyPrinterTurbo task id: a restart during RENDER polls this task instead of creating another.
-  factoryTaskId       String?    @map("factory_task_id") @db.VarChar(100)
+  factoryTaskId      String?    @map("factory_task_id") @db.VarChar(100)
   /// MP4 path inside VIDEOS_DIR.
-  videoPath           String?    @map("video_path") @db.VarChar(500)
+  videoPath          String?    @map("video_path") @db.VarChar(500)
   /// YouTube resumable upload session, stored before the first chunk: a restart during UPLOAD resumes it.
-  uploadSessionUrl    String?    @map("upload_session_url") @db.VarChar(2000)
+  uploadSessionUrl   String?    @map("upload_session_url") @db.VarChar(2000)
   /// Stored as soon as YouTube finishes the upload (before the job completes), so the upload never runs twice.
-  youtubeVideoId      String?    @map("youtube_video_id") @db.VarChar(64)
-  uploadedAt          DateTime?  @map("uploaded_at") @db.Timestamptz(3)
+  youtubeVideoId     String?    @map("youtube_video_id") @db.VarChar(64)
+  uploadedAt         DateTime?  @map("uploaded_at") @db.Timestamptz(3)
   /// 9:16 or 16:9, as it was rendered.
-  aspect              String?    @db.VarChar(8)
-  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  aspect             String?    @db.VarChar(8)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  channel Channel    @relation(fields: [channelId], references: [id], onDelete: Restrict)
   idea    VideoIdea?
-  north   NicheNorth     @relation(fields: [nicheNorthVersionId], references: [id], onDelete: Restrict)
   jobs    VideoJob[]
 
   @@index([createdAt])
@@ -357,11 +319,11 @@ model NicheCandidate {
   /// The AI draft: nicheName, summary, format and north (src/discovery/discovery-draft.ts).
   draft              Json?
   status             NicheCandidateStatus @default(NEW)
-  createdNicheId     String?              @map("created_niche_id") @db.Uuid
+  createdChannelId   String?              @map("created_channel_id") @db.Uuid
   createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  run   DiscoveryRun @relation(fields: [runId], references: [id], onDelete: Cascade)
-  niche Niche?       @relation(fields: [createdNicheId], references: [id], onDelete: SetNull)
+  run     DiscoveryRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  channel Channel?     @relation(fields: [createdChannelId], references: [id], onDelete: SetNull)
 
   @@index([runId, score])
   @@map("niche_candidates")
@@ -394,27 +356,27 @@ model ChannelPhoto {
   bytes     Bytes
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
 
   @@map("channel_photos")
 }
 
-/// A video theme the AI wrote for a channel from one outlier video of its niche (ADR 0017). An outlier is used
+/// A video topic the AI wrote for a channel from one of its reference (outlier) videos (ADR 0017). An outlier is used
 /// at most once per channel.
 model VideoIdea {
   id            String   @id @default(uuid()) @db.Uuid
   channelId     String   @map("channel_id") @db.Uuid
-  /// YouTube id of the outlier the theme is modelled on.
+  /// YouTube id of the outlier the topic is modelled on.
   sourceVideoId String   @map("source_video_id") @db.VarChar(32)
   /// The outlier as Discovery stored it (src/discovery/discovery.domain.ts OutlierVideo). Read through parseSource.
   source        Json
-  theme         String   @db.VarChar(200)
+  topic         String   @db.VarChar(200)
   howItShouldBe String   @map("how_it_should_be") @db.VarChar(1000)
   videoId       String?  @unique @map("video_id") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  channel YoutubeChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  video   Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  video   Video?  @relation(fields: [videoId], references: [id], onDelete: SetNull)
 
   @@unique([channelId, sourceVideoId])
   @@index([channelId, createdAt])

@@ -6,6 +6,8 @@ import { parseCookies } from '../common/http/cookies.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { channelVoiceSchema, identitySchema } from './channel-identity.js';
+import { ChannelReferencesService } from './channel-references.service.js';
+import { aboutSchema, channelNameSchema, minutesSchema } from './channel-text.js';
 import { languageSchema } from './channels.domain.js';
 import { ChannelsService } from './channels.service.js';
 import { newBrowserToken, OAUTH_COOKIE, OAUTH_STATE_TTL_MS } from './oauth-state.js';
@@ -14,26 +16,32 @@ import { newBrowserToken, OAUTH_COOKIE, OAUTH_STATE_TTL_MS } from './oauth-state
 const OAUTH_COOKIE_PATH = '/api/channels/oauth';
 
 const idParam = new ZodValidationPipe(z.uuid());
-const connectBody = z.strictObject({ nicheId: z.uuid(), language: languageSchema });
+const textFields = { name: channelNameSchema, language: languageSchema, about: aboutSchema, durationMinMinutes: minutesSchema, durationMaxMinutes: minutesSchema };
+const createBody = z.strictObject({ ...textFields, about: aboutSchema.optional(), durationMinMinutes: minutesSchema.optional(), durationMaxMinutes: minutesSchema.optional() });
 const patchBody = z
-  .strictObject({ dailyUploadCap: z.number().int().min(1).max(50).nullable().optional(), voiceName: channelVoiceSchema.nullable().optional(), language: languageSchema.optional() })
-  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send dailyUploadCap, voiceName or language');
+  .strictObject({ ...textFields, dailyUploadCap: z.number().int().min(1).max(50).nullable(), voiceName: channelVoiceSchema.nullable() })
+  .partial()
+  .refine((b) => Object.values(b).some((v) => v !== undefined), 'send at least one field to change');
+const pageNumber = z.coerce.number().int().min(1).max(100_000).default(1);
+const listQuery = z.strictObject({ page: pageNumber, pageSize: z.coerce.number().int().min(1).max(100).default(50), attention: z.enum(['true', 'false']).default('false') });
+const referenceQuery = z.strictObject({ page: pageNumber, pageSize: z.coerce.number().int().min(1).max(50).default(10) });
 const identityBody = z.strictObject(identitySchema.shape);
 // Anything Google sends back; every value is checked before use (the state by its HMAC).
 const callbackQuery = z.object({ code: z.string().max(2048).optional(), state: z.string().max(2048).optional(), error: z.string().max(200).optional() });
 
-/** Channels and their YouTube accounts: list, start, connect, reconnect, change and disconnect (docs/08-aplicacao.md section 4). */
+/** Channels (ADR 0030): list, create, change and delete; connect and disconnect their YouTube account; identity. */
 @Controller('channels')
 export class ChannelsController {
   constructor(
     private readonly channels: ChannelsService,
+    private readonly references: ChannelReferencesService,
     private readonly config: AppConfig,
   ) {}
 
   /** Never returns tokens. */
   @Get()
-  list() {
-    return this.channels.list();
+  list(@Query(new ZodValidationPipe(listQuery)) q: z.output<typeof listQuery>) {
+    return this.channels.list(q.page, q.pageSize, q.attention === 'true');
   }
 
   /**
@@ -48,22 +56,26 @@ export class ChannelsController {
     res.redirect(302, target);
   }
 
-  /** A channel without a YouTube account yet, to make its page and videos first (ADR 0027). */
+  @Get(':id')
+  get(@Param('id', idParam) id: string) {
+    return this.channels.get(id);
+  }
+
+  /** The channel's reference (outlier) videos, best ratio first, a page at a time. */
+  @Get(':id/reference-videos')
+  referenceVideos(@Param('id', idParam) id: string, @Query(new ZodValidationPipe(referenceQuery)) q: z.output<typeof referenceQuery>) {
+    return this.references.videos(id, q.page, q.pageSize);
+  }
+
   @Post()
-  create(@Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
-    return this.channels.createUnconnected(body);
+  create(@Body(new ZodValidationPipe(createBody)) body: z.output<typeof createBody>) {
+    return this.channels.create(body);
   }
 
-  @Post('connect')
+  @Post(':id/connect')
   @HttpCode(200)
-  connect(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body(new ZodValidationPipe(connectBody)) body: z.output<typeof connectBody>) {
-    return this.startConsent(req, res, (binding) => this.channels.connectUrl(binding, body));
-  }
-
-  @Post(':id/reconnect')
-  @HttpCode(200)
-  reconnect(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Param('id', idParam) id: string) {
-    return this.startConsent(req, res, (binding) => this.channels.reconnectUrl(binding, id));
+  connect(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Param('id', idParam) id: string) {
+    return this.startConsent(req, res, (binding) => this.channels.connectUrl(binding, id));
   }
 
   /**
@@ -89,7 +101,7 @@ export class ChannelsController {
     return this.channels.update(id, body);
   }
 
-  /** The AI writes the identity (tagline, about, sign-off, colours) from the channel name and the niche north. */
+  /** The AI writes the identity (tagline, about, sign-off, colours) from the channel name and text. */
   @Post(':id/identity')
   @HttpCode(200)
   createIdentity(@Param('id', idParam) id: string) {
@@ -101,9 +113,15 @@ export class ChannelsController {
     return this.channels.saveIdentity(id, body);
   }
 
-  @Delete(':id')
+  @Delete(':id/youtube')
   @HttpCode(204)
   async disconnect(@Param('id', idParam) id: string): Promise<void> {
     await this.channels.disconnect(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@Param('id', idParam) id: string): Promise<void> {
+    await this.channels.remove(id);
   }
 }

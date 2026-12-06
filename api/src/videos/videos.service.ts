@@ -1,7 +1,7 @@
 import type { FileHandle } from 'node:fs/promises';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException, ErrorCode } from '../common/errors/error-codes.js';
-import type { NicheNorth, Prisma, Video, VideoIdea, VideoJob, YoutubeChannel } from '../generated/prisma/client.js';
+import type { Channel, Prisma, Video, VideoIdea, VideoJob } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import { InvalidVideoFileError, openStoredVideo } from '../factory/video-file.js';
@@ -21,12 +21,9 @@ export interface VideoJobView {
 export interface VideoView {
   id: string;
   channelId: string;
-  channelTitle: string;
-  nicheId: string;
-  nicheName: string;
+  channelName: string;
   language: string;
-  northVersion: number;
-  theme: string;
+  topic: string;
   howItShouldBe: string;
   state: Video['state'];
   /** Rendered, and its upload waits for a YouTube account to be connected (ADR 0027). */
@@ -42,7 +39,7 @@ export interface VideoView {
   hasFile: boolean;
   youtubeVideoId: string | null;
   uploadedAt: string | null;
-  /** The outlier video the theme was modelled on, for a video made from a reference video (ADR 0017). */
+  /** The outlier video the topic was modelled on, for a video made from a reference video (ADR 0017). */
   source: { title: string; url: string; views: number; ratio: number; channelTitle: string } | null;
   createdAt: string;
   updatedAt: string;
@@ -51,7 +48,7 @@ export interface VideoView {
 
 export interface NewVideo {
   channelId: string;
-  theme: string;
+  topic: string;
   howItShouldBe: string;
 }
 
@@ -63,8 +60,8 @@ export interface VideoPage {
 }
 
 /** What a video row needs to become a VideoView. */
-export const VIDEO_RELATIONS = { channel: { include: { niche: { select: { name: true } } } }, north: { select: { version: true } }, idea: { select: { source: true } } } as const;
-type VideoRow = Video & { channel: YoutubeChannel & { niche: { name: string } }; north: Pick<NicheNorth, 'version'>; idea: Pick<VideoIdea, 'source'> | null };
+export const VIDEO_RELATIONS = { channel: true, idea: { select: { source: true } } } as const;
+type VideoRow = Video & { channel: Channel; idea: Pick<VideoIdea, 'source'> | null };
 
 /** Videos asked for, and their retry and cancel (plan section 2). */
 @Injectable()
@@ -77,7 +74,7 @@ export class VideosService {
     private readonly config: AppConfig,
   ) {}
 
-  /** Queues a video with the north version current now and its SCRIPT job. */
+  /** Queues a video with a copy of the channel's text as it is now, and its SCRIPT job. */
   async create(input: NewVideo): Promise<VideoView> {
     const id = await this.prisma.$transaction((tx) => this.createIn(tx, input));
     return this.get(id);
@@ -85,13 +82,13 @@ export class VideosService {
 
   /** The same inside a caller's transaction. */
   async createIn(tx: Prisma.TransactionClient, input: NewVideo): Promise<string> {
-    const channel = await tx.youtubeChannel.findUnique({ where: { id: input.channelId } });
+    const channel = await tx.channel.findUnique({ where: { id: input.channelId } });
     if (!channel) throw AppException.notFound('Channel not found');
     if (!channel.active) throw new AppException(ErrorCode.CHANNEL_INACTIVE, 'This channel is disconnected', HttpStatus.CONFLICT);
-    const north = await tx.nicheNorth.findFirst({ where: { nicheId: channel.nicheId }, orderBy: { version: 'desc' }, select: { id: true } });
-    if (!north) throw new AppException(ErrorCode.NORTH_MISSING, 'Write the niche north before asking for videos', HttpStatus.CONFLICT);
+    if (!channel.about.trim()) throw new AppException(ErrorCode.ABOUT_MISSING, 'Write what the channel is about before asking for videos', HttpStatus.CONFLICT);
+    const { about: channelAbout, durationMinMinutes, durationMaxMinutes } = channel;
     const v = await tx.video.create({
-      data: { channelId: channel.id, nicheNorthVersionId: north.id, theme: input.theme, howItShouldBe: input.howItShouldBe },
+      data: { channelId: channel.id, channelAbout, durationMinMinutes, durationMaxMinutes, topic: input.topic, howItShouldBe: input.howItShouldBe },
     });
     await this.queue.enqueue(tx, v.id, 'SCRIPT');
     this.logger.log(`Video ${v.id} queued`);
@@ -201,12 +198,9 @@ export function toVideoView(r: VideoRow, jobs?: VideoJob[]): VideoView {
   return {
     id: r.id,
     channelId: r.channelId,
-    channelTitle: r.channel.niche.name,
-    nicheId: r.channel.nicheId,
-    nicheName: r.channel.niche.name,
+    channelName: r.channel.name,
     language: r.channel.language,
-    northVersion: r.north.version,
-    theme: r.theme,
+    topic: r.topic,
     howItShouldBe: r.howItShouldBe,
     state: r.state,
     waitingForYoutube: r.state === 'RENDERED' && r.channel.youtubeChannelId === null,

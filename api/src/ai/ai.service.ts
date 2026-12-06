@@ -12,7 +12,7 @@ import { AI_PROVIDERS, type AiProviderId, modelOf } from './provider-ids.js';
 export interface JsonPrompt {
   /** System instructions: fixed text written by us, never user input. */
   instructions: string;
-  /** User-supplied data (theme, notes, north), already delimited (e.g. inside <theme> tags). */
+  /** User-supplied data (topic, channel text), already delimited (e.g. inside <topic> tags). */
   input: string;
   /** Task name, for logs. */
   name: string;

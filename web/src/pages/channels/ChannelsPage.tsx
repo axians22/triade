@@ -1,25 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Badge, Button, buttonClass, Card, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
+import { Pager } from '../../components/Pager.tsx';
+import { Badge, buttonClass, Card, Notice, PageHeader, Spinner } from '../../components/ui.tsx';
 import { api, errorMessage } from '../../lib/api.ts';
-import type { ChannelLine, ChannelLinePage } from '../../lib/types.ts';
+import type { Channel, ChannelPage } from '../../lib/types.ts';
 import { CONNECT_FAILURES } from './ChannelConnection.tsx';
 import { channelState } from './channel-state.ts';
 import { NeedsYou } from './NeedsYou.tsx';
 
 export const CHANNELS_PAGE_SIZE = 50;
 
-function Line({ channel }: { channel: ChannelLine }) {
-  const state = channelState(channel.youtube);
+function Line({ channel }: { channel: Channel }) {
+  const state = channelState(channel);
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-b-0">
       <div className="min-w-0 flex-1">
         <Link to={`/channels/${channel.id}`} className="break-words font-medium text-brand underline-offset-2 hover:underline">
           {channel.name}
         </Link>
-        <p className="text-sm text-muted">{!channel.youtube ? 'Not on YouTube yet' : channel.youtube.connected ? channel.youtube.language : `${channel.youtube.language} · not on YouTube yet`}</p>
+        <p className="text-sm text-muted">{channel.connected ? channel.language : `${channel.language} · not on YouTube yet`}</p>
       </div>
-      {!channel.hasContent && (
+      {!channel.about && (
         <Link to={`/channels/new?channel=${channel.id}&step=content`} className="text-sm text-brand underline" aria-label={`Continue setup: ${channel.name}`}>
           Continue setup
         </Link>
@@ -35,7 +36,7 @@ export function ChannelsPage() {
   // Google's redirect lands here when it cannot tell which channel it was for.
   const [result] = useState(() => ({ result: params.get('result'), reason: params.get('reason') }));
   const [query, setQuery] = useState({ page: 1 });
-  const [list, setList] = useState<ChannelLinePage | null>(null);
+  const [list, setList] = useState<ChannelPage | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function ChannelsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    api<ChannelLinePage>('GET', `/niches/lines?page=${query.page}&pageSize=${CHANNELS_PAGE_SIZE}`)
+    api<ChannelPage>('GET', `/channels?page=${query.page}&pageSize=${CHANNELS_PAGE_SIZE}`)
       .then((l) => {
         if (cancelled) return;
         if (l.items.length === 0 && l.total > 0 && query.page > 1) return setQuery({ page: Math.ceil(l.total / l.pageSize) });
@@ -56,8 +57,6 @@ export function ChannelsPage() {
       cancelled = true;
     };
   }, [query]);
-
-  const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -95,19 +94,7 @@ export function ChannelsPage() {
               <Line key={c.id} channel={c} />
             ))}
           </ul>
-          {pages > 1 && (
-            <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-2">
-              <Button disabled={query.page <= 1} onClick={() => setQuery((q) => ({ page: q.page - 1 }))}>
-                Previous
-              </Button>
-              <span className="text-sm text-muted">
-                Page {query.page} of {pages}
-              </span>
-              <Button disabled={query.page >= pages} onClick={() => setQuery((q) => ({ page: q.page + 1 }))}>
-                Next
-              </Button>
-            </nav>
-          )}
+          <Pager label="Pages" page={query.page} total={list.total} pageSize={list.pageSize} onPage={(page) => setQuery({ page })} />
         </Card>
       )}
     </div>

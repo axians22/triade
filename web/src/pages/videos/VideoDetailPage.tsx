@@ -89,7 +89,7 @@ export function VideoDetailPage() {
     setActionError(null);
     try {
       await api('DELETE', `/videos/${encodeURIComponent(id)}`);
-      navigate(`/channels/${video.nicheId}`);
+      navigate(`/channels/${video.channelId}`);
     } catch (err) {
       setActionError(errorMessage(err));
       setBusy(null);
@@ -105,10 +105,10 @@ export function VideoDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Crumbs items={[{ to: '/channels', label: 'Channels' }, { to: `/channels/${video.nicheId}`, label: video.nicheName }, { label: video.title ?? video.theme }]} />
+        <Crumbs items={[{ to: '/channels', label: 'Channels' }, { to: `/channels/${video.channelId}`, label: video.channelName }, { label: video.title ?? video.topic }]} />
       <PageHeader
-        title={video.title ?? video.theme}
-        description={`${video.language} · content v${video.northVersion}`}
+        title={video.title ?? video.topic}
+        description={video.language}
         actions={
           <>
             {canRetry && (
@@ -140,7 +140,7 @@ export function VideoDetailPage() {
           <div className="mt-4">
             <Notice tone="info">
               This video is ready. It is posted automatically (private) once YouTube is connected, in the{' '}
-              <Link to={`/channels/${video.nicheId}/settings`} className="font-medium underline">
+              <Link to={`/channels/${video.channelId}/settings`} className="font-medium underline">
                 settings of the channel
               </Link>
               .
@@ -168,9 +168,9 @@ export function VideoDetailPage() {
             </Notice>
           </div>
         )}
-        {video.hasFile && <Player id={video.id} title={video.title ?? video.theme} />}
+        {video.hasFile && <Player id={video.id} title={video.title ?? video.topic} />}
         <dl className="mt-6 grid gap-4">
-          <Field label="Topic">{video.theme}</Field>
+          <Field label="Topic">{video.topic}</Field>
           {video.source && (
             <Field label="Modelled on">
               <SourceLine source={video.source} />
