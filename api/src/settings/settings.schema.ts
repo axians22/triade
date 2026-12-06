@@ -4,7 +4,7 @@ import type { ValidationIssue } from '../common/validation/zod-validation.pipe.j
 import { DISCOVERY_LANGUAGE_IDS, MAX_DISCOVERY_UNITS } from '../discovery/discovery-languages.js';
 import type { Settings } from '../generated/prisma/client.js';
 
-export const VIDEO_FORMATS = ['long', 'short', 'long_with_shorts'] as const;
+export const VIDEO_FORMATS = ['long', 'short'] as const;
 export const VOICE_PROVIDERS = ['kokoro', 'edge'] as const;
 
 // Gateways name models as vendor/model (OpenRouter, Groq), sometimes with a :variant; Cloudflare starts with @.

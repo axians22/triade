@@ -7,7 +7,7 @@ import { DEFAULT_DISCOVERY_SEEDS } from '../discovery/discovery-languages.js';
  */
 export const DEFAULT_SETTINGS = {
   /** D4: Longo + Shorts de apoio. */
-  videoFormat: 'long_with_shorts',
+  videoFormat: 'long',
   longMinMinutes: 8,
   longMaxMinutes: 25,
   /**

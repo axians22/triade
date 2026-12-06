@@ -22,7 +22,7 @@ import {
   VIDEO_NUMBER_FIELDS,
 } from './settings-form.ts';
 
-const FORMAT_LABELS: Record<string, string> = { long: 'Long', short: 'Short', long_with_shorts: 'Long with supporting Shorts' };
+const FORMAT_LABELS: Record<string, string> = { long: 'Long', short: 'Short' };
 const VOICE_LABELS: Record<string, string> = { kokoro: 'Kokoro (needs a Kokoro server)', edge: 'Edge TTS' };
 
 export const SETTINGS_TABS = [

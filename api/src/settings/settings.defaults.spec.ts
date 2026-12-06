@@ -5,7 +5,7 @@ import { settingsUpdateSchema } from './settings.schema.js';
 describe('DEFAULT_SETTINGS (docs/08-aplicacao.md section 7)', () => {
   it('matches the documented defaults', () => {
     expect(DEFAULT_SETTINGS).toMatchObject({
-      videoFormat: 'long_with_shorts',
+      videoFormat: 'long',
       longMinMinutes: 8,
       longMaxMinutes: 25,
       // Edge TTS until a Kokoro server ships with the compose files: Kokoro would fail every render.

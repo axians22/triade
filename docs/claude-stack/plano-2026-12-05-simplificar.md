@@ -2,7 +2,7 @@
 
 Pedido do dono: excluir o que não for preciso, conforme a proposta mostrada em BPMN.
 
-**Situação: em andamento.** O dono decidiu depois da proposta: ficam a **Descoberta**, os **vídeos de referência**
+**Situação: concluído em 05/12.** O dono decidiu depois da proposta: ficam a **Descoberta**, os **vídeos de referência**
 (F2.19) e a **identidade do canal** (F2.20). Passo 0 feito (backup em
 `~/.local/share/triade-backups/triade-antes-de-simplificar-2026-12-05.dump`, restauração conferida). Passos 1 e 2
 feitos juntos (F2.21), com a tela de Guia. Passo 3 feito (F2.22): saíram o agendamento e as sugestões de vídeo, as
@@ -10,7 +10,7 @@ ideias de nome e os ajustes de automação, ritmo semanal e radar. Fica o **Gene
 dos vídeos de referência (a tabela `video_ideas` registra as referências já usadas). Temas e `overview` saíram
 (F2.23); a tela inicial é a lista de canais. Login, usuários e instalação saíram (F2.24,
 [ADR 0029](adr/0029-sem-login.md)). Nicho, canal e conteúdo viraram um canal só com um texto (F2.25,
-[ADR 0030](adr/0030-um-canal-com-um-texto.md); nenhum nicho foi descartado). Falta a limpeza do passo 6.
+[ADR 0030](adr/0030-um-canal-com-um-texto.md); nenhum nicho foi descartado). Limpeza do passo 6 feita (F2.26): saiu o formato `long_with_shorts`.
 
 ## O que fica
 

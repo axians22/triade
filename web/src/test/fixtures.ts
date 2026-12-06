@@ -1,7 +1,7 @@
 import type { Settings } from '../lib/types.ts';
 
 export const SETTINGS: Settings = {
-  videoFormat: 'long_with_shorts',
+  videoFormat: 'long',
   longMinMinutes: 8,
   longMaxMinutes: 25,
   voiceProvider: 'edge',

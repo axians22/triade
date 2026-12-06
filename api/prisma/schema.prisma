@@ -47,7 +47,6 @@ model GoogleClient {
 enum VideoFormat {
   long
   short
-  long_with_shorts
 
   @@map("video_format")
 }
@@ -64,7 +63,7 @@ enum VoiceProvider {
 /// section 7). Bounds live in src/settings/settings.schema.ts. Per-channel values start from these defaults.
 model Settings {
   id                    Int           @id @default(1)
-  videoFormat           VideoFormat   @default(long_with_shorts) @map("video_format")
+  videoFormat           VideoFormat   @default(long) @map("video_format")
   longMinMinutes        Int           @default(8) @map("long_min_minutes")
   longMaxMinutes        Int           @default(25) @map("long_max_minutes")
   voiceProvider         VoiceProvider @default(edge) @map("voice_provider")

@@ -49,6 +49,7 @@ Board: [BOARD.md](../../BOARD.md) e https://claude.ai/artifact/G658ATuGFnDJs2NKY
 | F2.23 | Tirar os temas | ✅ 05/12, [plano de simplificação](plano-2026-12-05-simplificar.md): a tela inicial é **Channels**, uma lista paginada (`GET /api/niches/lines`); o cadastro tem quatro passos (canal, conteúdo, referências, YouTube). Saíram os temas e a rota `overview`, que o painel não usava. Endereços antigos redirecionam. Migração `remove_themes` |
 | F2.24 | Tirar o login | ✅ 05/12, [plano de simplificação](plano-2026-12-05-simplificar.md) e [ADR 0029](adr/0029-sem-login.md): sem login, usuários, papéis, código do primeiro admin nem deploy no Coolify; só uso local. Toda requisição confere o `Host` e toda escrita o `Origin`; o OAuth do YouTube fica preso a um cookie do navegador e começa pelo endereço de `PUBLIC_URL`. A API recusa `NODE_ENV=production`. [Segurança](seguranca-2026-12-05-sem-login.md). Backup do banco antes da migração em `~/.local/share/triade-backups/`. |
 | F2.25 | Um canal com um texto | ✅ 05/12, [ADR 0030](adr/0030-um-canal-com-um-texto.md): nicho, conta do YouTube e conteúdo em versões viraram a tabela `channels`, com nome, idioma, um texto sobre o canal e a duração dos vídeos. Migração `one_channel` preserva todos os nichos, tokens e vídeos. Rotas em `/api/channels`. API 343 testes unitários e 136 de integração; web 93 |
+| F2.26 | Limpeza final da simplificação | ✅ 05/12: saiu o formato `long_with_shorts` (nunca gerou Shorts; o padrão passa a ser `long`), migração `two_formats` |
 
 ## Decisões já tomadas antes do /criar
 

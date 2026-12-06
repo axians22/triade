@@ -9,7 +9,7 @@ export interface GoogleClientStatus {
   redirectUri: string;
 }
 
-export const VIDEO_FORMATS = ['long', 'short', 'long_with_shorts'] as const;
+export const VIDEO_FORMATS = ['long', 'short'] as const;
 export const VOICE_PROVIDERS = ['kokoro', 'edge'] as const;
 export const AI_PROVIDERS = ['gemini', 'groq', 'cerebras', 'openrouter', 'zai', 'nvidia', 'cloudflare'] as const;
 /** Allowed in the provider order, never first (credits or a daily quota rather than a free tier). */
